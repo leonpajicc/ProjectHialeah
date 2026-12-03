@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from tools.check_fixture import require, run
 
-from .build_nursery import CAMERA, PLAYER
+from .build_nursery import AMBIENCE, CAMERA, PLAYER, identity
 
 
 def player_pose(world, entity_id):
@@ -43,7 +43,16 @@ def main():
         require(math.isclose(camera[0], player[0], abs_tol=.01) and
                 math.isclose(camera[2], player[2], abs_tol=.01),
                 'The first-person camera lost the player after restart')
-    print('Redland passed native module, authored physics, first-person camera, and checkpoint restart checks.')
+        emitters = {entity['id']: entity['audio_emitter'] for entity in world['entities']
+                    if entity.get('audio_emitter')}
+        for name in AMBIENCE:
+            emitter = emitters.get(str(identity(name)))
+            require(emitter and emitter['sound'] == str(identity('sound:'+name)) and
+                    emitter['playing'] and emitter['looping'],
+                    f'Redland lost the {name} ambience after restart')
+            require(math.isclose(emitter['time'], 2.0, abs_tol=.02),
+                    f'Redland did not restore the {name} playback position')
+    print('Redland passed native module, physics, camera, ambience, and checkpoint restart checks.')
 
 
 if __name__ == '__main__':

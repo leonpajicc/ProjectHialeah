@@ -1,5 +1,6 @@
 """Prepare the committed Redland art recipe for the pinned VICE project cooker."""
 import argparse
+import gzip
 import json
 from math import cos, sin
 from pathlib import Path
@@ -20,6 +21,10 @@ PROJECT = UUID('7f320216-d295-49cd-aa0a-000000000001')
 PLAYER = 'a9ea1ea0-4b51-4dbd-91c8-000000000003'
 CAMERA = 'a9ea1ea0-4b51-4dbd-91c8-000000000004'
 POSE = '0 0 0 1 1 1 1'
+AMBIENCE = {
+    'mockingbird': ((-10.8,3.3,-.2),.15,5.0,32),
+    'crickets': ((-12.3,.65,-10.4),.18,8.0,54),
+}
 
 
 # Scalar colors are linear reflectance. Scanned albedo is decoded as sRGB.
@@ -93,7 +98,7 @@ def prepare(source,engine,asset_root):
     shader='assets/shaders/vice_gpu_pbr_surface.hlsl'
     contents=subprocess.check_output(['git','-C',str(engine.resolve(strict=True)),'show',
                                       f"{lock['revision']}:{shader}"])
-    for folder in ('worlds','materials','meshes','textures','environment','shaders'):
+    for folder in ('worlds','materials','meshes','textures','environment','shaders','audio'):
         (asset_root/folder).mkdir(parents=True,exist_ok=True)
     (asset_root/shader.removeprefix('assets/')).write_bytes(contents)
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
@@ -144,6 +149,14 @@ def write_sign(assets,source):
     label.save(assets/'textures'/'shipping-label-color.png')
 
 
+def write_ambience(assets):
+    audio=assets/'audio'
+    for name in AMBIENCE:
+        source=LAB/'art'/f'{name}.wav.gz'
+        (audio/f'{name}.wav').write_bytes(gzip.decompress(source.read_bytes()))
+        (audio/f'{name}.vsound').write_text(f'vice-sound 1\n{identity("sound:"+name)} "{name}.wav"\n')
+
+
 def write_materials(assets):
     textures=assets/'textures'
     for name,value in {'white':(255,255,255),'flat':(128,128,255),'data':(255,255,255)}.items():
@@ -184,6 +197,7 @@ def write_world(geometry,assets,rng):
     world=['vice-world-source 1','region 1 10 0 0 0 0 0 0 full none']
     for surface in sorted(geometry.vertices):
         world.extend(f'resource {identity(role+":"+surface)}' for role in ('mesh','material'))
+    world.extend(f'resource {identity("sound:"+name)}' for name in AMBIENCE)
 
     def entity(name,position,components,pose=POSE):
         world.append(f'entity {identity(name)} spatial {fields(position)} 1 transform {pose} {components}')
@@ -268,6 +282,9 @@ def write_world(geometry,assets,rng):
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
+    for name,(position,gain,reference_distance,max_distance) in AMBIENCE.items():
+        entity(name,position,f'audio_emitter {identity("sound:"+name)} 0 {gain} 1 '
+               f'{reference_distance} {max_distance} 1 1')
     (assets/'worlds'/'nursery.vworld').write_text('\n'.join(world)+'\n')
 
 
@@ -304,6 +321,7 @@ def main():
 
     geometry.write(assets/'meshes',identity)
     write_sign(assets,args.source_dir)
+    write_ambience(assets)
     write_materials(assets)
     write_world(geometry,assets,rng)
     (assets/'environment'/'daylight.venv').write_text(
