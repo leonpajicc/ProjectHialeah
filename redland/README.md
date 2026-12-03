@@ -30,12 +30,16 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Shrub 01 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/shrub_01) | CC0 |
 | Hand Truck | Mutanzom3D, [Poly Haven](https://polyhaven.com/a/hand_truck) | CC0 |
 | Mounted Fluorescent Lights | Ulan Cabanilla, [Poly Haven](https://polyhaven.com/a/mounted_fluorescent_lights) | CC0 |
+| Florida Mockingbird in my backyard | AnthonyChan0, [Freesound](https://freesound.org/people/AnthonyChan0/sounds/177956/) | CC0 |
+| Faint Nighttime Crickets in Florida 2 | directorspence, [Freesound](https://freesound.org/people/directorspence/sounds/840933/) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
 
 The committed shrub mesh is a compact derivative of the checksum-pinned glTF source. Blender 4.5.2 applied a triangulated Collapse decimation pass at a ratio of 0.0275 with UVs preserved, then exported embedded GLB geometry. The art generator arranges three branches per shrub and trims their silhouettes against the original opacity map for both visible geometry and shadows.
+
+The two ambiences use separate World emitters in the vegetation. The committed mono PCM derivatives use 48 kHz and 16 bits. The cricket bed uses seconds 13–74 of the recording with a 1.75-second loop crossfade. The mockingbird uses seconds 17.5–37.45, after the recorder beeps, with 0.8-second edge fades, 1.8 seconds of lead silence, and 13 seconds of tail silence. The respective high-pass cutoffs are 170 Hz and 210 Hz. The original public preview files have independent hashes in `sources.json`.
 
 ## Native evidence
 

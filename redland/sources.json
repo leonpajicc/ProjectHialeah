@@ -233,5 +233,15 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_emission_2k.png",
     "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
     "sha256": "3c3a297ff2c364f3d49543671de339ff6ec96aaa14bf3b908b7d35cd4ade9147"
+  },
+  "mockingbird.mp3": {
+    "url": "https://cdn.freesound.org/previews/177/177956_2886479-hq.mp3",
+    "source": "https://freesound.org/people/AnthonyChan0/sounds/177956/",
+    "sha256": "079a827810892baa2b5b7e8bf5473a8b88f94a0754fea36055635bd86e5c9d9d"
+  },
+  "crickets.mp3": {
+    "url": "https://cdn.freesound.org/previews/840/840933_57797-hq.mp3",
+    "source": "https://freesound.org/people/directorspence/sounds/840933/",
+    "sha256": "a91a4c5986702108473fc5ffccc5e019610845c4ddd6b1896fd588727d598b7d"
   }
 }
