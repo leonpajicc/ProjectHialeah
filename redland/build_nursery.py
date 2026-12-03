@@ -185,9 +185,8 @@ def write_world(geometry,assets,rng):
         for surface in stocksurfaces:
             visible(f'{surface}-{index}',surface,(x,y,z),pose)
 
-    understorey=[(-2.60,-11.48,.73),(-2.39,-15.98,.89),(-6.1,-15.9,1.37),(-6.5,-18.7,1.48),(-8.3,-24.0,1.52),
-                 (-11.5,-27.5,1.58),(-1.5,-26.1,1.40),(1.4,-28.5,1.52),
-                 (33.6,-8.4,1.23),(34.3,-11.7,1.53),(34.0,-15.3,1.59)]
+    understorey=[(-2.60,-11.48,.73),(-2.39,-15.98,.89),(-3.85,-22.4,1.3),
+                 (-1.4,-26.1,1.43),(33.6,-8.4,1.23)]
     for index,(x,z,size) in enumerate(understorey):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         visible(f'shrub-{index}','shrub',(x,0,z),pose)

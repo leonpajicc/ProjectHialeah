@@ -41,6 +41,15 @@ def palm_meshes(geometry, source):
         if any(key in node for key in ('matrix','rotation','scale','children')):
             raise ValueError('Unexpected transform in the licensed palm source')
         offset = node.get('translation',(0,0,0))
+        if node.get('name','').startswith('Trunk leaf scar'):
+            # Rebuild the small trunk-scar rings at runtime density. The bark
+            # scan carries the surface detail between the silhouette bands.
+            primitive=model['meshes'][node['mesh']]['primitives'][0]
+            bounds=model['accessors'][primitive['attributes']['POSITION']]['max']
+            x,y,z=offset
+            geometry.tube('palm_bark',(x,y-.014,z),(x,y+.013,z),
+                          bounds[0]*.98,bounds[0],(.60,.55,.44),12,tile=.10)
+            continue
         for primitive in model['meshes'][node['mesh']]['primitives']:
             if primitive.get('mode',4) != 4:
                 raise ValueError('Palm source requires triangle lists')
