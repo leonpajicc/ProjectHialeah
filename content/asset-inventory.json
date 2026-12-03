@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "mp7a1",
+      "category": "hero_weapon",
+      "min_triangles": 150000,
+      "min_texture_dimension": 4096,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "hk433",
+      "category": "hero_weapon",
+      "min_triangles": 150000,
+      "min_texture_dimension": 4096,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "m18",
+      "category": "hero_weapon",
+      "min_triangles": 150000,
+      "min_texture_dimension": 4096,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "usaf_security_forces",
+      "category": "hero_character",
+      "min_triangles": 250000,
+      "min_texture_dimension": 4096,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "luftwaffe_airfield_protection",
+      "category": "hero_character",
+      "min_triangles": 250000,
+      "min_texture_dimension": 4096,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "redland_hero_structure",
+      "category": "environment",
+      "min_triangles": 50000,
+      "min_texture_dimension": 2048,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    },
+    {
+      "id": "redland_hero_vegetation",
+      "category": "environment",
+      "min_triangles": 50000,
+      "min_texture_dimension": 2048,
+      "status": "missing",
+      "source": null,
+      "mesh": null,
+      "textures": {
+        "albedo": null,
+        "normal": null,
+        "orm": null
+      },
+      "license_review": null,
+      "art_review": null
+    }
+  ]
+}

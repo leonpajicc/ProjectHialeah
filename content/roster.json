@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "forces": [
+    {
+      "id": "usaf",
+      "display_name": "U.S. Air Force",
+      "role": "Security Forces",
+      "status": "primary"
+    },
+    {
+      "id": "luftwaffe",
+      "display_name": "Luftwaffe",
+      "role": "Airfield protection",
+      "status": "proposed"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "mp7a1",
+      "development_name": "MP7A1",
+      "class": "personal defense weapon",
+      "commercial_name_status": "pending review"
+    },
+    {
+      "id": "hk433",
+      "development_name": "HK433",
+      "class": "rifle",
+      "commercial_name_status": "pending review"
+    },
+    {
+      "id": "m18",
+      "development_name": "M18",
+      "class": "pistol",
+      "commercial_name_status": "pending review"
+    }
+  ],
+  "map": {
+    "id": "redland",
+    "display_name": "Redland",
+    "setting": "Original fictional South Florida-inspired district",
+    "target_size_m": [
+      1000,
+      1000
+    ]
+  }
+}
