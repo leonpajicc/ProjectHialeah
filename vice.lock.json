@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "4af4d874d287fb517affe14c9aee2c3d3b927e92",
-  "status": "Merged VICE PR #436; VICE main CI passed on macOS ARM64 and Windows x64."
+  "revision": "6f05e7255e5bd9059f9cfa50ffb89f58955a3c11",
+  "status": "Merged VICE PR #437; engine PR CI passed on macOS ARM64 and Windows x64."
 }

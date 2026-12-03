@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 /build/
 /.vice/
+/lab/redland-gravel/.vice/
+/lab/redland-gravel/assets/shaders/vice_gpu_pbr_surface.hlsl
+/lab/redland-gravel/assets/textures/gravel_*_4k.png
+/lab/redland-gravel/assets/textures/*.download
 /evidence/
 /private-references/
 /local-assets/
