@@ -98,5 +98,12 @@ class Geometry:
             with (folder / (name+'.vmesh')).open('w') as file:
                 file.write(f'vice-mesh-source 2\nname {name}\nid {identity("mesh:"+name)}\n'
                            'virtual_geometry dense\n')
-                file.writelines('vertex '+fields(row)+'\n' for row in vertices)
-                file.writelines(f'triangle {i} {j} {k}\n' for i,j,k in self.triangles[name])
+                indexed_vertices = {}
+                remap = []
+                for vertex in vertices:
+                    # Position, tint, normal, and UV must match after source serialization.
+                    key = fields(vertex)
+                    remap.append(indexed_vertices.setdefault(key, len(indexed_vertices)))
+                file.writelines('vertex '+key+'\n' for key in indexed_vertices)
+                file.writelines(f'triangle {remap[i]} {remap[j]} {remap[k]}\n'
+                                for i,j,k in self.triangles[name])
