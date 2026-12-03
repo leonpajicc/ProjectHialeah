@@ -39,4 +39,6 @@ The committed shrub mesh is a compact derivative of the checksum-pinned glTF sou
 
 ## Native evidence
 
-The [dawn capture](evidence/nursery-dawn.jpg) shows the default spawn at scene revision `ae65f180d670f3e74f482d69463a8154a918b7a4` on VICE `6f05e7255e5bd9059f9cfa50ffb89f58955a3c11`. A temporary drawable readback captured the Metal frame at 1280 × 720. The stock Release player on Apple M2 Pro reported 47.87 ms median and 51.20 ms p95 frame time over 120 frames, with ray-traced directional shadows active. Before indexing identical full vertex records, the same scene measured 58.84 ms median. The 60 FPS target remains open.
+The [arrival](evidence/nursery-dawn.jpg) shows the default spawn. The [receiving bay](evidence/nursery-receiving-bay.jpg) uses a temporary first-person spawn at the bay threshold. Both show scene revision `230951549cb76ff6849d4dd6b622f66198806ad4` with VICE `c9b49e3f3865339be5184b2827877a3c23db5bd0`. A temporary drawable readback captured the Metal frames at 1280 × 720.
+
+The VICE Metal argument-buffer fix reduced the earlier indexed scene's median frame time from 47.73 ms to 34.84 ms in a controlled comparison on Apple M2 Pro. The receiving bay adds stock, two fluorescent lights and their associated lighting work. The expanded scene measured 40.28 ms median and 42.04 ms p95 over 120 frames from the arrival view in the stock Release player. Ray-traced directional shadows were active throughout. The 60 FPS target remains open.
