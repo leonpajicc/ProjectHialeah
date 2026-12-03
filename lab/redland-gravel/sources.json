@@ -1,0 +1,26 @@
+{
+  "source": "https://polyhaven.com/a/gravel",
+  "author": "Dimitrios Savva",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "commercial_use": true,
+  "public_redistribution": true,
+  "trademark_review": "The material depicts unbranded ground and carries no visible marks.",
+  "files": [
+    {
+      "name": "gravel_diff_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/gravel/gravel_diff_4k.png",
+      "sha256": "cc2632b62564447bc596e9f613f2e774d07765e1fccee460c8226cea8d0c51ec"
+    },
+    {
+      "name": "gravel_nor_gl_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/gravel/gravel_nor_gl_4k.png",
+      "sha256": "a5bac69668e3145869c21431806870b68118eda4e532581d01713403b84b2371"
+    },
+    {
+      "name": "gravel_arm_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/gravel/gravel_arm_4k.png",
+      "sha256": "a69d018f6da8760f37ea107253e890f382e3858782db504c6d2d2b5ab6194f57"
+    }
+  ]
+}

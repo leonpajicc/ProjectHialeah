@@ -1,0 +1,7 @@
+vice-world-source 1
+region 1 10 0 0 0 0 0 0 full none
+resource a9ea1ea0-4b51-4dbd-91c8-000000000104
+resource a9ea1ea0-4b51-4dbd-91c8-000000000105
+entity a9ea1ea0-4b51-4dbd-91c8-000000000106 spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource render_mesh a9ea1ea0-4b51-4dbd-91c8-000000000104 resource render_material a9ea1ea0-4b51-4dbd-91c8-000000000105
+entity a9ea1ea0-4b51-4dbd-91c8-000000000107 spatial 0 2 2.35 1 transform -0.398749069 0 0 0.917060074 1 1 1 camera perspective 61 0.05 50 primary
+entity a9ea1ea0-4b51-4dbd-91c8-000000000108 spatial 0 8 0 1 transform -0.461939766 0.331413570 0.191341707 0.800103145 1 1 1 light directional 1 0.96 0.90 3 enabled
