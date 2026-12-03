@@ -1,0 +1,61 @@
+name: Hialeah foundation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile tools/bootstrap.py tools/check_assets.py tools/check_fixture.py
+      - run: python tools/check_assets.py --inventory
+      - name: Verify missing assets are rejected
+        shell: bash
+        run: |
+          if python -c 'import json; from pathlib import Path; d=json.loads(Path("content/asset-inventory.json").read_text()); exit(0 if any(a["status"]!="accepted" for a in d["assets"]) else 1)'; then
+            if python tools/check_assets.py; then
+              echo "Asset gate unexpectedly accepted incomplete inventory"
+              exit 1
+            fi
+          else
+            python tools/check_assets.py
+          fi
+  native-fixture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: ARM64
+          - os: windows-2025
+            arch: X64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build pinned VICE and exercise the staged fixture
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = "$EXPECTED_ARCH"
+          python tools/bootstrap.py --directory "$RUNNER_TEMP/hialeah-vice" --jobs 4
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice.exe"
+            if [[ ! -f "$CLI" ]]; then CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/vice.exe"; fi
+          else
+            CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/vice"
+            if [[ ! -f "$CLI" ]]; then CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice"; fi
+          fi
+          python tools/check_fixture.py --vice "$CLI"

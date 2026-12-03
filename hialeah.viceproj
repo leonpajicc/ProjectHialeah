@@ -1,0 +1,7 @@
+vice-project 1
+id a9ea1ea0-4b51-4dbd-91c8-000000000001
+name "Project Hialeah - Engineering Fixture"
+game_name "Project Hialeah - Engineering Fixture"
+game_target "project-hialeah"
+assets "assets"
+startup_world "worlds/engineering.vworld"
