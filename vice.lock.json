@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d238264712a999ecba573872b24ef45b62284865",
-  "status": "Latest visible merged VICE revision at initialization; verify newer work before repinning."
+  "revision": "4af4d874d287fb517affe14c9aee2c3d3b927e92",
+  "status": "Merged VICE PR #436; macOS ARM64 and Windows x64 branch CI passed. Hialeah consumer validation pending."
 }
