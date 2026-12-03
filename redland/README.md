@@ -28,13 +28,17 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Potted Plant 02 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/potted_plant_02) | CC0 |
 | Detailed Palm | [Innerscene](https://www.innerscene.com/tools/library/3d-parts/palm-detailed-a8777b8c) | CC0 |
 | Shrub 01 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/shrub_01) | CC0 |
+| Hand Truck | Mutanzom3D, [Poly Haven](https://polyhaven.com/a/hand_truck) | CC0 |
+| Mounted Fluorescent Lights | Ulan Cabanilla, [Poly Haven](https://polyhaven.com/a/mounted_fluorescent_lights) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
-Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery sign, packing-house geometry, street layout, props, and planting arrangement are original to this project. The scene contains fictional branding.
+Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
 
 The committed shrub mesh is a compact derivative of the checksum-pinned glTF source. Blender 4.5.2 applied a triangulated Collapse decimation pass at a ratio of 0.0275 with UVs preserved, then exported embedded GLB geometry. The art generator arranges three branches per shrub and trims their silhouettes against the original opacity map for both visible geometry and shadows.
 
 ## Native evidence
 
-The [dawn capture](evidence/nursery-dawn.jpg) shows the default spawn at scene revision `ae65f180d670f3e74f482d69463a8154a918b7a4` on VICE `6f05e7255e5bd9059f9cfa50ffb89f58955a3c11`. A temporary drawable readback captured the Metal frame at 1280 × 720. The stock Release player on Apple M2 Pro reported 47.87 ms median and 51.20 ms p95 frame time over 120 frames, with ray-traced directional shadows active. Before indexing identical full vertex records, the same scene measured 58.84 ms median. The 60 FPS target remains open.
+The [arrival](evidence/nursery-dawn.jpg) shows the default spawn. The [receiving bay](evidence/nursery-receiving-bay.jpg) uses a temporary first-person spawn at the bay threshold. Both show scene revision `230951549cb76ff6849d4dd6b622f66198806ad4` with VICE `c9b49e3f3865339be5184b2827877a3c23db5bd0`. A temporary drawable readback captured the Metal frames at 1280 × 720.
+
+The VICE Metal argument-buffer fix reduced the earlier indexed scene's median frame time from 47.73 ms to 34.84 ms in a controlled comparison on Apple M2 Pro. The receiving bay adds stock, two fluorescent lights and their associated lighting work. The expanded scene measured 40.28 ms median and 42.04 ms p95 over 120 frames from the arrival view in the stock Release player. Ray-traced directional shadows were active throughout. The 60 FPS target remains open.

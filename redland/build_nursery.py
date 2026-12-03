@@ -10,7 +10,7 @@ from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
 from .geometry import Geometry, fields
-from .nursery import grounds, packing_house, shade_house, utility
+from .nursery import grounds, packing_house, receiving, shade_house, utility
 from .plants import broadleaf, palm_meshes, potted_meshes, shrub_mesh
 
 
@@ -56,6 +56,13 @@ MATERIALS = {
     'nursery_leaves': (None,(.91,1,.88),0,.48,0),
     'blades': (None,(.88,1,.72),0,.76,0),
     'lamp': (None,(.94,.64,.30),0,.38,0),
+    'dolly': ('dolly',(1,1,1),.76,.87,.78),
+    'fluorescent': ('fluorescent',(1,1,1),.38,.88,.64),
+    'fluorescent_tube': ('fluorescent',(1,1,1),0,.62,.55),
+    'cardboard': (None,(.44,.25,.112),0,.92,0),
+    'packing_tape': (None,(.54,.36,.16),0,.51,0),
+    'receiving_board': ('receiving-board',(1,1,1),0,.86,0),
+    'shipping_label': ('shipping-label',(1,1,1),0,.88,0),
 }
 
 
@@ -112,6 +119,30 @@ def write_sign(assets,source):
         brush.line((x1,183,x2,183),fill=(189,159,95),width=3)
     sign.save(assets/'textures'/'sign-color.png')
 
+    board=Image.new('RGB',(656,480),(222,220,197))
+    brush=ImageDraw.Draw(board)
+    brush.rectangle((0,0,655,108),fill=(30,71,58))
+    brush.text((32,15),'REDLAND NURSERY',font=ImageFont.truetype(str(font),61),fill=(244,235,208))
+    brush.text((33,122),'RECEIVING',font=ImageFont.truetype(str(font),85),fill=(41,69,59))
+    font_small=ImageFont.truetype(str(font),38)
+    for i,line in enumerate(('CHECK IN AT THE OFFICE','KEEP AISLE CLEAR','USE CART FOR HEAVY STOCK')):
+        y=245+i*67
+        brush.ellipse((34,y+17,43,y+26),fill=(53,76,59))
+        brush.text((61,y),line,font=font_small,fill=(53,76,59))
+    board.save(assets/'textures'/'receiving-board-color.png')
+
+    label=Image.new('RGB',(360,196),(214,211,191))
+    brush=ImageDraw.Draw(label)
+    brush.text((17,10),'LIVE NURSERY STOCK',font=font_small,fill=(47,56,48))
+    brush.text((18,68),'REDLAND / RECEIVING',font=ImageFont.truetype(str(font),25),fill=(47,56,48))
+    rng=Random(131)
+    x=18
+    while x<336:
+        width=rng.randint(1,6)
+        brush.rectangle((x,115,x+width,168),fill=(50,53,45))
+        x+=width+rng.randint(2,6)
+    label.save(assets/'textures'/'shipping-label-color.png')
+
 
 def write_materials(assets):
     textures=assets/'textures'
@@ -127,9 +158,15 @@ def write_materials(assets):
     for name,(prefix,albedo,metal,roughness,normal_scale) in MATERIALS.items():
         color,normal,orm=(f'{prefix}-color',f'{prefix}-normal',f'{prefix}-orm') if prefix else (
             'white','flat','data')
-        if name == 'sign':
+        if name in ('sign','receiving_board','shipping_label'):
             normal,orm='flat','data'
-        emission='1 .69 .28\nemissive_intensity 1.8' if name == 'lamp' else '0 0 0\nemissive_intensity 0'
+        emission_texture=color
+        emission='0 0 0\nemissive_intensity 0'
+        if name == 'lamp':
+            emission='1 .69 .28\nemissive_intensity 1.8'
+        if name == 'fluorescent_tube':
+            emission_texture='fluorescent-emission'
+            emission='.90 1 .97\nemissive_intensity 3.4'
         (assets/'materials'/f'{name}.vmat').write_text(
             f'vice-render-material 4\nid {identity("material:"+name)}\n'
             'shader "shaders/vice_gpu_pbr_surface.hlsl"\n'
@@ -138,7 +175,7 @@ def write_materials(assets):
             f'base_color_texture {identity("texture:"+color)}\n'
             f'normal_texture {identity("texture:"+normal)}\n'
             f'orm_texture {identity("texture:"+orm)}\n'
-            f'emissive_texture {identity("texture:"+color)}\n'
+            f'emissive_texture {identity("texture:"+emission_texture)}\n'
             f'normal_scale {normal_scale}\nemissive_color {emission}\n'
             'sampler linear linear linear repeat repeat repeat 6\n')
 
@@ -199,6 +236,14 @@ def write_world(geometry,assets,rng):
         ('back-wall',(18,2.6,-19),(25,5.2,.26)),
         ('loading-apron',(13.65,.11,-4.94),(19.1,.22,4.15)),
         ('apron-step',(13.65,.059,-2.64),(19.1,.115,.45)),
+        ('receiving-floor',(16.2,.11,-9.58),(4.13,.22,5.76)),
+        ('receiving-sill',(16.2,.19,-6.99),(3.8,.38,.46)),
+        ('receiving-back',(16.2,1.69,-12.43),(4.18,3.38,.16)),
+        ('receiving-west',(14.13,1.69,-9.70),(.13,3.38,5.46)),
+        ('receiving-east',(18.27,1.69,-9.70),(.13,3.38,5.46)),
+        ('receiving-rack',(15.47,1.39,-11.775),(1.90,2.34,.94)),
+        ('receiving-dolly',(16.82,.85,-8.25),(.60,1.27,.55)),
+        ('receiving-crate-stack',(17.60,.9,-10.99),(.75,1.35,1.60)),
         ('pot-display',(-5.83,.026,-.65),(2.75,.064,3.63)),
         ('display-bench',(-4.66,.33,-4.01),(1.31,.66,.90)),
         ('pump-cabinet',(5.08,.52,-13.6),(.77,.68,1.02)),
@@ -221,6 +266,8 @@ def write_world(geometry,assets,rng):
     entity('sun',(0,10,0),'light directional 1 .82 .61 4.4 enabled',
            fields((*orientation(.71,-.29),1,1,1)))
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
+    entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
+    entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
     (assets/'worlds'/'nursery.vworld').write_text('\n'.join(world)+'\n')
 
 
@@ -235,6 +282,7 @@ def main():
     rng=Random(30126)
     grounds(geometry,rng)
     packing_house(geometry)
+    receiving(geometry,args.source_dir)
     shade_house(geometry,rng)
     utility(geometry)
     palm_meshes(geometry,args.source_dir/'palm.glb')
@@ -242,7 +290,7 @@ def main():
     shrub_mesh(geometry,args.source_dir/'shrub-opacity.png')
     broadleaf(geometry,rng)
     backdrop=Geometry()
-    broadleaf(backdrop,rng,branches_count=8,leaves_count=7,leaf_scale=1.9)
+    broadleaf(backdrop,rng,branches_count=8,leaves_count=7,leaf_scale=2.35)
     for depth in (-44,-55):
         for x in range(-40,52,4):
             base_height=-1.35 if depth == -44 else -.36

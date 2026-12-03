@@ -1,9 +1,10 @@
 """Author the packing house, shade nursery, arrival lane, and planting beds."""
+import json
 from math import cos, sin, tau
 from random import Random
 
-from .geometry import add, mul
-from .plants import grass_tuft, leaf, rosette
+from .geometry import Geometry, add, mul
+from .plants import accessor_reader, grass_tuft, leaf, rosette
 
 
 def packing_house(g):
@@ -29,12 +30,6 @@ def packing_house(g):
             g.box('metal',x,2.89,-6.92,3.96,.53,.17,(.24,.36,.34))
             for i in range(6):
                 g.box('metal',x,2.69+i*.073,-6.815,3.88,.014,.035,(.34,.44,.42))
-            # The open loading bay, with a lit threshold and objects in the shade.
-            g.box('base',x,1.42,-12.4,4.04,2.86,.13,(.46,.46,.40),tile=1.8)
-            g.box('base',18.2,1.42,-9.7,.12,2.86,5.65,(.53,.49,.39),tile=1.8)
-            g.ground('base',14.1,-12.5,18.3,-6.7,.055,2)
-            for k in range(3):
-                crate(g,15.1+k*.75,-9.15+.12*k,.055,1)
     a,b,ridge=4.9,31.1,18
     low,high=5.18,7.96
     near,far=-6.53,-19.65
@@ -113,6 +108,93 @@ def packing_house(g):
 
     for x,z,levels in ((8.05,-5.42,1),(8.78,-5.45,2),(16.9,-4.86,2),(17.74,-4.9,1),(21,-5.74,2)):
         crate(g,x,z,.22,levels)
+
+
+def receiving(g, source):
+    floor = .22
+    g.box('base',16.2,.11,-9.58,4.13,.22,5.76,tile=1.9)
+    g.box('stucco',16.2,1.69,-12.43,4.18,3.38,.16,(.74,.68,.54),tile=1.85)
+    for x in (14.13,18.27):
+        g.box('stucco',x,1.69,-9.70,.13,3.38,5.46,(.65,.70,.65),tile=1.85)
+        g.box('roof',x,.67,-9.70,.15,.90,5.44,(.44,.59,.49))
+    g.box('roof',16.2,3.35,-9.70,4.24,.13,5.48,(.68,.73,.68))
+    for z in (-7.56,-9.24,-11.48):
+        g.box('metal',16.20,3.16,z,4.22,.24,.15,(.38,.47,.42))
+    for i in range(17):
+        g.box('metal',14.25+i*.24,3.26,-9.70,.038,.06,5.44,(.51,.55,.50))
+    g.tube('metal',(16.71,3.16,-12.26),(16.71,3.16,-7.54),.017,.017,(.72,.74,.70))
+    g.tube('metal',(16.71,3.16,-12.26),(16.71,1.46,-12.26),.017,.017,(.72,.74,.70))
+    g.box('metal',16.71,1.48,-12.26,.22,.31,.13,(.63,.66,.60))
+
+    # Bolt-together rack, plywood shelves and incoming stock on the back wall.
+    for x in (14.56,16.37):
+        for z in (-12.20,-11.35):
+            g.box('metal',x,1.39,z,.065,2.34,.065,(.32,.43,.42))
+        for y in (.54,1.24,1.95):
+            g.box('metal',x,y,-11.775,.066,.063,.92,(.45,.53,.50))
+    for y in (.59,1.29,2.00):
+        g.box('wood',15.47,y,-11.775,1.79,.045,.89,(.78,.69,.53),tile=.75)
+        for z in (-12.18,-11.37):
+            g.box('metal',15.47,y-.055,z,1.86,.11,.075,(.55,.39,.23))
+    crate(g,15.06,-11.78,.61,1)
+    carton(g,15.86,-11.63,1.31,.57,.42,.48)
+    carton(g,15.23,-11.61,1.31,.52,.36,.51)
+    carton(g,14.94,-11.63,2.02,.46,.31,.45)
+    crate(g,17.60,-11.37,floor,2)
+    crate(g,17.57,-10.60,floor,1)
+    carton(g,17.54,-10.53,.89,.57,.46,.48)
+    carton(g,17.59,-11.30,1.59,.62,.36,.56)
+    g.box('wood',17.40,2.13,-12.28,.71,.54,.045,(.66,.61,.45),tile=.82)
+    g.face('receiving_board',[(17.071,1.89,-12.252),(17.729,1.89,-12.252),
+                             (17.729,2.37,-12.252),(17.071,2.37,-12.252)],
+           uv=[(0,1),(1,1),(1,0),(0,0)])
+    for x in (14.43,17.96):
+        g.ground('striping',x,-11.35,x+.064,-7.22,floor+.003,.75)
+
+    dolly = Geometry()
+    prop_mesh(dolly, source/'hand_truck.gltf', 0, ('dolly',))
+    g.stamp(dolly,'dolly','dolly',(16.80,floor,-8.40),-.42,1)
+    fixture = Geometry()
+    prop_mesh(fixture, source/'mounted_fluorescent_lights.gltf', 3,
+              ('fluorescent','fluorescent_tube'))
+    for z in (-8.08,-10.82):
+        for x in (15.69,16.71):
+            g.box('metal',x,3.21,z,.045,.14,.045,(.67,.69,.64))
+        for surface in fixture.vertices:
+            g.stamp(fixture,surface,surface,(16.20,3.14,z),0,1.32)
+
+
+def prop_mesh(geometry, source, node_index, surfaces):
+    model = json.loads(source.read_text())
+    buffer, = model['buffers']
+    rows = accessor_reader(model,(source.parent/buffer['uri']).read_bytes())
+    node = model['nodes'][node_index]
+    # Positions are relative to the prop pivot. The lamp nodes' translations
+    # arrange the vendor's variants for display and are omitted in the bay.
+    if any(key in node for key in ('matrix','rotation','scale','children')):
+        raise ValueError(f'Unsupported transform in {source.name}')
+    for primitive in model['meshes'][node['mesh']]['primitives']:
+        if primitive.get('mode',4) != 4:
+            raise ValueError(f'Expected a triangle list in {source.name}')
+        surface = surfaces[primitive['material']]
+        attributes = primitive['attributes']
+        vertices = geometry.vertices[surface]
+        start = len(vertices)
+        vertices.extend((*pos,1,1,1,*normal,*uv) for pos,normal,uv in zip(
+            rows(attributes['POSITION']), rows(attributes['NORMAL']), rows(attributes['TEXCOORD_0'])))
+        indices = rows(primitive['indices'])
+        geometry.triangles[surface].extend(tuple(start+indices[i+j][0] for j in range(3))
+                                           for i in range(0,len(indices),3))
+
+
+def carton(g,x,z,floor,width,height,depth):
+    front=z+depth/2
+    g.box('cardboard',x,floor+height/2,z,width,height,depth,tile=.68)
+    g.box('packing_tape',x,floor+height+.002,z,.056,.004,depth-.004)
+    g.box('packing_tape',x,floor+height-.042,front+.002,.056,.085,.004)
+    g.face('shipping_label',[(x-.125,floor+.112,front+.003),(x+.125,floor+.112,front+.003),
+                            (x+.125,floor+.249,front+.003),(x-.125,floor+.249,front+.003)],
+           uv=[(0,1),(1,1),(1,0),(0,0)])
 
 
 def crate(g,x,z,y,levels):

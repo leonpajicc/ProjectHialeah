@@ -178,5 +178,60 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_alpha_2k.png",
     "source": "https://polyhaven.com/a/shrub_01",
     "sha256": "238e65642075a5317d5a68b509dfef4f369fd6e76b84528bc37eac95587edd24"
+  },
+  "hand_truck.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/hand_truck/hand_truck_2k.gltf",
+    "source": "https://polyhaven.com/a/hand_truck",
+    "sha256": "4df65e741e4891d54ff223af42badcff364ccd5ea3d50b03be9b9a7123209dff"
+  },
+  "hand_truck.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/hand_truck/hand_truck.bin",
+    "source": "https://polyhaven.com/a/hand_truck",
+    "sha256": "2a7ca50cdfac207defa68f71600f37e7cdd05d35bc94139df5269ea7d8b7a214"
+  },
+  "dolly-color.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/hand_truck/hand_truck_diff_2k.png",
+    "source": "https://polyhaven.com/a/hand_truck",
+    "sha256": "97fb77619e0afb3b9262e11ec8d46433506b6649823c16c74128f6e429f2ba8e"
+  },
+  "dolly-normal.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/hand_truck/hand_truck_nor_gl_2k.png",
+    "source": "https://polyhaven.com/a/hand_truck",
+    "sha256": "1fd8eb773565090f0d8902b69cf6d3612e09872e40b5659054546d91c13ccdb0"
+  },
+  "dolly-orm.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/hand_truck/hand_truck_arm_2k.png",
+    "source": "https://polyhaven.com/a/hand_truck",
+    "sha256": "cdfa9ea770e573e8f0e035fb661d11daf4667fea0480a315c80bafdc71f0d070"
+  },
+  "mounted_fluorescent_lights.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_2k.gltf",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "4b103d87a23069802d033cdbafd16356715bdb42494c23f608f2f19d01dcb3ca"
+  },
+  "mounted_fluorescent_lights.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/mounted_fluorescent_lights/mounted_fluorescent_lights.bin",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "587851c1b4e09e4cf3438f3d8bb084d4591f6be3a7bb1b4324b84af97b3c5f03"
+  },
+  "fluorescent-color.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_diff_2k.png",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "aaa83ae9eac3e8f858bacd338f56e80872edd679f5bb9ac68d163f562ee8e982"
+  },
+  "fluorescent-normal.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_nor_gl_2k.png",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "8b33bce5b7880c3a32f6dbd375d7a21f16a36cafc86c6816f37e7f055f5a51b3"
+  },
+  "fluorescent-orm.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_arm_2k.png",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "aa853bc7f35ab95357e72b128e2cf3f39caced50aacc79ecaf20cb4843a23403"
+  },
+  "fluorescent-emission.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_emission_2k.png",
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "sha256": "3c3a297ff2c364f3d49543671de339ff6ec96aaa14bf3b908b7d35cd4ade9147"
   }
 }
