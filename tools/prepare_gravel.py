@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +34,10 @@ def acquire(record, directory):
     stream = tempfile.NamedTemporaryFile(dir=directory, suffix=".download", delete=False)
     temporary = Path(stream.name)
     try:
-        with stream, urlopen(record["url"], timeout=60) as response:
+        request = Request(record["url"], headers={
+            "User-Agent": "ProjectHialeah/1.0 (+https://github.com/leonpajicc/ProjectHialeah)",
+        })
+        with stream, urlopen(request, timeout=60) as response:
             shutil.copyfileobj(response, stream, length=1024 * 1024)
         if digest(temporary) != record["sha256"]:
             raise RuntimeError(f"Download checksum mismatch: {record['name']}")

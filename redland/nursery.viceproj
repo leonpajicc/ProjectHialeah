@@ -1,0 +1,7 @@
+vice-project 1
+id 7f320216-d295-49cd-aa0a-000000000001
+name "Redland Nursery"
+game_name "Project Hialeah | Redland Nursery"
+game_target "hialeah-redland"
+assets "assets"
+startup_world "worlds/nursery.vworld"

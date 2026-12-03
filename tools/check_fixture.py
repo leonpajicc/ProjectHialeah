@@ -36,9 +36,8 @@ def check(vice, work):
     project = work / "project"
     worlds = project / "assets" / "worlds"
     worlds.mkdir(parents=True)
-    (project / "game").mkdir()
     shutil.copyfile(ROOT / PROJECT, project / PROJECT)
-    shutil.copyfile(ROOT / "game" / "game.cpp", project / "game" / "game.cpp")
+    shutil.copytree(ROOT / "game", project / "game")
     shutil.copyfile(ROOT / "assets" / "worlds" / "engineering.vworld", worlds / "engineering.vworld")
     exe = run(vice, "project", "build", project / PROJECT)["game_executable"]
 
