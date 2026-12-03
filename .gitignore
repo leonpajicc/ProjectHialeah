@@ -10,3 +10,6 @@ __pycache__/
 /private-references/
 /local-assets/
 .DS_Store
+/redland/.vice/
+/redland/assets/
+/redland/source/

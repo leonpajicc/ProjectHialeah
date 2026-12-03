@@ -15,6 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m py_compile tools/bootstrap.py tools/check_assets.py tools/check_fixture.py tools/prepare_gravel.py
+      - run: python -m compileall -q redland
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
         shell: bash

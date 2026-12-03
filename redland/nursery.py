@@ -1,0 +1,306 @@
+"""Author the packing house, shade nursery, arrival lane, and planting beds."""
+from math import cos, sin, tau
+from random import Random
+
+from .geometry import add, mul
+from .plants import grass_tuft, leaf, rosette
+
+
+def packing_house(g):
+    # Loading side faces the arrival lane. Break the facade at each roll-up bay.
+    g.box('stucco',18,2.6,-19,25,5.2,.26,tile=2.8)
+    g.box('stucco',30.5,2.6,-13, .26,5.2,12,tile=2.8)
+    g.box('stucco',5.5,2.6,-13,.26,5.2,12,tile=2.8)
+    g.box('stucco',18,4.12,-7,25,2.18,.28,tile=2.8)
+    for x,width in ((6.8,2.6),(13.1,1.55),(19.2,1.55),(26.1,8.8)):
+        g.box('stucco',x,1.54,-7,width,3.09,.29,tile=2.8)
+        g.box('base',x,.27,-6.82,width,.54,.1,tile=1.45)
+    for bay,x in enumerate((10.0,16.2)):
+        for offset in (-2.03,2.03):
+            g.box('metal',x+offset,1.62,-6.77,.16,3.24,.21,(.31,.39,.40))
+        g.box('base',x,.19,-6.99,3.8,.38,.46,tile=1.4)
+        if bay == 0:
+            g.box('metal',x,1.73,-6.98,3.94,2.95,.18,(.19,.29,.28))
+            for i in range(24):
+                y=.34+i*.113
+                g.box('metal',x,y,-6.85,3.88,.017,.027,(.29,.39,.36))
+            g.box('metal',x,.34,-6.76,3.91,.11,.11,(.52,.53,.47))
+        else:
+            g.box('metal',x,2.89,-6.92,3.96,.53,.17,(.24,.36,.34))
+            for i in range(6):
+                g.box('metal',x,2.69+i*.073,-6.815,3.88,.014,.035,(.34,.44,.42))
+            # The open loading bay, with a lit threshold and objects in the shade.
+            g.box('base',x,1.42,-12.4,4.04,2.86,.13,(.46,.46,.40),tile=1.8)
+            g.box('base',18.2,1.42,-9.7,.12,2.86,5.65,(.53,.49,.39),tile=1.8)
+            g.ground('base',14.1,-12.5,18.3,-6.7,.055,2)
+            for k in range(3):
+                crate(g,15.1+k*.75,-9.15+.12*k,.055,1)
+    a,b,ridge=4.9,31.1,18
+    low,high=5.18,7.96
+    near,far=-6.53,-19.65
+    g.face('stucco',[(a,5.17,-6.95),(b,5.17,-6.95),(ridge,7.85,-6.95)],
+           uv=[(0,0),(8.74,0),(4.37,-.95)])
+    g.face('stucco',[(b,5.17,-19.02),(a,5.17,-19.02),(ridge,7.85,-19.02)])
+    for start,end,y1,y2 in ((a,ridge,low,high),(ridge,b,high,low)):
+        g.face('roof',[(start,y1,far),(start,y1,near),(end,y2,near),(end,y2,far)],double=True)
+        for i in range(55):
+            t=(i+.25)/55
+            x=start+(end-start)*t
+            y=y1+(y2-y1)*t
+            g.box('roof',x,y+.023,(near+far)/2,.047,.055,near-far,(.80,.92,.88))
+        for z in (near,far):
+            g.tube('metal',(start,y1,z),(end,y2,z),.082,.082,(.30,.44,.41),6)
+    for x in (a,b):
+        g.tube('metal',(x,low-.075,far),(x,low-.075,near),.10,.10,(.55,.61,.57),10)
+        g.tube('metal',(x,low,near),(x,.27,near),.044,.044,(.48,.55,.50),10)
+    # Deep steel awning, brackets, warm practical lamps and raised apron.
+    g.box('roof',14.3,3.39,-4.95,17.9,.13,4.1)
+    g.box('metal',14.3,3.29,-2.89,18,.24,.14,(.25,.37,.35))
+    g.box('base',13.65,.11,-4.94,19.1,.22,4.15,tile=2.7)
+    g.box('base',13.65,.059,-2.64,19.1,.115,.45,tile=2.7)
+    for x in (5.75,12.85,19.8,23.12):
+        g.box('metal',x,1.73,-2.96,.16,3.21,.17,(.32,.43,.38))
+        g.box('base',x,.19,-2.96,.34,.38,.38,tile=.7)
+        g.tube('metal',(x,2.82,-2.96),(x,3.32,-4.1),.047,.047,(.33,.44,.40),6)
+        g.box('lamp',x,3.303,-5.18,.31,.045,.095)
+    for x in (7.7,12.0,14.0,18.35,20.1):
+        g.tube('yellow',(x,.18,-3.75),(x,1.13,-3.75),.091,.091,sides=12,cap=True)
+        g.tube('metal',(x,.18,-3.75),(x,.29,-3.75),.106,.106,(.19,.23,.24),12)
+    for x in (22,25,28):
+        g.box('metal',x,2.03,-6.807,2.16,1.20,.14,(.48,.52,.45))
+        g.box('glass',x,2.035,-6.725,1.99,1.03,.034)
+        g.box('metal',x,2.035,-6.694,.062,1.11,.044,(.55,.57,.50))
+        g.box('base',x,1.43,-6.67,2.34,.16,.42,tile=1.2)
+    g.box('metal',11.4,5.06,-6.79,8.65,1.01,.12,(.14,.30,.25))
+    g.face('sign',[(7.08,4.555,-6.717),(15.72,4.555,-6.717),
+                   (15.72,5.565,-6.717),(7.08,5.565,-6.717)],
+           uv=[(0,1),(1,1),(1,0),(0,0)])
+    for x in (7.25,15.55):
+        g.box('metal',x,5.07,-6.702,.037,.037,.024,(.68,.65,.47))
+
+    # Utility door, meter, conduit and vents on the west wall.
+    g.box('metal',5.355,1.24,-10.10,.10,2.48,1.18,(.22,.39,.37))
+    g.box('metal',5.284,1.14,-9.69,.075,.06,.25,(.64,.67,.65))
+    for z in (-14.1,-16.2):
+        g.box('metal',5.32,3.35,z,.18,.56,1.28,(.31,.40,.39))
+        for i in range(5):
+            g.box('metal',5.21,3.14+i*.089,z,.05,.027,1.19,(.66,.69,.63))
+    # Receiving entrance details are visible from the lane and cast their own contact shadows.
+    g.box('metal',5.293,1.25,-10.10,.075,2.52,1.31,(.38,.50,.44))
+    g.box('metal',5.248,1.22,-10.10,.076,2.40,1.13,(.15,.37,.33))
+    g.box('glass',5.204,1.92,-10.10,.022,.41,.58)
+    g.box('metal',5.182,1.20,-9.69,.039,.058,.21,(.67,.70,.67))
+    g.box('base',5.02,.061,-10.12,.68,.12,1.53,tile=1.18)
+    g.box('roof',4.89,2.64,-10.11,1.28,.099,1.80)
+    for z in (-10.91,-9.32):
+        g.tube('metal',(4.33,2.60,z),(5.38,2.36,z),.025,.025,(.47,.58,.50),6)
+    g.box('lamp',4.67,2.575,-10.14,.21,.049,.124)
+    g.box('metal',5.275,1.37,-11.95,.12,.53,.38,(.61,.63,.58))
+    g.box('metal',5.207,1.39,-11.95,.031,.44,.32,(.73,.72,.65))
+    g.tube('metal',(5.32,.55,-11.95),(5.32,4.48,-11.95),.024,.024,(.40,.42,.40))
+    g.tube('metal',(5.32,4.48,-11.95),(5.32,4.48,-15.1),.024,.024,(.40,.42,.40))
+    g.tube('metal',(5.30,4.58,-7.04),(5.30,.37,-7.04),.059,.052,(.55,.57,.51),10)
+    for y in (.83,2.20,4.10):
+        g.box('metal',5.33,y,-7.04,.15,.037,.142,(.63,.64,.58))
+    # Ventilated pump cabinet beside the insulated wall.
+    g.box('base',5.13,.102,-13.6,.99,.18,1.29,tile=1.25)
+    g.box('metal',5.08,.54,-13.6,.77,.67,1.02,(.54,.59,.52))
+    g.box('metal',4.669,.55,-13.6,.027,.535,.89,(.20,.27,.24))
+    for j in range(14):
+        g.box('metal',4.643,.31+j*.035,-13.6,.033,.013,.87,(.64,.68,.62))
+    for z in (-14.08,-13.13):
+        g.box('metal',4.64,.55,z,.09,.67,.023,(.65,.69,.63))
+
+    for x,z,levels in ((8.05,-5.42,1),(8.78,-5.45,2),(16.9,-4.86,2),(17.74,-4.9,1),(21,-5.74,2)):
+        crate(g,x,z,.22,levels)
+
+
+def crate(g,x,z,y,levels):
+    for j in range(levels):
+        base=y+.69*j
+        g.box('wood',x,base+.34,z,.67,.59,.62,(.61,.53,.40),tile=.8)
+        for i in range(6):
+            xx=x-.31+i*.124
+            g.box('wood',xx,base+.34,z+.333,.112,.615,.025,
+                  (.71+i*.032,.64+i*.026,.45+i*.014),tile=.69)
+        for i in range(5):
+            offset=z-.273+i*.138
+            g.box('wood',x,base+.656,offset,.725,.035,.125,(.86,.75,.57),tile=.8)
+        for xx in (x-.34,x+.34):
+            for yy in (base+.09,base+.57):
+                g.box('metal',xx,yy,z+.380,.016,.016,.013,(.21,.23,.22))
+        for xx in (x-.33,x+.33):
+            g.box('wood',xx,base+.34,z+.353,.066,.646,.025,(.64,.56,.44),tile=.7)
+        for yy in (base+.07,base+.59):
+            g.box('wood',x,yy,z+.358,.73,.066,.039,(.76,.64,.43),tile=.75)
+        for k in range(4):
+            g.box('wood',x-.29+k*.19,base+.031,z,.105,.066,.80,(.76,.65,.45))
+
+
+def shade_house(g,rng):
+    # Open customer shade house with nursery benches and plant stock.
+    a,b=-20.8,-6.3
+    front,back=-10.5,-29.5
+    for z in (front,-15.25,-20,-24.75,back):
+        for x in (a,b):
+            g.box('metal',x,1.56,z,.13,3.12,.13,(.40,.49,.44))
+            g.box('base',x,.11,z,.30,.22,.31,tile=1)
+        g.tube('metal',(a,2.95,z),(b,2.95,z),.045,.045,(.43,.51,.44),6)
+        g.tube('metal',(a,2.95,z),(-13.55,3.98,z),.052,.052,(.42,.49,.42),6)
+        g.tube('metal',(-13.55,3.98,z),(b,2.95,z),.052,.052,(.42,.49,.42),6)
+    for x,y in ((a,3.05),(-17.2,3.55),(-13.55,4.02),(-9.9,3.55),(b,3.05)):
+        g.tube('metal',(x,y,front),(x,y,back),.054,.054,(.49,.55,.48),6)
+    for xa,ya,xb,yb in ((a,3.03,-13.55,4.01),(-13.55,4.01,b,3.03)):
+        for band in range(24):
+            t=band/24
+            end=t+.022
+            x1,x2=xa+(xb-xa)*t,xa+(xb-xa)*end
+            y1,y2=ya+(yb-ya)*t,ya+(yb-ya)*end
+            g.face('shade',[(x1,y1,back),(x1,y1,front),(x2,y2,front),(x2,y2,back)],double=True)
+    for row,(x,z) in enumerate(((-9.05,-13.9),(-11.55,-16.4),(-15.6,-14.6),(-18.0,-17.4),(-8.85,-21.4),(-13,-24))):
+        g.box('wood',x,.75,z,1.75,.085,3.78,(.71,.67,.52),tile=1.2)
+        for offset in (-1.62,1.62):
+            for xx in (x-.74,x+.74):
+                g.box('metal',xx,.34,z+offset,.079,.68,.086,(.30,.35,.31))
+        for plant_z in range(5):
+            for sign in (-1,1):
+                if rng.random()<.12:
+                    continue
+                xx=x+sign*.42+rng.uniform(-.08,.08)
+                zz=z-1.47+plant_z*.72+rng.uniform(-.08,.08)
+                pot(g,xx,.79,zz,rng.uniform(.18,.245),rng.uniform(.55,.87),rng,
+                    'terra' if row in (0,3) and plant_z%2==0 else 'pot')
+    for x,z in ((-6.85,-9.82),(-7.68,-9.66),(-19.75,-9.88),(-5.19,-11.1)):
+        pot(g,x,0,z,.30,1.35,rng,'terra')
+
+
+def pot(g,x,y,z,r,size,rng,surface):
+    h=r*1.54
+    shade=rng.uniform(.80,1)
+    g.tube(surface,(x,y,z),(x,y+h,z),r*.72,r,(shade,shade,shade),12)
+    g.tube(surface,(x,y+h-.045,z),(x,y+h+.013,z),r*1.018,r*1.025,(shade,shade,shade),12)
+    g.tube('soil',(x,y+h-.06,z),(x,y+h-.018,z),r*.85,r*.87,sides=12,cap=True)
+    rosette(g,x,y+h-.02,z,size,rng)
+
+
+def grounds(g,rng):
+    g.ground('grass',-105,-114,105,25,-.025,3.75,(.78,.87,.74))
+    # Uneven shoulders use a staggered road edge with a second aggregate material.
+    left=[-5.65,-5.70,-5.48,-5.59,-5.34,-5.13,-5.04,-4.91,-4.72,-4.54]
+    right=[4.55,4.59,4.39,4.45,4.37,4.20,4.10,4.06,3.91,3.78]
+    spans=[20,13,6,1,-6,-13,-23,-34,-49,-64]
+    for i,(znear,zfar) in enumerate(zip(spans,spans[1:])):
+        quad=[(left[i],.003,znear),(right[i],.003,znear),
+              (right[i+1],.003,zfar),(left[i+1],.003,zfar)]
+        g.face('asphalt',quad,(.92,.94,.93),[((x*.96+z*.28)/3.85,(z*.96-x*.28)/4.80) for x,_,z in quad])
+        for side,edge in ((-1,left),(1,right)):
+            width_near=rng.uniform(.32,.92)
+            width_far=rng.uniform(.23,.89)
+            coords=[(edge[i],-.002,znear),(edge[i]+width_near*side,-.008,znear),
+                    (edge[i+1]+width_far*side,-.008,zfar),(edge[i+1],-.002,zfar)]
+            if side<0: coords.reverse()
+            g.face('shoulder',coords,(.74,.76,.66),[(x/2,z/2) for x,_,z in coords])
+    for x,z,wx,wz in (
+            (-3.65,3.0,.95,1.40),(2.23,1.6,.77,1.25),(3.05,-1.9,1.1,1.73),
+            (3.65,-3.54,.41,1.05),(-3.9,-5.6,.65,.98),(-1.63,-10.2,.82,1.22)):
+        step=tau/12
+        ring=[]
+        start=rng.random()*tau
+        for i in range(12):
+            angle=start-i*step
+            spread=rng.uniform(.68,1.14)
+            ring.append((x+cos(angle)*wx*spread,.006,z+sin(angle)*wz*spread))
+        for i in range(12):
+            triangle=[(x,.006,z),ring[i],ring[(i+1)%12]]
+            g.face('damp',triangle,uv=[((xx*.96+zz*.28)/3.85,(zz*.96-xx*.28)/4.80)
+                                       for xx,_,zz in triangle])
+    for za,zb in ((2.8,-.8),(-5.1,-8.5),(-13,-16.7),(-21,-24.6)):
+        g.ground('striping',-.064,zb,.054,za,.009,1,(.94,.93,.78))
+    # A tapered planted splitter shelters the nursery display from the loading lane.
+    bed=[]
+    for i in range(24):
+        angle=-i*tau/24
+        bed.append((-2.58+1.31*cos(angle),.138,-13.7+4.35*sin(angle)))
+    for i in range(24):
+        j=(i+1)%24
+        a,b=bed[i],bed[j]
+        x,_,z=a
+        xx,_,zz=b
+        g.face('base',[(x,.005,z),(xx,.005,zz),b,a],(.83,.83,.76))
+        inner_a=(-2.58+(x+2.58)*.89,.138,-13.7+(z+13.7)*.96)
+        inner_b=(-2.58+(xx+2.58)*.89,.138,-13.7+(zz+13.7)*.96)
+        g.face('base',[a,b,inner_b,inner_a],(.96,.94,.85))
+        pts=[(-2.58,.133,-13.7),(inner_a[0],.133,inner_a[2]),(inner_b[0],.133,inner_b[2])]
+        g.face('soil',pts,(.78,.76,.68),
+               [(px/.83,pz/.83) for px,_,pz in pts])
+    for x,z,sz in ((-2.77,-10.95,.59),(-2.11,-12.27,.66),(-2.48,-17.1,.67)):
+        rosette(g,x,.137,z,sz,rng)
+    for x in (4.29,4.55,4.84,5.13):
+        g.ground('striping',x,-3.09,x+.098,-1.12,.019,1,(.83,.77,.47))
+    g.ground('base',4.46,-7.1,6.05,8.9,.041,1.8)
+    for z in (-4.3,.45,4.93,8.1):
+        g.box('metal',4.79,.044,z,.53,.007,.31,(.17,.21,.19))
+        for i in range(8):
+            g.box('metal',4.56+i*.067,.05,z,.021,.009,.28,(.46,.47,.41))
+    # Nursery sale display next to the service lane, with individual slab seams.
+    for row in range(5):
+        for col in range(4):
+            x=-6.95+col*.70+(row%2)*.11
+            z=.85-row*.72
+            g.box('base',x,.026,z,.689,.064,.711,
+                  (rng.uniform(.80,.99),rng.uniform(.83,.96),.82),tile=1.25)
+    for x,z in ((-4.25,-3.6),(-5.1,-3.85)):
+        g.box('wood',x,.33,z,.11,.58,.11,(.74,.64,.44),tile=.75)
+        g.box('wood',x,.33,z-.85,.11,.58,.11,(.74,.64,.44),tile=.75)
+    for z in (-3.55,-3.73,-3.91,-4.09,-4.27,-4.45):
+        g.box('wood',-4.66,.655,z,1.31,.055,.167,(.80,.66,.45),tile=.68)
+    crate(g,-6.24,-2.03,.063,1)
+    # A short loop of irrigation hose and galvanized stand.
+    center=(-5.45,.10,-2.87)
+    rounds=[]
+    for i in range(65):
+        angle=i*tau/29
+        radius=.35+.025*i/29
+        rounds.append((center[0]+cos(angle)*radius,center[1]+.023*i/29,
+                       center[2]+sin(angle)*radius))
+    for start,end in zip(rounds,rounds[1:]):
+        g.tube('metal',start,end,.021,.021,(.11,.32,.28),6)
+    # Grade and cap the canal crossing with stone and pipe headwalls.
+    for x in (-8,-7.17):
+        g.box('base',x,.1,4.45,.29,.53,2.75,tile=1.8)
+        g.box('base',x,.38,4.45,.37,.045,2.93,(.98,.96,.88),tile=2)
+    for x,z,size in ((-7.3,5.25,1.10),(-9.8,4.30,1.45),(-7.0,2.25,.79),
+                     (6.2,6.0,1.07),(6.1,3.42,.80),(-8.1,-4.15,.88),(5.35,1.0,.67)):
+        rosette(g,x,.08,z,size,rng)
+    for _ in range(190):
+        x=rng.choice((-1,1))*rng.uniform(5.3,13.2)
+        z=rng.uniform(-30,12)
+        if x>5.3 and -8.5<z<-1.7:
+            continue
+        grass_tuft(g,x,0,z,rng.uniform(.18,.58),rng)
+    for _ in range(45):
+        x=rng.uniform(-27,29)
+        z=rng.uniform(-56,-30)
+        if -5<x<5:
+            continue
+        rosette(g,x,0,z,rng.uniform(.46,1.48),rng)
+    for x,z in ((-11,1.0),(-10,-8.8),(-6.4,-18.7),(4.0,-20.7),(4.4,-29.2),(-8.5,-32.5)):
+        g.tube('metal',(x,.0,z),(x,1.06,z),.061,.055,(.39,.49,.41),8)
+        g.tube('metal',(x,1.06,z),(x,1.115,z),.062,.050,(.74,.78,.62),8,cap=True)
+
+
+def utility(g):
+    poles=[(-7.9,-11.15,8.5),(-7.6,-29.35,8.2),(-7.25,-52.8,8.8)]
+    for x,z,h in poles:
+        g.tube('wood',(x,-.04,z),(x+.10,h,z),.151,.105,(.62,.55,.43),12,tile=2)
+        g.box('wood',x,h-.72,z,2.75,.12,.15,(.59,.51,.36),tile=1.4)
+        for dx in (-1.17,0,1.17):
+            g.tube('glass',(x+dx,h-.62,z),(x+dx,h-.42,z),.062,.047,sides=8,cap=True)
+    for (x,z,h),(x2,z2,h2) in zip(poles,poles[1:]):
+        for dx in (-1.17,0,1.17):
+            points=[]
+            for i in range(21):
+                t=i/20
+                points.append((x+dx+(x2-x)*t,h-.39+(h2-h)*t-1.15*4*t*(1-t),z+(z2-z)*t))
+            for p,q in zip(points,points[1:]):
+                g.tube('wire',p,q,.016,.016,sides=4)

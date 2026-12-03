@@ -23,6 +23,6 @@ python tools/check_assets.py
 
 Bootstrap prints the native VICE CLI path. Run `python tools/check_fixture.py --vice <path-to-vice>` to build the engineering fixture, execute its staged module with authored physics, and verify deterministic playback and checkpoint restart. The native CI matrix runs this check on macOS ARM64 and Windows x64. Desktop input, audio, and rendering require separate validation. The production asset gate rejects incomplete inventories.
 
-The [Redland gravel material swatch](lab/redland-gravel/README.md) runs as a separate Hialeah Lab project with a fixed camera and a licensed 4K material scan.
+The [Redland nursery scene](redland/README.md) has a first-person route through the packing yard and shade nursery. The [gravel material swatch](lab/redland-gravel/README.md) is available separately in Hialeah Lab.
 
 This repository is public. Do not commit private references, restricted material or assets without redistribution rights. Store large approved source assets with an appropriate LFS workflow before committing them; do not publish third-party source files without permission.
