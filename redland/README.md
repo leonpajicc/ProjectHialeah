@@ -28,10 +28,12 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Potted Plant 02 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/potted_plant_02) | CC0 |
 | Detailed Palm | [Innerscene](https://www.innerscene.com/tools/library/3d-parts/palm-detailed-a8777b8c) | CC0 |
 | Shrub 01 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/shrub_01) | CC0 |
+| Hand Truck | Mutanzom3D, [Poly Haven](https://polyhaven.com/a/hand_truck) | CC0 |
+| Mounted Fluorescent Lights | Ulan Cabanilla, [Poly Haven](https://polyhaven.com/a/mounted_fluorescent_lights) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
-Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery sign, packing-house geometry, street layout, props, and planting arrangement are original to this project. The scene contains fictional branding.
+Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
 
 The committed shrub mesh is a compact derivative of the checksum-pinned glTF source. Blender 4.5.2 applied a triangulated Collapse decimation pass at a ratio of 0.0275 with UVs preserved, then exported embedded GLB geometry. The art generator arranges three branches per shrub and trims their silhouettes against the original opacity map for both visible geometry and shadows.
 

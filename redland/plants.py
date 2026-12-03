@@ -165,7 +165,7 @@ def potted_meshes(geometry, source):
     geometry.tube('stock_soil',(0,.274,0),(0,.309,0),.216,.216,sides=24,cap=True)
 
 
-def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1):
+def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
     """A low, uneven broadleaf crown for the distant hedgerow."""
     from math import sqrt
     branches=[(0,1.45,0),(.27,3.1,-.16),(-.11,4.32,.08)]
@@ -192,7 +192,8 @@ def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1):
                 length=rng.uniform(.22,.48)*leaf_scale
                 end=add(base,(cos(direction)*length,rng.uniform(-.12,.15),sin(direction)*length))
                 mid=mul(add(base,end),.5)
-                lateral=(sin(direction)*length*.33,0,-cos(direction)*length*.33)
+                lift=rng.uniform(-.14,.14)*leaf_scale
+                lateral=(sin(direction)*length*.38,lift,-cos(direction)*length*.38)
                 color=(rng.uniform(.055,.13),rng.uniform(.145,.255),rng.uniform(.026,.052))
                 g.face('hedge_leaves',[base,add(mid,lateral),end,add(mid,mul(lateral,-1))],
                        color,double=True)
