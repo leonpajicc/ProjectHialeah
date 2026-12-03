@@ -34,3 +34,7 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery sign, packing-house geometry, street layout, props, and planting arrangement are original to this project. The scene contains fictional branding.
 
 The committed shrub mesh is a compact derivative of the checksum-pinned glTF source. Blender 4.5.2 applied a triangulated Collapse decimation pass at a ratio of 0.0275 with UVs preserved, then exported embedded GLB geometry. The art generator arranges three branches per shrub and trims their silhouettes against the original opacity map for both visible geometry and shadows.
+
+## Native evidence
+
+The [dawn capture](evidence/nursery-dawn.jpg) shows the default spawn at scene revision `426b373ecdd772f2e08714901958da832fcd7e11` on VICE `6f05e7255e5bd9059f9cfa50ffb89f58955a3c11`. A temporary drawable readback captured the Metal frame at 1280 × 720. The stock Release player on Apple M2 Pro reported 58.84 ms median and 61.82 ms p95 frame time over 120 frames, with ray-traced directional shadows active. Rendering accounts for 56.83 ms of the median frame time. The 60 FPS target remains open.
