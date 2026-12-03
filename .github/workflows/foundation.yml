@@ -1,6 +1,7 @@
 name: Hialeah foundation
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile tools/bootstrap.py tools/check_assets.py
+      - run: python -m py_compile tools/bootstrap.py tools/check_assets.py tools/check_fixture.py
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
         shell: bash
@@ -30,7 +31,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, windows-2022]
+        include:
+          - os: macos-15
+            arch: ARM64
+          - os: windows-2025
+            arch: X64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -38,9 +43,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build pinned VICE and engineering fixture
+      - name: Build pinned VICE and exercise the staged fixture
         shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = "$EXPECTED_ARCH"
           python tools/bootstrap.py --directory "$RUNNER_TEMP/hialeah-vice" --jobs 4
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice.exe"
@@ -49,4 +58,4 @@ jobs:
             CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/vice"
             if [[ ! -f "$CLI" ]]; then CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice"; fi
           fi
-          "$CLI" project build hialeah.viceproj
+          python tools/check_fixture.py --vice "$CLI"

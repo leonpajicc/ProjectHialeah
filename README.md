@@ -21,6 +21,6 @@ python tools/check_assets.py --inventory
 python tools/check_assets.py
 ```
 
-Bootstrap prints the native VICE CLI path. With that CLI, run `vice project build hialeah.viceproj` for the nonvisual engineering fixture. The asset gate intentionally fails until all required assets are provided and reviewed. Native execution and platform builds remain unverified.
+Bootstrap prints the native VICE CLI path. Run `python tools/check_fixture.py --vice <path-to-vice>` to build the engineering fixture, execute its staged module with authored physics, and verify deterministic playback and checkpoint restart. The native CI matrix runs this check on macOS ARM64 and Windows x64. Desktop input, audio, and rendering require separate validation. The production asset gate rejects incomplete inventories.
 
 This repository is public. Do not commit private references, restricted material or assets without redistribution rights. Store large approved source assets with an appropriate LFS workflow before committing them; do not publish third-party source files without permission.
