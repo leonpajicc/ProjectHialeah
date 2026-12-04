@@ -78,3 +78,18 @@ The faulty run recorded 301,251 shadowed pixels at frame 8 and 6,801 at frame 16
 Two follow-up runs sampled directional visibility on every frame through frame 32. Both first lost shadows at frame 10. In one run the collapse completed at frame 10, and in the other it completed at frame 11. The corrected run stayed above 300,000 shadowed pixels throughout this interval.
 
 Recomputing the active exposure and tone mapping from the pre-tonemap HDR buffers reproduced the presented pixels within one 8-bit level in all 18 captures. On the corrected ray path, GPU command-buffer time was 94.84 ms median in 12 separately instrumented steady frames. Four unused directional cascade draws were removed for the indexed-PBR ray path. Paired Release measurements over 120 frames per launch gave 105.85 and 106.79 ms median with the residency correction alone, and 103.21 and 104.85 ms with the redundant passes removed. The 60 FPS target and the art gate remain open.
+
+## Blender Cycles lighting reference
+
+Generate the nursery assets using the pinned VICE source first. Run the scene importer in Blender 4.5 with a path for the reference EXR.
+
+```sh
+blender --background --factory-startup --python redland/render_cycles_reference.py -- \
+  --assets redland/assets --output redland-reference.exr --samples 256
+```
+
+On an Apple GPU, add `--device METAL` to use the Cycles Metal backend. The importer reads the generated World, meshes, materials, and textures. It keeps the spawn camera, mesh instances, UVs, authored normals, vertex tints, and sRGB or linear texture interpretation from those sources. For the reference it renders at 1280 × 720 and saves linear HDR with diffuse, glossy, depth, and normal passes.
+
+The HDR panorama uses its authored rotation and strength. The importer removes the solar disk for lighting and preserves it for the visible background. The sun uses the authored direction and strength. Point-light power is matched at one-quarter of the authored range because Cycles uses inverse-square falloff and VICE uses a smooth finite range. Cycles evaluates its own Principled BSDF and traces the scene's occlusion. The reference therefore omits VICE's screen-space effects and baked occlusion multiplier.
+
+The 256-sample review retained the angular bench and paver silhouettes and the patchy ground cover. Its penumbrae were smoother, and diffuse bounce lit the shaded pavers. A better lighting solution and more detailed source art each address visible defects in this view. Redland's art gate remains open.
