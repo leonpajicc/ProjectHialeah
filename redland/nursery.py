@@ -1,40 +1,41 @@
 """Author the packing house, shade nursery, arrival lane, and planting beds."""
 import json
-from math import cos, sin, tau
+from math import cos, exp, sin, tau
 from random import Random
 
 from .geometry import Geometry, add, mul
-from .plants import accessor_reader, grass_tuft, leaf, rosette
+from .plants import accessor_reader, grass_tuft, leaf, masked_emitter, plant_primitive, rosette
+
+
+LANE_ATLAS=(-6,-23,5,13)
+LANE_WET_AREAS=((-3.65,3.0,.95,1.40),(2.23,1.6,.77,1.25),(3.05,-1.9,1.1,1.73),
+                (3.65,-3.54,.41,1.05),(-3.9,-5.6,.65,.98),(-1.63,-10.2,.82,1.22))
 
 
 def packing_house(g):
     # Loading side faces the arrival lane. Break the facade at each roll-up bay.
-    g.box('stucco',18,2.6,-19,25,5.2,.26,tile=2.8)
-    g.box('stucco',30.5,2.6,-13, .26,5.2,12,tile=2.8)
+    g.box('exterior_stucco',18,2.6,-19,25,5.2,.26,tile=1.94)
+    g.box('exterior_stucco',30.5,2.6,-13,.26,5.2,12,tile=1.94)
     g.box('stucco',5.5,2.6,-13,.26,5.2,12,tile=2.8)
-    g.box('stucco',18,4.12,-7,25,2.18,.28,tile=2.8)
+    west_wall_finish(g)
+    g.box('cladding',18,4.12,-7,25,2.18,.28,tile=2.83)
     for x,width in ((6.8,2.6),(13.1,1.55),(19.2,1.55),(26.1,8.8)):
-        g.box('stucco',x,1.54,-7,width,3.09,.29,tile=2.8)
+        g.box('exterior_stucco',x,1.54,-7,width,3.09,.29,tile=1.94)
         g.box('base',x,.27,-6.82,width,.54,.1,tile=1.45)
     for bay,x in enumerate((10.0,16.2)):
         for offset in (-2.03,2.03):
             g.box('metal',x+offset,1.62,-6.77,.16,3.24,.21,(.31,.39,.40))
         g.box('base',x,.19,-6.99,3.8,.38,.46,tile=1.4)
         if bay == 0:
-            g.box('metal',x,1.73,-6.98,3.94,2.95,.18,(.19,.29,.28))
-            for i in range(24):
-                y=.34+i*.113
-                g.box('metal',x,y,-6.85,3.88,.017,.027,(.29,.39,.36))
+            g.box('shutter',x,1.73,-6.98,3.94,2.95,.18,tile=1.95)
             g.box('metal',x,.34,-6.76,3.91,.11,.11,(.52,.53,.47))
         else:
-            g.box('metal',x,2.89,-6.92,3.96,.53,.17,(.24,.36,.34))
-            for i in range(6):
-                g.box('metal',x,2.69+i*.073,-6.815,3.88,.014,.035,(.34,.44,.42))
+            g.box('shutter',x,2.89,-6.92,3.96,.53,.17,tile=1.95)
     a,b,ridge=4.9,31.1,18
     low,high=5.18,7.96
     near,far=-6.53,-19.65
-    g.face('stucco',[(a,5.17,-6.95),(b,5.17,-6.95),(ridge,7.85,-6.95)],
-           uv=[(0,0),(8.74,0),(4.37,-.95)])
+    g.face('cladding',[(a,5.17,-6.95),(b,5.17,-6.95),(ridge,7.85,-6.95)],
+           uv=[(0,0),(9.26,0),(4.63,-.95)])
     g.face('stucco',[(b,5.17,-19.02),(a,5.17,-19.02),(ridge,7.85,-19.02)])
     for start,end,y1,y2 in ((a,ridge,low,high),(ridge,b,high,low)):
         g.face('roof',[(start,y1,far),(start,y1,near),(end,y2,near),(end,y2,far)],double=True)
@@ -108,6 +109,25 @@ def packing_house(g):
 
     for x,z,levels in ((8.05,-5.42,1),(8.78,-5.45,2),(16.9,-4.86,2),(17.74,-4.9,1),(21,-5.74,2)):
         crate(g,x,z,.22,levels)
+
+
+def west_wall_finish(g):
+    # Silt accumulates in the splash zone and runoff follows the downspout.
+    heights=(0,.09,.20,.38,.69,1.13,1.77,2.61,3.43,4.32,5.20)
+    depths=tuple(-19+i*.30 for i in range(41))
+    surface='exterior_stucco'
+    for bottom,top in zip(heights,heights[1:]):
+        for lower,upper in zip(depths,depths[1:]):
+            points=[(5.367,bottom,lower),(5.367,bottom,upper),
+                    (5.367,top,upper),(5.367,top,lower)]
+            g.face(surface,points,uv=[(z/1.94,-y/1.94) for _,y,z in points])
+            vertices=g.vertices[surface]
+            for index in range(len(vertices)-4,len(vertices)):
+                x,y,z,_,_,_,*normal_uv=vertices[index]
+                soil=(.28+.12*sin(z*2.4)+.05*sin(z*8.1))*exp(-y/.48)
+                runoff=.21*exp(-((z+7.39)/.25)**2)*sin(y*.60)**2
+                age=soil+runoff
+                vertices[index]=(x,y,z,.94-age,.93-.96*age,.86-.86*age,*normal_uv)
 
 
 def receiving(g, source):
@@ -185,6 +205,15 @@ def prop_mesh(geometry, source, node_index, surfaces):
         indices = rows(primitive['indices'])
         geometry.triangles[surface].extend(tuple(start+indices[i+j][0] for j in range(3))
                                            for i in range(0,len(indices),3))
+
+
+def display_crate(geometry, source):
+    model=json.loads((source/'plastic_crate_02.gltf').read_text())
+    read=accessor_reader(model,(source/'plastic_crate_02.bin').read_bytes())
+    mesh,=model['meshes']
+    primitive,=mesh['primitives']
+    emit=masked_emitter(geometry,'nursery_crate',(1,1,1),source/'crate-opacity.png')
+    plant_primitive(geometry,'nursery_crate',primitive,read,emit,1)
 
 
 def carton(g,x,z,floor,width,height,depth):
@@ -267,6 +296,9 @@ def pot(g,x,y,z,r,size,rng,surface):
 
 def grounds(g,rng):
     g.ground('grass',-105,-114,105,25,-.025,3.75,(.78,.87,.74))
+    for z1,z2,x1,x2 in ((-4.6,4.4,-9.3,-5.88),(-13.7,-6.8,-10.8,-6.25),
+                        (-16.6,-8.0,4.82,5.34)):
+        g.ground('litter',x1,z1,x2,z2,-.009,1.43)
     # Uneven shoulders use a staggered road edge with a second aggregate material.
     left=[-5.65,-5.70,-5.48,-5.59,-5.34,-5.13,-5.04,-4.91,-4.72,-4.54]
     right=[4.55,4.59,4.39,4.45,4.37,4.20,4.10,4.06,3.91,3.78]
@@ -274,7 +306,11 @@ def grounds(g,rng):
     for i,(znear,zfar) in enumerate(zip(spans,spans[1:])):
         quad=[(left[i],.003,znear),(right[i],.003,znear),
               (right[i+1],.003,zfar),(left[i+1],.003,zfar)]
-        g.face('asphalt',quad,(.92,.94,.93),[((x*.96+z*.28)/3.85,(z*.96-x*.28)/4.80) for x,_,z in quad])
+        x1,z1,x2,z2=LANE_ATLAS
+        if zfar>=z1 and znear<=z2:
+            g.face('arrival_asphalt',quad,(.92,.94,.93),[((x-x1)/(x2-x1),(z-z1)/(z2-z1)) for x,_,z in quad])
+        else:
+            g.face('asphalt',quad,(.92,.94,.93),[((x*.96+z*.28)/3.85,(z*.96-x*.28)/4.80) for x,_,z in quad])
         for side,edge in ((-1,left),(1,right)):
             width_near=rng.uniform(.32,.92)
             width_far=rng.uniform(.23,.89)
@@ -282,20 +318,6 @@ def grounds(g,rng):
                     (edge[i+1]+width_far*side,-.008,zfar),(edge[i+1],-.002,zfar)]
             if side<0: coords.reverse()
             g.face('shoulder',coords,(.74,.76,.66),[(x/2,z/2) for x,_,z in coords])
-    for x,z,wx,wz in (
-            (-3.65,3.0,.95,1.40),(2.23,1.6,.77,1.25),(3.05,-1.9,1.1,1.73),
-            (3.65,-3.54,.41,1.05),(-3.9,-5.6,.65,.98),(-1.63,-10.2,.82,1.22)):
-        step=tau/12
-        ring=[]
-        start=rng.random()*tau
-        for i in range(12):
-            angle=start-i*step
-            spread=rng.uniform(.68,1.14)
-            ring.append((x+cos(angle)*wx*spread,.006,z+sin(angle)*wz*spread))
-        for i in range(12):
-            triangle=[(x,.006,z),ring[i],ring[(i+1)%12]]
-            g.face('damp',triangle,uv=[((xx*.96+zz*.28)/3.85,(zz*.96-xx*.28)/4.80)
-                                       for xx,_,zz in triangle])
     for za,zb in ((2.8,-.8),(-5.1,-8.5),(-13,-16.7),(-21,-24.6)):
         g.ground('striping',-.064,zb,.054,za,.009,1,(.94,.93,.78))
     # A tapered planted splitter shelters the nursery display from the loading lane.
@@ -336,7 +358,6 @@ def grounds(g,rng):
         g.box('wood',x,.33,z-.85,.11,.58,.11,(.74,.64,.44),tile=.75)
     for z in (-3.55,-3.73,-3.91,-4.09,-4.27,-4.45):
         g.box('wood',-4.66,.655,z,1.31,.055,.167,(.80,.66,.45),tile=.68)
-    crate(g,-6.24,-2.03,.063,1)
     # A short loop of irrigation hose and galvanized stand.
     center=(-5.45,.10,-2.87)
     rounds=[]
@@ -351,15 +372,14 @@ def grounds(g,rng):
     for x in (-8,-7.17):
         g.box('base',x,.1,4.45,.29,.53,2.75,tile=1.8)
         g.box('base',x,.38,4.45,.37,.045,2.93,(.98,.96,.88),tile=2)
-    for x,z,size in ((-7.3,5.25,1.10),(-9.8,4.30,1.45),(-7.0,2.25,.79),
-                     (6.2,6.0,1.07),(6.1,3.42,.80),(-8.1,-4.15,.88),(5.35,1.0,.67)):
+    for x,z,size in ((-9.8,4.30,.95),(6.2,6.0,.73),(6.1,3.42,.56),(5.35,1.0,.59)):
         rosette(g,x,.08,z,size,rng)
     for _ in range(190):
         x=rng.choice((-1,1))*rng.uniform(5.3,13.2)
         z=rng.uniform(-30,12)
         if x>5.3 and -8.5<z<-1.7:
             continue
-        grass_tuft(g,x,0,z,rng.uniform(.18,.58),rng)
+        grass_tuft(g,x,0,z,rng.uniform(.14,.35),rng)
     for _ in range(45):
         x=rng.uniform(-27,29)
         z=rng.uniform(-56,-30)

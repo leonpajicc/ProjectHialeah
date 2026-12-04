@@ -2,6 +2,7 @@
 import gzip
 import json
 from math import cos, sin, tau
+from pathlib import Path
 import struct
 
 from .geometry import add, mul, unit
@@ -141,10 +142,33 @@ def masked_emitter(geometry, surface, color, opacity_source):
     return emit
 
 
+def pad_leaf_colors(color_source, opacity_source, destination):
+    """Extend opaque colors into transparent texels before the cooker makes mipmaps."""
+    from PIL import Image, ImageChops
+
+    with Image.open(color_source) as image:
+        color=image.convert('RGB')
+    with Image.open(opacity_source) as opacity:
+        threshold=opacity.getextrema()[1]*.5
+        mask=Image.frombytes('L',opacity.size,bytes(255 if v>=threshold else 0 for v in opacity.getdata()))
+    if color.size!=mask.size:
+        raise ValueError(f'Leaf texture and opacity dimensions differ for {color_source.name}')
+    for _ in range(14):
+        old_mask, old_color=mask.copy(),color.copy()
+        for x,y in ((1,0),(-1,0),(0,1),(0,-1)):
+            shifted=ImageChops.offset(old_mask,x,y)
+            available=ImageChops.subtract(shifted,mask)
+            color.paste(ImageChops.offset(old_color,x,y),mask=available)
+            mask=ImageChops.lighter(mask,shifted)
+    destination.unlink(missing_ok=True)
+    color.save(destination)
+
+
 def potted_meshes(geometry, source):
     model = json.loads((source/'potted_plant_02.gltf').read_text())
     binary = (source/'potted_plant_02.bin').read_bytes()
     emit = masked_emitter(geometry,'stock_leaves',(.94,1,.90),source/'plant-leaves-opacity.png')
+    distant = masked_emitter(geometry,'stock_leaves_distant',(.94,1,.90),source/'plant-leaves-opacity.png')
     for node in model['nodes'][:2]:
         offset=node.get('translation',(0,0,0))
         primitive=model['meshes'][node['mesh']]['primitives'][0]
@@ -162,7 +186,45 @@ def potted_meshes(geometry, source):
             for i in range(0,len(indices),3):
                 triangle=[rows[indices[i+j][0]] for j in range(3)]
                 emit(triangle,2)
+                distant(triangle,0)
     geometry.tube('stock_soil',(0,.274,0),(0,.309,0),.216,.216,sides=24,cap=True)
+
+
+def plant_primitive(geometry, surface, primitive, read, emit=None, depth=0):
+    attributes=primitive['attributes']
+    rows=list(zip(read(attributes['POSITION']),read(attributes['NORMAL']),
+                  read(attributes['TEXCOORD_0'])))
+    indices=read(primitive['indices'])
+    if emit is not None:
+        for i in range(0,len(indices),3):
+            emit([rows[indices[i+j][0]] for j in range(3)],depth)
+        return
+    vertices=geometry.vertices[surface]
+    start=len(vertices)
+    vertices.extend((*position,1,1,1,*normal,*uv) for position,normal,uv in rows)
+    geometry.triangles[surface].extend(tuple(start+indices[i+j][0] for j in range(3))
+                                       for i in range(0,len(indices),3))
+
+
+def coastal_tree(geometry, source, variant):
+    asset=Path(__file__).resolve().parent/'art'/f'island-tree-02-{variant}.glb.gz'
+    model,read=read_glb(gzip.decompress(asset.read_bytes()))
+    leaves=f'coast_leaves_{variant}'
+    emit=masked_emitter(geometry,leaves,(.91,.97,.85),source/'coast-leaves-opacity.png')
+    for node in model['nodes']:
+        surface=f"coast_{node['name']}_{variant}"
+        primitive,=model['meshes'][node['mesh']]['primitives']
+        plant_primitive(geometry,surface,primitive,read,emit if surface==leaves else None)
+
+
+def ferns(geometry, source):
+    model=json.loads((source/'fern_02.gltf').read_text())
+    read=accessor_reader(model,(source/'fern_02.bin').read_bytes())
+    for index,mesh in enumerate((0,2)):
+        surface=f'fern_{index}'
+        emit=masked_emitter(geometry,surface,(.93,.99,.88),source/'fern-opacity.png')
+        primitive,=model['meshes'][mesh]['primitives']
+        plant_primitive(geometry,surface,primitive,read,emit,1)
 
 
 def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
@@ -202,7 +264,6 @@ def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
 
 def shrub_mesh(geometry,opacity_source):
     # Preserve the scan's geometry, UVs and normals through the branch assembly.
-    from pathlib import Path
     runtime_asset=Path(__file__).resolve().parent/'art'/'shrub-01-lod.glb.gz'
     model,read=read_glb(gzip.decompress(runtime_asset.read_bytes()))
     primitive=model['meshes'][0]['primitives'][0]

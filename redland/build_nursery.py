@@ -2,7 +2,7 @@
 import argparse
 import gzip
 import json
-from math import cos, sin
+from math import cos, sin, tau
 from pathlib import Path
 from random import Random
 import shutil
@@ -11,8 +11,8 @@ from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
 from .geometry import Geometry, fields
-from .nursery import grounds, packing_house, receiving, shade_house, utility
-from .plants import broadleaf, palm_meshes, potted_meshes, shrub_mesh
+from .nursery import LANE_ATLAS, LANE_WET_AREAS, display_crate, grounds, packing_house, receiving, shade_house, utility
+from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
 
 
 LAB = Path(__file__).resolve().parent
@@ -25,31 +25,47 @@ AMBIENCE = {
     'mockingbird': ((-10.8,3.3,-.2),.15,5.0,32),
     'crickets': ((-12.3,.65,-10.4),.18,8.0,54),
 }
+COAST_VARIANTS=('near','distant')
+COAST_PARTS={
+    'bark': ('coast-bark',(1,1,1),0,.96,.88),
+    'branches': ('coast-branch',(1,1,1),0,.96,.83),
+    'leaves': ('coast-leaves',(1,1,1),0,.92,.66),
+}
 
 
 # Scalar colors are linear reflectance. Scanned albedo is decoded as sRGB.
 # Each row sets the source map group, base color, metalness, roughness and normal strength.
 MATERIALS = {
     'asphalt': ('road',(1,1,1),0,.84,.80),
-    'damp': ('road',(.75,.82,.83),0,.28,.30),
+    'arrival_asphalt': ('arrival-road',(1,1,1),0,.84,.80),
     'grass': ('grass',(1,1,1),0,1,.76),
     'shoulder': ('concrete',(1,1,1),0,1,.90),
     'stucco': ('plaster',(1,.97,.91),0,.90,.62),
+    'exterior_stucco': ('weathered-stucco',(1,.96,.86),0,.94,.98),
+    'litter': ('litter',(.79,.79,.69),0,.94,1),
     'base': ('concrete',(1,.94,.81),0,1,.78),
     'wood': ('wood',(1,.89,.76),0,1,.82),
     'palm_bark': ('bark',(1,1,1),0,1,.78),
     'metal': (None,(.68,.70,.69),.24,.48,0),
     'roof': (None,(.16,.29,.245),.48,.30,0),
+    'cladding': ('factory',(.80,.90,.84),.82,.94,.85),
+    'shutter': ('shutter',(.84,.94,.90),.86,.93,.92),
     'glass': (None,(.07,.15,.17),.64,.15,0),
     'yellow': (None,(.76,.39,.035),.07,.39,0),
     'sign': ('sign',(1,1,1),0,.58,0),
     'stock_leaves': ('plant-leaves',(1,1,1),0,.98,.55),
+    'stock_leaves_distant': ('plant-leaves',(1,1,1),0,.98,.55),
     'stock_pot': ('plant-pot',(1,1,1),0,.76,.74),
     'stock_soil': ('bark',(.44,.36,.26),0,.98,.55),
     'hedge_bark': ('bark',(1,1,1),0,.88,.58),
     'hedge_leaves': (None,(.98,1,.96),0,.60,0),
     'grove_bark': ('bark',(1,1,1),0,.88,.54),
     'grove_leaves': (None,(.90,.99,.96),0,.66,0),
+    **{f'coast_{part}_{variant}':material for part,material in COAST_PARTS.items()
+       for variant in COAST_VARIANTS},
+    'fern_0': ('fern',(1,1,1),0,.92,.76),
+    'fern_1': ('fern',(1,1,1),0,.92,.76),
+    'nursery_crate': ('crate',(1,1,1),0,.96,.74),
     'shrub': ('shrub',(.87,.97,.83),0,.89,.66),
     'striping': (None,(.64,.40,.10),0,.85,0),
     'wire': (None,(.061,.072,.069),.30,.68,0),
@@ -101,12 +117,17 @@ def prepare(source,engine,asset_root):
     for folder in ('worlds','materials','meshes','textures','environment','shaders','audio'):
         (asset_root/folder).mkdir(parents=True,exist_ok=True)
     (asset_root/shader.removeprefix('assets/')).write_bytes(contents)
+    padded={'coast-leaves','fern'}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
         acquire(dict(record,name=name),source)
-        if name.endswith('.png') and not name.endswith('-opacity.png'):
+        if (name.endswith('.png') and not name.endswith('-opacity.png') and
+                name.removesuffix('-color.png') not in padded):
             install(source/name,asset_root/'textures'/name)
         if name.endswith('.hdr'):
             install(source/name,asset_root/'environment'/name)
+    for name in sorted(padded):
+        color=f'{name}-color.png'
+        pad_leaf_colors(source/color,source/f'{name}-opacity.png',asset_root/'textures'/color)
 
 
 def write_sign(assets,source):
@@ -155,6 +176,54 @@ def write_ambience(assets):
         source=LAB/'art'/f'{name}.wav.gz'
         (audio/f'{name}.wav').write_bytes(gzip.decompress(source.read_bytes()))
         (audio/f'{name}.vsound').write_text(f'vice-sound 1\n{identity("sound:"+name)} "{name}.wav"\n')
+
+
+def write_arrival_road(assets, source):
+    from PIL import Image, ImageDraw, ImageFilter, ImageMath
+
+    width,height=1280,4096
+    x1,z1,x2,z2=LANE_ATLAS
+    dx,dz=(x2-x1)/width,(z2-z1)/height
+    rng=Random(8715)
+    mask=Image.new('L',(width,height))
+    brush=ImageDraw.Draw(mask)
+    for x,z,rx,rz in LANE_WET_AREAS:
+        ring=[]
+        offset=rng.random()*tau
+        for step in range(28):
+            angle=step*tau/28
+            radius=1+.10*sin(angle*5+offset)+.055*sin(angle*11-offset)
+            ring.append(((x+rx*cos(angle)*radius-x1)/dx,(z+rz*sin(angle)*radius-z1)/dz))
+        brush.polygon(ring,fill=224)
+    mask=mask.filter(ImageFilter.GaussianBlur(6.5))
+
+    # Match the surrounding lane's rotated texture mapping along both joins.
+    tile_size=448
+    transform=(tile_size*.96*dx/3.85,tile_size*.28*dz/3.85,
+               tile_size*(8+(.96*x1+.28*z1)/3.85),
+               -tile_size*.28*dx/4.80,tile_size*.96*dz/4.80,
+               tile_size*(8+(.96*z1-.28*x1)/4.80))
+    for channel in ('color','normal','orm'):
+        with Image.open(source/f'road-{channel}.png') as image:
+            tile=image.convert('RGB').resize((tile_size,tile_size),Image.Resampling.LANCZOS)
+        repeated=Image.new('RGB',(16*tile_size,16*tile_size))
+        for ix in range(16):
+            for iy in range(16):
+                repeated.paste(tile,(ix*tile_size,iy*tile_size))
+        scan=repeated.transform((width,height),Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
+        if channel=='normal':
+            red,green,blue=scan.split()
+            u,v=red.convert('F'),green.convert('F')
+            rotated_u=ImageMath.lambda_eval(lambda env: .96*(env['u']-128)-.28*(env['v']-128)+128,u=u,v=v)
+            rotated_v=ImageMath.lambda_eval(lambda env: .28*(env['u']-128)+.96*(env['v']-128)+128,u=u,v=v)
+            scan=Image.merge('RGB',(rotated_u.convert('L'),rotated_v.convert('L'),blue))
+            wet=Image.blend(scan,Image.new('RGB',scan.size,(128,128,255)),.63)
+        elif channel=='orm':
+            occlusion,roughness,metal=scan.split()
+            wet=Image.merge('RGB',(occlusion,roughness.point(lambda value:value*.36),metal))
+        else:
+            wet=scan.point(lambda value:value*.85)
+        Image.composite(wet,scan,mask).save(assets/'textures'/f'arrival-road-{channel}.png')
 
 
 def write_materials(assets):
@@ -209,8 +278,10 @@ def write_world(geometry,assets,rng):
     palmsurfaces=('palm_bark','palm_fronds')
     hedgesurfaces=('hedge_bark','hedge_leaves')
     stocksurfaces=('stock_leaves','stock_pot','stock_soil')
+    coastsurfaces=tuple(f'coast_{part}_{variant}' for part in COAST_PARTS for variant in COAST_VARIANTS)
     for surface in sorted(geometry.vertices):
-        if surface not in (*palmsurfaces,*hedgesurfaces,*stocksurfaces,'shrub'):
+        if surface not in (*palmsurfaces,*hedgesurfaces,*stocksurfaces,*coastsurfaces,
+                           'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate'):
             visible(surface,surface)
 
     palms=[(-9.6,.01,2.7,1.08),(-11.8,0,-7.5,.90),(-6.28,0,-10.5,.78),
@@ -221,20 +292,37 @@ def write_world(geometry,assets,rng):
         for surface in palmsurfaces:
             visible(f'{surface}-{index}',surface,(x,y,z),pose)
 
-    groves=[(-18,-10,1.23),(-24,-16,1.27),(-24,-5,1.39),(-9.1,-26,1.12),
-            (-9.3,-34,1.22),(5.8,-38,1.10),(3,-47,1.17),(-2,-49,1.08),
-            (-13,-37,1.23),(34,-8,1.57)]
+    groves=[(-9.3,-34,1.22),(5.8,-38,1.10),(3,-47,1.17),(-2,-49,1.08),(-13,-37,1.23)]
     for index,(x,z,size) in enumerate(groves):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         for surface in hedgesurfaces:
             visible(f'{surface}-{index}',surface,(x,-.03,z),pose)
+    coast=[(-8.10,-2.98,1.52,1.4),(-11.5,-10.75,1.81,2.15),
+           (-16.82,-16.30,1.72,-1.56),(-5.7,-22.72,1.58,-1.67),
+           (29.8,-9.45,1.86,2.71),(34.4,-2.18,1.74,-.16)]
+    for index,(x,z,size,angle) in enumerate(coast):
+        pose=fields((*orientation(angle,0),size,size,size))
+        variant='near' if index==0 else 'distant'
+        for part in COAST_PARTS:
+            surface=f'coast_{part}_{variant}'
+            visible(f'{surface}-{index}',surface,(x,-.02,z),pose)
+    fern_beds=[(-5.43,1.58,1.15),(-6.3,1.84,.91),(-7.04,.81,1.22),(-7.6,-2.2,1.16),
+               (-8.46,-2.74,1.28),(-5.52,-4.33,.81),(-2.64,-11.82,.78),(4.85,-6.61,.81)]
+    for index,(x,z,size) in enumerate(fern_beds):
+        pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
+        surface=f'fern_{index%2}'
+        visible(f'fern-clump-{index}',surface,(x,0,z),pose)
+    for index,(x,y,z,angle) in enumerate(((-6.25,.063,-2.03,.13),(-6.25,.313,-2.04,.17),
+                                         (-4.91,.68,-4.25,.28))):
+        visible(f'nursery-crate-{index}','nursery_crate',(x,y,z),fields((*orientation(angle,0),1,1,1)))
     potted=[(-4.42,.066,-.64,1.73),(-5.06,.066,-1.22,1.16),(-5.53,.066,.42,1.28),
             (-7.15,.02,-9.53,1.25),(-8.21,.02,-9.35,1.00),(-3.89,.68,-3.68,1.20),
             (6.14,.04,-1.12,1.26),(6.78,.05,-1.74,.88)]
     for index,(x,y,z,size) in enumerate(potted):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         for surface in stocksurfaces:
-            visible(f'{surface}-{index}',surface,(x,y,z),pose)
+            mesh='stock_leaves_distant' if surface=='stock_leaves' and index>=3 else surface
+            visible(f'{surface}-{index}',mesh,(x,y,z),pose)
 
     understorey=[(-2.60,-11.48,.73),(-2.39,-15.98,.89),(-3.85,-22.4,1.3),
                  (-1.4,-26.1,1.43),(33.6,-8.4,1.23)]
@@ -260,6 +348,7 @@ def write_world(geometry,assets,rng):
         ('receiving-crate-stack',(17.60,.9,-10.99),(.75,1.35,1.60)),
         ('pot-display',(-5.83,.026,-.65),(2.75,.064,3.63)),
         ('display-bench',(-4.66,.33,-4.01),(1.31,.66,.90)),
+        ('display-crates',(-6.25,.316,-2.03),(.55,.50,.46)),
         ('pump-cabinet',(5.08,.52,-13.6),(.77,.68,1.02)),
         ('planted-splitter',(-2.58,.066,-13.7),(2.03,.132,6.98)),
         ('north-boundary',(0,1.7,-58),(112,3.4,.40)),
@@ -271,14 +360,14 @@ def write_world(geometry,assets,rng):
     for x,width in ((6.8,2.6),(10,4),(13.1,1.55),(19.2,1.55),(26.1,8.8)):
         entity(f'facade-{x}',(x,1.54,-7),solid,fields((0,0,0,1,width,3.09,.29)))
 
-    x,z,yaw,pitch=-5.05,3.12,-.69,.015
+    x,z,yaw,pitch=-8.05,2.2,-.64,-.035
     world.append(f'entity {PLAYER} spatial {x} 0 {z} 1 transform {POSE} '
                  'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0')
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
-                 'camera perspective 51 0.05 165 primary')
-    entity('sun',(0,10,0),'light directional 1 .82 .61 4.4 enabled',
-           fields((*orientation(.71,-.29),1,1,1)))
+                 'camera perspective 47 0.05 165 primary')
+    entity('sun',(0,10,0),'light directional 1 .82 .64 4.0 enabled',
+           fields((*orientation(-.85,-.26),1,1,1)))
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
@@ -295,6 +384,8 @@ def main():
     args=parser.parse_args()
     assets=LAB/'assets'
     prepare(args.source_dir,args.engine_source,assets)
+    for obsolete in ('meshes/damp.vmesh','materials/damp.vmat'):
+        (assets/obsolete).unlink(missing_ok=True)
     geometry=Geometry()
     rng=Random(30126)
     grounds(geometry,rng)
@@ -305,6 +396,10 @@ def main():
     palm_meshes(geometry,args.source_dir/'palm.glb')
     potted_meshes(geometry,args.source_dir)
     shrub_mesh(geometry,args.source_dir/'shrub-opacity.png')
+    for variant in COAST_VARIANTS:
+        coastal_tree(geometry,args.source_dir,variant)
+    ferns(geometry,args.source_dir)
+    display_crate(geometry,args.source_dir)
     broadleaf(geometry,rng)
     backdrop=Geometry()
     broadleaf(backdrop,rng,branches_count=8,leaves_count=7,leaf_scale=2.35)
@@ -315,19 +410,20 @@ def main():
             rotation,size=rng.uniform(-3.14,3.14),rng.uniform(.95,1.64)
             geometry.stamp(backdrop,'hedge_bark','grove_bark',position,rotation,size)
             geometry.stamp(backdrop,'hedge_leaves','grove_leaves',position,rotation,size)
-    for x,z,sz in ((37,-11,1.8),(34,-15,1.72),(41,-7,1.45),(44,-22,1.5)):
+    for x,z,sz in ((37,-15,1.7),(44,-22,1.5)):
         geometry.stamp(backdrop,'hedge_bark','grove_bark',(x,0,z),.49,sz)
         geometry.stamp(backdrop,'hedge_leaves','grove_leaves',(x,0,z),.49,sz)
 
     geometry.write(assets/'meshes',identity)
     write_sign(assets,args.source_dir)
     write_ambience(assets)
+    write_arrival_road(assets,args.source_dir)
     write_materials(assets)
     write_world(geometry,assets,rng)
     (assets/'environment'/'daylight.venv').write_text(
         f'vice-environment 1\nid {identity("daylight")}\n'
         'image "environment/morning.hdr"\ncolor_space linear\nscope global\n'
-        'intensity .49\nbackground_intensity .57\nrotation_degrees 112\n'
+        'intensity .38\nbackground_intensity .48\nrotation_degrees 112\n'
         'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
         'brdf_lut_size 96\nsamples 24\n')
     print(f'{len(geometry.vertices)} meshes, {sum(map(len,geometry.triangles.values())):,} source triangles')

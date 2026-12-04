@@ -21,15 +21,22 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | --- | --- | --- |
 | Asphalt 02 | Rob Tuytel, [Poly Haven](https://polyhaven.com/a/asphalt_02) | CC0 |
 | Concrete Wall 001 | Dimitrios Savva and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/concrete_wall_001) | CC0 |
+| Concrete Wall 005 | Dario Barresi and Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/concrete_wall_005) | CC0 |
 | Concrete Floor Worn 001 | Dimitrios Savva and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/concrete_floor_worn_001) | CC0 |
 | Grass Ground | Charlotte Baglioni, [Poly Haven](https://polyhaven.com/a/grass_ground) | CC0 |
+| Leaf Scattered Gravel | Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/leaf_scattered_gravel) | CC0 |
+| Factory Wall | Rob Tuytel, [Poly Haven](https://polyhaven.com/a/factory_wall) | CC0 |
+| Painted Metal Shutter | Charlotte Baglioni, Dario Barresi and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/painted_metal_shutter) | CC0 |
 | Weathered Planks | Dimitrios Savva and Dario Barresi, [Poly Haven](https://polyhaven.com/a/weathered_planks) | CC0 |
 | Palm Tree Bark | Dimitrios Savva and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/palm_tree_bark) | CC0 |
 | Potted Plant 02 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/potted_plant_02) | CC0 |
 | Detailed Palm | [Innerscene](https://www.innerscene.com/tools/library/3d-parts/palm-detailed-a8777b8c) | CC0 |
 | Shrub 01 | Rico Cilliers, [Poly Haven](https://polyhaven.com/a/shrub_01) | CC0 |
+| Island Tree 02 | Rico Cilliers and Rob Tuytel, [Poly Haven](https://polyhaven.com/a/island_tree_02) | CC0 |
+| Fern 02 | Rico Cilliers and Rob Tuytel, [Poly Haven](https://polyhaven.com/a/fern_02) | CC0 |
 | Hand Truck | Mutanzom3D, [Poly Haven](https://polyhaven.com/a/hand_truck) | CC0 |
 | Mounted Fluorescent Lights | Ulan Cabanilla, [Poly Haven](https://polyhaven.com/a/mounted_fluorescent_lights) | CC0 |
+| Plastic Crate 02 | Fabi_G, [Poly Haven](https://polyhaven.com/a/plastic_crate_02) | CC0 |
 | Florida Mockingbird in my backyard | AnthonyChan0, [Freesound](https://freesound.org/people/AnthonyChan0/sounds/177956/) | CC0 |
 | Faint Nighttime Crickets in Florida 2 | directorspence, [Freesound](https://freesound.org/people/directorspence/sounds/840933/) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
@@ -38,6 +45,10 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
 
 The committed shrub mesh is a compact derivative of the checksum-pinned glTF source. Blender 4.5.2 applied a triangulated Collapse decimation pass at a ratio of 0.0275 with UVs preserved, then exported embedded GLB geometry. The art generator arranges three branches per shrub and trims their silhouettes against the original opacity map for both visible geometry and shadows.
+
+The Island Tree 02 derivatives preserve the original UVs and separate bark, branches, and leaves. Blender 4.5.2 applied triangulated Collapse decimation. The planting-display tree targets 4,000, 8,000, and 27,000 triangles respectively. The trees beyond the display use 1,200, 1,600, and 5,000. The generator trims the tree and fern leaves using their original opacity maps and pads the edge colors before mipmap generation.
+
+The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and packed material maps. The generator projects the asphalt scan at the same scale and orientation as the surrounding road, then blends authored wet areas into the same surface. This gives the puddle edges gradual changes in roughness and normal strength.
 
 The two ambiences use separate World emitters in the vegetation. The committed mono PCM derivatives use 48 kHz and 16 bits. The cricket bed uses seconds 13–74 of the recording with a 1.75-second loop crossfade. The mockingbird uses seconds 17.5–37.45, after the recorder beeps, with 0.8-second edge fades, 1.8 seconds of lead silence, and 13 seconds of tail silence. The respective high-pass cutoffs are 170 Hz and 210 Hz. The original public preview files have independent hashes in `sources.json`.
 
