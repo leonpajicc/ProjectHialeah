@@ -85,25 +85,25 @@ def canal_details(g):
                 g.face('blades', [(x-width,-.29,z), (x+width,-.29,z),
                                   (x+lean,height-.29,z+rng.uniform(-.11,.11))],
                        (.31,.47+rng.random()*.18,.19), double=True)
-    # Irrigated rows and their headland leave an open loop beside the canal.
+    # Nursery propagation rows have individually contoured beds and drip lines.
     for index in range(8):
         x = 10 + index*3.8
-        for length, z in ((11.0,-86.3),(8.8,-99.1)):
-            g.chamfered_top('litter', x, .021, z, 1.52, .095, length,
-                            .031, (.78,.65,.51), 1.60)
-            g.tube('wire',(x,.071,z-length/2),(x,.071,z+length/2),
-                   .014,.014, sides=5)
-            for k in range(int(length/.65)):
-                pz = z - length/2 + .4 + k*.65
-                px = x + rng.uniform(-.23,.23)
-                h = rng.uniform(.20,.44)
-                for j in range(5):
-                    angle = j*tau/5 + rng.uniform(-.27,.27)
-                    u, v = cos(angle), sin(angle)
-                    g.face('blades', [(px,.065,pz),(px-u*.13-v*.04,h,pz-v*.13+u*.04),
-                                      (px-u*.22,h*.75,pz-v*.22),
-                                      (px-u*.13+v*.04,h,pz-v*.13-u*.04)],
-                           (.38,.53+rng.uniform(0,.2),.25), double=True)
+        for length,z in ((11.0,-86.3),(8.8,-99.1)):
+            bed = []
+            for i in range(12):
+                t = i/11
+                taper = .44 + .56*sin(t*tau*.5)**.37
+                shift = .06*sin(index+i*.7)
+                depth = z + (t-.5)*length
+                height = .065 + rng.uniform(0,.038)*taper
+                bed.append([(x+shift+taper*dx,y,depth)
+                            for dx,y in ((-.86,-.02),(-.43,height),
+                                         (.39,height-.012),(.84,-.02))])
+            for a,b in zip(bed,bed[1:]):
+                for point in range(3):
+                    points = [a[point],b[point],b[point+1],a[point+1]]
+                    g.face('litter',points,(.69,.55,.41),[(px/1.55,pz/1.55) for px,_,pz in points])
+            g.tube('wire',(x,.102,z-length/2),(x,.102,z+length/2),.012,.012,sides=5)
     # Intake headwall, screened pipe, weathered access deck and bollards.
     g.chamfered_top('shoulder', 8.2, .01, -65.35, 3.2,.23,1.7,.033,
                     (.67,.68,.58),2.0)

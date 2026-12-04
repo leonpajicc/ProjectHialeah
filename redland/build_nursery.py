@@ -420,9 +420,13 @@ def write_world(geometry,assets,rng,weather,ambience):
     )
     windbreak_rng = Random(792)
     coast.extend((x,z,size,windbreak_rng.uniform(-3.14,3.14)) for x,z,size in windbreaks)
+    dense_windbreak = {
+        (19,-49),(28,-54),(34,-50),(38,-58),(45,-55),(57,-61),
+        (43,-88),(51,-89),(61,-94),(-6,-120),(10,-114),(24,-111),(38,-121),
+    }
     for index,(x,z,size,angle) in enumerate(coast):
         pose=fields((*orientation(angle,0),size,size,size))
-        variant='near' if index==0 else 'distant'
+        variant='near' if index==0 or (x,z) in dense_windbreak else 'distant'
         for part in COAST_PARTS:
             surface=f'coast_{part}_{variant}'
             visible(f'{surface}-{index}',surface,(x,-.02,z),pose)
@@ -432,6 +436,15 @@ def write_world(geometry,assets,rng,weather,ambience):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         surface=f'fern_{index%2}'
         visible(f'fern-clump-{index}',surface,(x,0,z),pose)
+    rows_rng = Random(6420)
+    for row in range(8):
+        for plot,(z,count) in enumerate(((-86.3,8),(-99.1,6))):
+            for item in range(count):
+                x = 10 + 3.8*row + rows_rng.uniform(-.26,.26)
+                depth = z + 1.21*(item-(count-1)/2) + rows_rng.uniform(-.17,.17)
+                scale = rows_rng.uniform(.27,.43)
+                pose = fields((*orientation(rows_rng.uniform(0,tau),0),scale,scale,scale))
+                visible(f'propagation-{row}-{plot}-{item}','fern_1',(x,.07,depth),pose)
     for index,(x,y,z,angle) in enumerate(((-6.25,.063,-2.03,.13),(-6.25,.313,-2.04,.17),
                                          (-4.91,.68,-4.25,.28))):
         visible(f'nursery-crate-{index}','nursery_crate',(x,y,z),fields((*orientation(angle,0),1,1,1)))
