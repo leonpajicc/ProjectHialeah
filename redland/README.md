@@ -72,7 +72,7 @@ Taylor is a posed civilian nursery worker. The cook keeps the original 2K skin a
 
 The rain loop uses the public preview of the original field recording. The committed mono derivative uses 48 kHz 16-bit PCM, seconds 28–51 of the recording, and a one-second loop crossfade.
 
-The original scan data stays in the source cache. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
+The original scan data stays in the source cache. Lighting fixtures and the hand truck’s normal and packed material maps use 1K runtime derivatives. The hand truck’s color and the world’s landscape maps retain their authored sizes. The native fixture guards the 1 GiB texture residency budget. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
 
 The planting display blends scanned leaf litter into the surrounding grass across the albedo, normal, and packed material maps. A localized occlusion mask grounds the existing tree. Chamfered paving edges, a slatted and braced workbench, sloped vent louvers, and bolted column plates add construction detail inside the original view.
 

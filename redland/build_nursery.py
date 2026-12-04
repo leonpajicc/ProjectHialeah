@@ -131,6 +131,7 @@ def prepare(source,engine,asset_root,weather):
                                             f"{lock['revision']}:{shader}"])
         (asset_root/'shaders'/name).write_bytes(contents)
     padded={'coast-leaves','fern'}
+    fixture_maps = {'dolly-orm.png', 'dolly-normal.png'}
     roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
         if name.endswith('.hdr') and name != WEATHER[weather].panorama:
@@ -140,8 +141,8 @@ def prepare(source,engine,asset_root,weather):
         if name == 'rain-concrete.mp3':
             continue  # The checked-in derivative avoids an audio decoder build dependency.
         acquire(dict(record,name=name),source)
-        if name.startswith('fluorescent-') and name.endswith('.png'):
-            # Overhead fixtures use a 1K runtime atlas; conserve the source maps.
+        if name in fixture_maps or (name.startswith('fluorescent-') and name.endswith('.png')):
+            # Cook a 1K runtime atlas for the overhead fixture and dolly data maps.
             destination=asset_root/'textures'/name
             destination.unlink(missing_ok=True)
             with Image.open(source/name) as image:
