@@ -73,7 +73,7 @@ def load_textures(assets):
 
 def material(path, textures):
     data = fields(path)
-    if data['vice-render-material'] != ['4']:
+    if data['vice-render-material'] not in (['4'],['5']):
         raise ValueError(f'Unsupported Redland material {path}')
     surface = bpy.data.materials.new(path.stem)
     surface.use_nodes = True
@@ -90,7 +90,13 @@ def material(path, textures):
     vertex = tree.nodes.new('ShaderNodeVertexColor')
     vertex.layer_name = 'Tint'
     base = color(tree, sampling('base_color_texture'), tuple(map(float, data['base_color'])))
-    tree.links.new(color(tree, base, vertex.outputs['Color']), bsdf.inputs['Base Color'])
+    water = data['fragment'] == ['vice_water_surface_fs']
+    if water:
+        bsdf.inputs['IOR'].default_value = 1.333
+        bsdf.inputs['Transmission Weight'].default_value = 1.0
+    elif data['vice-render-material'] == ['5']:
+        bsdf.inputs['Alpha'].default_value = float(data['base_color'][3])
+    tree.links.new(base if water else color(tree, base, vertex.outputs['Color']), bsdf.inputs['Base Color'])
     packed = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(sampling('orm_texture'), packed.inputs[0])
     for name, channel in (('roughness', 'Green'), ('metallic', 'Blue')):
@@ -202,7 +208,8 @@ def sky_without_sun(image, u, v, radius_degrees):
 def lighting(scene, assets, environment_path):
     env = fields(environment_path)
     image = bpy.data.images.load(str(assets / env['image'][0]))
-    lighting_image = sky_without_sun(image, *map(float, env['lighting_sun_disk']))
+    sun_disk = env.get('lighting_sun_disk')
+    lighting_image = sky_without_sun(image, *map(float, sun_disk)) if sun_disk else image
     world = bpy.data.worlds.new('Measured Redland sky')
     scene.world = world
     world.use_nodes = True

@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "fd23a9d7f7d33ff4958e00a790fe9c3ca82bda0e",
-  "status": "VICE fidelity changes from #442, #443, and #444. The merged tree passed macOS ARM64 and Windows x64 CI in #444."
+  "revision": "96d53a63280a7201fa3ebc5a3842d5a13a95abd1",
+  "status": "VICE water-surface integration candidate from VICE #445."
 }

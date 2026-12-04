@@ -69,6 +69,18 @@ The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and pac
 
 The midday profile uses a 74.5° sun with measured panorama UV `(0.59978, 0.085945)`. The directional radiance comes from the 1.15° solid-angle integral of the panorama after subtracting the surrounding sky. The environment cook removes that disk from the indirect lighting maps. The rain profile uses an overcast HDR panorama for background and environment light, animated camera-local rain streaks, rain audio, and wet asphalt and puddle roughness. An upward physics query detects the authored loading awning and receiving-bay ceiling as shelter. The profiles use fixed HDR skies. The canal banks use a rock scan and individually modeled riprap. The windbreaks reuse the nursery’s textured trees, with denser canopy meshes on the near approaches. The propagation beds use the licensed fern mesh and contoured soil geometry.
 
+The canal uses the VICE water material. Its surface depth rises from zero at the banks to 1.24 m in the center, with a separately authored bed visible through the shallows. A shorter scattering distance and rougher wave response distinguish the rain profile. The surface reflects a local HDR probe baked with Cycles from the authored geometry and its matching weather. The probe sits just east of the deck, 24 cm above the water, and blends with the global sky. A box projection adjusts the reflected directions as the eye moves around the canal. Both stored profiles are 1,024 × 512 linear panoramas, captured with the water and falling rain hidden. The runtime cooks separate roughness levels from those panoramas.
+
+To rebake the probe after scene edits, generate the matching weather build and render the probe with Blender 4.5.
+
+```sh
+blender --background --factory-startup --python redland/bake_canal_probe.py -- \
+  --assets redland/assets --output canal-probe-day.hdr --metal
+gzip -n -c canal-probe-day.hdr > redland/art/canal-probe-day.hdr.gz
+```
+
+Use `redland/rain-assets` and the `canal-probe-rain` name for the rain capture. Omit `--metal` to use the CPU.
+
 Taylor is a posed civilian nursery worker. The cook keeps the original 2K skin and hair maps, trims masked hair silhouettes, and shares the 512-pixel weave normal across both garments. The overhead fixtures use 1K runtime maps. The source cache retains the original maps. Redland's native check rejects a staged texture set above VICE's 1 GiB residency ceiling.
 
 The rain loop uses the public preview of the original field recording. The committed mono derivative uses 48 kHz 16-bit PCM, seconds 28–51 of the recording, and a one-second loop crossfade.

@@ -8,12 +8,26 @@ NORTH_BANK = -75
 NORTH_LIMIT = -108
 WEST_LIMIT = -47
 EAST_LIMIT = 43
+WATER_CENTER = (0,-.62,-71)
+PROBE_CENTER = (7.4,-.38,-71)
 
 
 def canal_details(g):
     rng = Random(23440)
     # Cut the ground back to the sloped limestone banks. The water sits below the deck.
-    g.ground('canal_water', -132, -74.58, 132, -67.42, -.62, 4.8)
+    water_rows = ((-74.58,0.0),(-74.23,.12),(-73.66,.40),(-72.88,.97),
+                  (-71.96,1.24),(-70.24,1.24),(-69.25,.97),(-68.47,.40),
+                  (-67.85,.12),(-67.42,0.0))
+    for (z0,d0),(z1,d1) in zip(water_rows,water_rows[1:]):
+        points = [(-132,-.62,z0),(-132,-.62,z1),(132,-.62,z1),(132,-.62,z0)]
+        local_points = [tuple(coord-origin for coord,origin in zip(point,WATER_CENTER)) for point in points]
+        g.face('canal_water',local_points,uv=[(x/5.4,z/5.4) for x,_,z in points])
+        vertices = g.vertices['canal_water']
+        for i,depth in enumerate((d0,d1,d1,d0),start=len(vertices)-4):
+            x,y,z,_,green,blue,nx,ny,nz,u,v = vertices[i]
+            vertices[i] = (x,y,z,depth/4,green,blue,nx,ny,nz,u,v)
+        bed = [(x,-.645-depth,z) for (x,_,z),depth in zip(points,(d0,d1,d1,d0))]
+        g.face('canal_bed',bed,(.47,.50,.38),[(x/2.7,z/2.7) for x,_,z in bed])
     for shore, toe in ((SOUTH_BANK, -68.4), (NORTH_BANK, -73.6)):
         direction = 1 if toe > shore else -1
         xs = list(range(-132,133,2))
@@ -118,8 +132,8 @@ def water_normals(destination):
     from PIL import Image
 
     extent = 256
-    waves = ((2,5,.043,.7),(5,-8,.033,2.8),(-11,7,.029,5.4),(17,3,.023,4.9),
-             (8,-17,.021,.9),(25,31,.018,3.7),(39,-52,.012,2.6),(41,13,.011,1.3))
+    waves = ((2,3,.062,.7),(3,-4,.048,2.8),(-5,3,.044,5.4),(7,2,.034,4.9),
+             (4,-7,.032,.9),(9,11,.026,3.7),(13,-17,.017,2.6),(19,7,.016,1.3))
     pixels = []
     for y in range(extent):
         for x in range(extent):

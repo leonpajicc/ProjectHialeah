@@ -10,7 +10,8 @@ import subprocess
 from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
-from .canal import EAST_LIMIT, NORTH_LIMIT, WEST_LIMIT, canal_colliders, canal_details, water_normals
+from .canal import (EAST_LIMIT, NORTH_LIMIT, PROBE_CENTER, WATER_CENTER, WEST_LIMIT,
+                    canal_colliders, canal_details, water_normals)
 from .weather import RAIN_BANDS, WEATHER, rain_mesh
 from .worker import worker
 from .geometry import Geometry, fields
@@ -41,7 +42,7 @@ COAST_PARTS={
 # Scalar colors are linear reflectance. Scanned albedo is decoded as sRGB.
 # Each row sets the source map group, base color, metalness, roughness and normal strength.
 MATERIALS = {
-    'canal_water': (None,(.016,.034,.026),0,.20,.85),
+    'canal_bed': ('litter',(.53,.55,.39),0,1,.68),
     'canal_bank': ('bank',(.85,.81,.68),0,1,1),
     'farm_gravel': ('litter',(.89,.85,.72),0,.94,.90),
     'asphalt': ('road',(1,1,1),0,.99,.82),
@@ -120,9 +121,7 @@ def prepare(source,engine,asset_root,weather):
     lock=json.loads((ROOT/'vice.lock.json').read_text())
     for folder in ('worlds','materials','meshes','textures','environment','shaders','audio'):
         (asset_root/folder).mkdir(parents=True,exist_ok=True)
-    shaders = ['vice_gpu_pbr_surface.hlsl']
-    if weather == 'rain':
-        shaders.append('vice_surface_v3.hlsl')
+    shaders = ('vice_gpu_pbr_surface.hlsl','vice_surface_v3.hlsl')
     for name in shaders:
         shader = 'assets/shaders/'+name
         contents = subprocess.check_output(['git','-C',str(engine.resolve(strict=True)),'show',
@@ -332,8 +331,6 @@ def write_materials(assets, worker_materials, raining):
             'white','flat','data')
         if name in ('sign','receiving_board','shipping_label'):
             normal,orm='flat','data'
-        if name == 'canal_water':
-            color,normal,orm='white','water-normal','data'
         if name in worker_materials:
             normal='worker-fabric-normal' if normal_scale else 'flat'
             orm='data'
@@ -359,6 +356,18 @@ def write_materials(assets, worker_materials, raining):
             'sampler linear linear linear repeat repeat repeat 6\n')
 
 
+    (assets/'materials'/'canal_water.vmat').write_text(
+        f'vice-render-material 5\nid {identity("material:canal_water")}\n'
+        'shader "shaders/vice_surface_v3.hlsl"\nvertex vice_surface_vs\nfragment vice_water_surface_fs\n'
+        f'base_color .13 .115 .070 {0.52 if raining else 0.40}\nmetallic 0\n'
+        f'roughness {0.19 if raining else 0.10}\n'
+        f'base_color_texture {identity("texture:white")}\n'
+        f'normal_texture {identity("texture:water-normal")}\n'
+        f'orm_texture {identity("texture:data")}\n'
+        f'emissive_texture {identity("texture:white")}\nnormal_scale {1.43 if raining else 1.12}\n'
+        'emissive_color 0 0 0\nemissive_intensity 0\n'
+        'sampler linear linear linear repeat repeat repeat 8\n')
+
     if raining:
         (assets/'materials'/'rain_streaks.vmat').write_text(
             f'vice-render-material 5\nid {identity("material:rain_streaks")}\n'
@@ -377,6 +386,7 @@ def write_world(geometry,assets,rng,weather,ambience):
     for surface in sorted(geometry.vertices):
         world.extend(f'resource {identity(role+":"+surface)}' for role in ('mesh','material'))
     world.extend(f'resource {identity("sound:"+name)}' for name in ambience)
+    world.append(f'resource {identity("canal-probe")}')
 
     def entity(name,position,components,pose=POSE):
         world.append(f'entity {identity(name)} spatial {fields(position)} 1 transform {pose} {components}')
@@ -390,9 +400,12 @@ def write_world(geometry,assets,rng,weather,ambience):
     coastsurfaces=tuple(f'coast_{part}_{variant}' for part in COAST_PARTS for variant in COAST_VARIANTS)
     for surface in sorted(geometry.vertices):
         if surface not in (*palmsurfaces,*stocksurfaces,*coastsurfaces,
-                           'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate','rain_streaks') and not surface.startswith('worker_'):
+                           'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate','rain_streaks','canal_water') and not surface.startswith('worker_'):
             visible(surface,surface)
 
+    visible('canal_water','canal_water',WATER_CENTER)
+    entity('canal-reflection',PROBE_CENTER,
+           f'reflection_probe 48 12 8 14 10 enabled resource reflection_environment {identity("canal-probe")}')
     palms=[(-9.6,.01,2.7,1.08),(-11.8,0,-7.5,.90),(-6.28,0,-10.5,.78),
            (8.0,0,7.6,.92),(3.9,0,-20.5,.75),(25,0,-6.9,.73),
            (-25,0,-20,1.15),(-2.51,.132,-13.84,.48),
@@ -580,6 +593,13 @@ def main():
         f'rotation_degrees {profile.rotation}\n{sun_disk}'
         'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
         'brdf_lut_size 96\nsamples 24\n')
+    reflection = assets/'environment'/'canal-probe.hdr'
+    reflection.write_bytes(gzip.decompress((LAB/'art'/f'canal-probe-{args.weather}.hdr.gz').read_bytes()))
+    reflection.with_suffix('.venv').write_text(
+        f'vice-environment 1\nid {identity("canal-probe")}\n'
+        'image "environment/canal-probe.hdr"\ncolor_space linear\nscope local_probe\n'
+        'intensity 1\nrotation_degrees 0\nirradiance_size 32 16\n'
+        'specular_size 1024 512\nspecular_mips 10\nbrdf_lut_size 96\nsamples 32\n')
     print(f'{len(geometry.vertices)} meshes, {sum(map(len,geometry.triangles.values())):,} source triangles')
     print(LAB/('rain.viceproj' if raining else 'nursery.viceproj'))
 

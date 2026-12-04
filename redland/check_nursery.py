@@ -30,7 +30,7 @@ def main():
     project = build['data']
     counts = project['counts']
     require(project['game_module']['source_present'], 'The first-person module was not staged')
-    require(counts['environments'] == 1 and counts['materials'] >= 20 and counts['meshes'] >= 20,
+    require(counts['environments'] == 2 and counts['materials'] >= 20 and counts['meshes'] >= 20,
             f'Redland build did not stage the nursery scene: {counts}')
     # The staged size includes the mip table and padding. It is a conservative
     # upper bound on the texture bytes charged to VICE's 1 GiB budget.
@@ -66,6 +66,16 @@ def main():
                     all(math.isclose(a,b,abs_tol=.001) for a,b in zip(
                         body['spatial']['global_position'],position)),
                     f'Missing or misplaced canal collider {name}')
+        for element in ('canal_water','canal_bed'):
+            surface = entities.get(str(identity(element)))
+            expected = {('render_mesh',str(identity(f'mesh:{element}'))),
+                        ('render_material',str(identity(f'material:{element}')))}
+            require(surface and {(ref['role'],ref['resource']) for ref in surface['resource_references']}
+                    == expected, f'Missing authored canal surface {element}')
+        probe = entities.get(str(identity('canal-reflection')))
+        require(probe and probe['reflection_probe'] and
+                any(ref['role']=='reflection_environment' and ref['resource']==str(identity('canal-probe'))
+                    for ref in probe['resource_references']), 'Missing authored canal reflection probe')
         require(len(CROSSINGS)==2,'Expected both crossings in the farm loop')
         for shelter in ('loading-awning','receiving-roof'):
             require(entities[str(identity(shelter))]['rigid_box'],
