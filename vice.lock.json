@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "96d53a63280a7201fa3ebc5a3842d5a13a95abd1",
-  "status": "VICE water-surface integration candidate from VICE #445."
+  "revision": "cb7eea5a21f1ec4456e22fc3c93556cb6c5f5440",
+  "status": "Merged VICE water material from #445, validated on macOS ARM64 and Windows x64."
 }
