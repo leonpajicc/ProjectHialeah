@@ -423,5 +423,40 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_morning_puresky_2k.hdr",
     "source": "https://polyhaven.com/a/qwantani_morning_puresky",
     "sha256": "d8e603573f9e26d3e2783e0bbd136bfdb74f1ef7d8cf306365b7ab8fdfccbd07"
+  },
+  "midday-sky.hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloppenheim_05_puresky_4k.hdr",
+    "source": "https://polyhaven.com/a/kloppenheim_05_puresky",
+    "sha256": "410314822cf8978ba3262c0e368c3b065e375429fa46528d5939d9bf4890a956"
+  },
+  "rain-sky.hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/mud_road_puresky_4k.hdr",
+    "source": "https://polyhaven.com/a/mud_road_puresky",
+    "sha256": "a84d211d59fa0284535c7563eaefc38944fd055f8934e4494dc5d65a85f674a3"
+  },
+  "nursery-worker.glb": {
+    "url": "https://www.innerscene.com/api/library/taylor-3d-person-worker-with-clipboard-4590fe0f/download",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/taylor-3d-person-worker-with-clipboard-4590fe0f",
+    "sha256": "fca5bca88bf559bd74eb184bd47fb80aa6943328eef6e4471d06cabd9015d705"
+  },
+  "rain-concrete.mp3": {
+    "url": "https://cdn.freesound.org/previews/350/350628_5670040-hq.mp3",
+    "source": "https://freesound.org/people/Cinemabursts/sounds/350628/",
+    "sha256": "fa8061b4749bb471b877cca3e211e54a150af16a09869de964e00051ad6dbe55"
+  },
+  "bank-color.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_diff_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "1ee89bde82c397cdb098f0fb68bec3b25d206608e5e7fb46e61263a20128a728"
+  },
+  "bank-normal.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_nor_gl_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "2568c3a25cf0a9b890405bc01aa5c6a4a7d883133ed6d6568d96f710f5096fd2"
+  },
+  "bank-orm.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_arm_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "08541a8f7e650a1722c753ccf2a93af993119a63e9999e6075e61b204364079e"
   }
 }

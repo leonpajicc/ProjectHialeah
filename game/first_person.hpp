@@ -10,7 +10,7 @@ constexpr EntityId id(unsigned n) {
     result.bytes[15]=static_cast<std::uint8_t>(n);
     return result;
 }
-class FirstPersonWalk final : public Game {
+class FirstPersonWalk : public Game {
     bool forward_=false, back_=false, left_=false, right_=false;
     float yaw_=0, pitch_=0;
 public:

@@ -8,6 +8,8 @@ from .plants import accessor_reader, grass_tuft, leaf, masked_emitter, plant_pri
 
 
 LANE_ATLAS=(-6,-23,5,13)
+AWNING_BOX=(14.3,3.39,-4.95,17.9,.13,4.1)
+RECEIVING_ROOF=(16.2,3.35,-9.70,4.24,.13,5.48)
 PLANTING_ATLAS=(-10.8,-6.5,-5.6,5.2)
 LANE_WET_AREAS=((-3.65,3.0,.95,1.40),(2.23,1.6,.77,1.25),(3.05,-1.9,1.1,1.73),
                 (3.65,-3.54,.41,1.05),(-3.9,-5.6,.65,.98),(-1.63,-10.2,.82,1.22))
@@ -51,7 +53,7 @@ def packing_house(g):
         g.tube('metal',(x,low-.075,far),(x,low-.075,near),.10,.10,(.55,.61,.57),10)
         g.tube('metal',(x,low,near),(x,.27,near),.044,.044,(.48,.55,.50),10)
     # Deep steel awning, brackets, warm practical lamps and raised apron.
-    g.box('roof',14.3,3.39,-4.95,17.9,.13,4.1)
+    g.box('roof',*AWNING_BOX)
     g.box('metal',14.3,3.29,-2.89,18,.24,.14,(.25,.37,.35))
     g.box('base',13.65,.11,-4.94,19.1,.22,4.15,tile=2.7)
     g.box('base',13.65,.059,-2.64,19.1,.115,.45,tile=2.7)
@@ -149,7 +151,7 @@ def receiving(g, source):
     for x in (14.13,18.27):
         g.box('stucco',x,1.69,-9.70,.13,3.38,5.46,(.65,.70,.65),tile=1.85)
         g.box('roof',x,.67,-9.70,.15,.90,5.44,(.44,.59,.49))
-    g.box('roof',16.2,3.35,-9.70,4.24,.13,5.48,(.68,.73,.68))
+    g.box('roof',*RECEIVING_ROOF,(.68,.73,.68))
     for z in (-7.56,-9.24,-11.48):
         g.box('metal',16.20,3.16,z,4.22,.24,.15,(.38,.47,.42))
     for i in range(17):
@@ -307,7 +309,8 @@ def pot(g,x,y,z,r,size,rng,surface):
 
 
 def grounds(g,rng):
-    g.ground('grass',-105,-114,105,25,-.025,3.75,(.78,.87,.74))
+    g.ground('grass',-132,-67,132,25,-.025,3.75,(.78,.87,.74))
+    g.ground('grass',-132,-148,132,-75,-.025,3.75,(.78,.87,.74))
     x1,z1,x2,z2=PLANTING_ATLAS
     g.face('planting_ground',[(x1,-.009,z1),(x1,-.009,z2),(x2,-.009,z2),(x2,-.009,z1)],
            (.78,.87,.74),[(0,0),(0,1),(1,1),(1,0)])

@@ -1,6 +1,6 @@
 # Redland Nursery
 
-A fictional South Miami-Dade nursery and packing yard developed at first-person scale. The arrival follows a damp service lane past the plant display, shade house, and open loading bay. WASD moves the character and mouse motion changes the view. The camera starts at 1.6 m and reads the camera's saved heading and pitch at startup.
+A fictional South Miami-Dade nursery and packing yard developed at first-person scale. The arrival follows a damp service lane past the plant display, shade house, and open loading bay. WASD moves the character and mouse motion changes the view. The camera starts at 1.6 m and reads the camera's saved heading and pitch at startup. Follow the service lane north to the vehicular crossing. Across the canal, the gravel track west leads to a second foot crossing and back to the nursery side. The irrigated field, intake headwall, banks, crossings, and service roads sit inside the expanded 90 × 124 m gameplay bounds.
 
 ## Build
 
@@ -13,12 +13,22 @@ python -m redland.check_nursery --vice /path/to/vice --build nursery-build.json
 /path/to/vice project run /absolute/path/to/ProjectHialeah/redland/nursery.viceproj
 ```
 
-The first preparation downloads the checksum-pinned sources in `sources.json`. Use `--source-dir` to reuse an existing download cache. The generator writes VICE mesh, World, material, and texture source files to the ignored `redland/assets` directory. The engine cooks the original PBR maps and HDR source. Compact nursery geometry is authored for dense rendering. Palm and potted plant sources remain editable in their original formats.
+Cook the rain version with the same source cache. Use its manifest to launch it separately from the daytime build.
+
+```sh
+python -m redland.build_nursery --engine-source /path/to/pinned/VICE --weather rain
+/path/to/vice project build redland/rain.viceproj > rain-build.json
+python -m redland.check_nursery --vice /path/to/vice --build rain-build.json --weather rain
+/path/to/vice project run /absolute/path/to/ProjectHialeah/redland/rain.viceproj
+```
+
+The first preparation downloads the checksum-pinned sources in `sources.json`. Use `--source-dir` to reuse an existing download cache. The generator writes VICE mesh, World, material, and texture source files to the ignored `redland/assets` and `redland/rain-assets` directories. The engine cooks the authored PBR maps and HDR source. Compact nursery geometry is authored for dense rendering. Palm and potted plant sources remain editable in their original formats.
 
 ## Asset provenance
 
 | Asset | Author and source | License |
 | --- | --- | --- |
+| Gray Rocks | Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/gray_rocks) | CC0 |
 | Asphalt 02 | Rob Tuytel, [Poly Haven](https://polyhaven.com/a/asphalt_02) | CC0 |
 | Concrete Wall 001 | Dimitrios Savva and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/concrete_wall_001) | CC0 |
 | Concrete Wall 005 | Dario Barresi and Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/concrete_wall_005) | CC0 |
@@ -41,6 +51,10 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Faint Nighttime Crickets in Florida 2 | directorspence, [Freesound](https://freesound.org/people/directorspence/sounds/840933/) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
 | Qwantani Morning (Pure Sky) | Jarod Guest, [Poly Haven](https://polyhaven.com/a/qwantani_morning_puresky) | CC0 |
+| Kloppenheim 05 (Pure Sky) | Greg Zaal and Jarod Guest, [Poly Haven](https://polyhaven.com/a/kloppenheim_05_puresky) | CC0 |
+| Mud Road (Pure Sky) | Sergey Rudavin and Jarod Guest, [Poly Haven](https://polyhaven.com/a/mud_road_puresky) | CC0 |
+| Taylor, worker with clipboard | Innerscene, adapted from MakeHuman CC0 assets, [Innerscene](https://www.innerscene.com/tools/library/3d-parts/taylor-3d-person-worker-with-clipboard-4590fe0f) | CC0 |
+| Rain.WAV | Cinemabursts, [Freesound](https://freesound.org/people/Cinemabursts/sounds/350628/) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
@@ -53,9 +67,13 @@ The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and pac
 
 ## Lighting calibration
 
-The planting-side review uses the existing player spawn and 47° vertical field of view. The new panorama's measured solar center is `(0.60025, 0.38802)` in equirectangular UVs. The sky and the directional light share the same heading, elevation, and scene intensity. The environment cooker excludes the solar disk from diffuse irradiance and the filtered specular mips. The directional light uses the measured color and solid-angle integral of the disk.
+The midday profile uses a 74.5° sun with measured panorama UV `(0.59978, 0.085945)`. The directional radiance comes from the 1.15° solid-angle integral of the panorama after subtracting the surrounding sky. The environment cook removes that disk from the indirect lighting maps. The rain profile uses an overcast HDR panorama for background and environment light, animated camera-local rain streaks, rain audio, and wet asphalt and puddle roughness. An upward physics query detects the authored loading awning and receiving-bay ceiling as shelter. The profiles use fixed HDR skies. The canal banks use a rock scan and individually modeled riprap. The windbreaks reuse the nursery’s textured trees, with denser canopy meshes on the near approaches. The propagation beds use the licensed fern mesh and contoured soil geometry.
 
-The original scan data stays in the source cache. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
+Taylor is a posed civilian nursery worker. The cook keeps the original 2K skin and hair maps, trims masked hair silhouettes, and shares the 512-pixel weave normal across both garments. The overhead fixtures use 1K runtime maps. The source cache retains the original maps. Redland's native check rejects a staged texture set above VICE's 1 GiB residency ceiling.
+
+The rain loop uses the public preview of the original field recording. The committed mono derivative uses 48 kHz 16-bit PCM, seconds 28–51 of the recording, and a one-second loop crossfade.
+
+The original scan data stays in the source cache. Lighting fixtures and the hand truck’s normal and packed material maps use 1K runtime derivatives. The hand truck’s color and the world’s landscape maps retain their authored sizes. The native fixture guards the 1 GiB texture residency budget. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
 
 The planting display blends scanned leaf litter into the surrounding grass across the albedo, normal, and packed material maps. A localized occlusion mask grounds the existing tree. Chamfered paving edges, a slatted and braced workbench, sloped vent louvers, and bolted column plates add construction detail inside the original view.
 
