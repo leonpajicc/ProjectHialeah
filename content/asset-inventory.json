@@ -6,8 +6,16 @@
       "category": "hero_weapon",
       "min_triangles": 150000,
       "min_texture_dimension": 4096,
-      "status": "missing",
-      "source": null,
+      "status": "candidate",
+      "source": {
+        "title": "MP7 A1 Model",
+        "author": "BL Studuo",
+        "url": "https://sketchfab.com/3d-models/mp7-a1-model-7ef5915506814d46a40355296124b12e",
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "original_sha256": "5630132d0e5135f4a28bc2d371a467dd1d78e0b32db60cb550fdd8035c5f7802",
+        "glb_sha256": "e4fb411a1924bbc5ec0643d4f4708cad43a8c1006697a932d70c1e36e559b296",
+        "visual_review": "The converted GLB has 1,357,394 triangles, a 4K normal, 1K base-color maps and no packed roughness/metallic map. The source is suitable for evaluation as geometry; the required 4K PBR set and first-person review remain open."
+      },
       "mesh": null,
       "textures": {
         "albedo": null,
