@@ -230,6 +230,10 @@ def ferns(geometry, source):
 def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
     """A low, uneven broadleaf crown for the distant hedgerow."""
     from math import sqrt
+    atlas_shapes=(((70,91),(46,53),(70,11),(82,53)),
+                  ((105,84),(95,49),(103,15),(119,45)),
+                  ((152,85),(135,52),(152,18),(162,50)))
+    atlas_uvs=[[(x/256,y/256) for x,y in shape] for shape in atlas_shapes]
     branches=[(0,1.45,0),(.27,3.1,-.16),(-.11,4.32,.08)]
     y0=(0,0,0)
     for i,p in enumerate(branches):
@@ -246,19 +250,19 @@ def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
         for j in range(3):
             center=add(mul(endpoint,.70+j*.17),mul(pole,.30-j*.17))
             center=add(center,(rng.uniform(-.42,.42),rng.uniform(-.43,.65),rng.uniform(-.45,.45)))
-            for _ in range(leaves_count):
+            for leaf_index in range(leaves_count):
                 direction=rng.random()*tau
                 radius=sqrt(rng.random())*rng.uniform(.38,.95)
                 y2=rng.uniform(-.39,.51)
                 base=add(center,(cos(direction)*radius,y2,sin(direction)*radius))
-                length=rng.uniform(.22,.48)*leaf_scale
+                length=rng.uniform(.18,.39)*leaf_scale
                 end=add(base,(cos(direction)*length,rng.uniform(-.12,.15),sin(direction)*length))
                 mid=mul(add(base,end),.5)
                 lift=rng.uniform(-.14,.14)*leaf_scale
-                lateral=(sin(direction)*length*.38,lift,-cos(direction)*length*.38)
-                color=(rng.uniform(.055,.13),rng.uniform(.145,.255),rng.uniform(.026,.052))
+                lateral=(sin(direction)*length*.22,lift,-cos(direction)*length*.22)
+                color=(rng.uniform(.83,1.0),rng.uniform(.79,.99),rng.uniform(.82,.97))
                 g.face('hedge_leaves',[base,add(mid,lateral),end,add(mid,mul(lateral,-1))],
-                       color,double=True)
+                       color,atlas_uvs[(i+j+leaf_index)%len(atlas_uvs)],double=True)
 
 
 

@@ -40,6 +40,7 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Florida Mockingbird in my backyard | AnthonyChan0, [Freesound](https://freesound.org/people/AnthonyChan0/sounds/177956/) | CC0 |
 | Faint Nighttime Crickets in Florida 2 | directorspence, [Freesound](https://freesound.org/people/directorspence/sounds/840933/) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
+| Qwantani Morning (Pure Sky) | Jarod Guest, [Poly Haven](https://polyhaven.com/a/qwantani_morning_puresky) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
@@ -50,6 +51,14 @@ The Island Tree 02 derivatives preserve the original UVs and separate bark, bran
 
 The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and packed material maps. The generator projects the asphalt scan at the same scale and orientation as the surrounding road, then blends authored wet areas into the same surface. This gives the puddle edges gradual changes in roughness and normal strength.
 
+## Lighting calibration
+
+The planting-side review uses the existing player spawn and 47° vertical field of view. The new panorama's measured solar center is `(0.60025, 0.38802)` in equirectangular UVs. The sky and the directional light share the same heading, elevation, and scene intensity. The environment cooker excludes the solar disk from diffuse irradiance and the filtered specular mips. The directional light uses the measured color and solid-angle integral of the disk.
+
+The original scan data stays in the source cache. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
+
+The planting display blends scanned leaf litter into the surrounding grass across the albedo, normal, and packed material maps. A localized occlusion mask grounds the existing tree. Chamfered paving edges, a slatted and braced workbench, sloped vent louvers, and bolted column plates add construction detail inside the original view.
+
 The two ambiences use separate World emitters in the vegetation. The committed mono PCM derivatives use 48 kHz and 16 bits. The cricket bed uses seconds 13–74 of the recording with a 1.75-second loop crossfade. The mockingbird uses seconds 17.5–37.45, after the recorder beeps, with 0.8-second edge fades, 1.8 seconds of lead silence, and 13 seconds of tail silence. The respective high-pass cutoffs are 170 Hz and 210 Hz. The original public preview files have independent hashes in `sources.json`.
 
 ## Native evidence
@@ -59,3 +68,13 @@ The [arrival](evidence/nursery-dawn.jpg) shows the default spawn. The [receiving
 The VICE Metal argument-buffer fix reduced the earlier indexed scene's median frame time from 47.73 ms to 34.84 ms in a controlled comparison on Apple M2 Pro. The receiving bay adds stock, two fluorescent lights and their associated lighting work. The expanded scene measured 40.28 ms median and 42.04 ms p95 over 120 frames from the arrival view in the stock Release player. Ray-traced directional shadows were active throughout. The 60 FPS target remains open.
 
 The [planting-side arrival](evidence/nursery-planting.jpg) is the default spawn at scene revision `2af7349e99e4197d1f96fa0de0613277c8063f6c` with the same VICE pin. The stock Release player measured 60.03 ms median and 65.53 ms p95 over 120 frames at 1,280 × 720 on an Apple M2 Pro with ray-traced directional shadows active. The previous high-density test of this view measured 61.94 ms median. The earlier arrival screenshot shows a different viewpoint and scene configuration.
+
+### Startup shadow regression
+
+These are native frame-256 captures with [the missing shadows](evidence/nursery-shadow-before.jpg) and [the residency fix](evidence/nursery-shadow-after.jpg). Both use the same scene (`bee91e68beac920233922e6bd8dbea9ef2371569`) and spawn camera. The Metal readback sampled frames 1, 2, 4, 8, 16, 32, 64, 128, and 256 at 1,280 × 720 on Apple M2 Pro. HDR scene color, TAA output, bloom output, motion vectors, directional visibility, and the presented framebuffer were read from the command buffer. Camera input was blocked for the stationary runs. A separate scripted turn and return preserved the directional shadows.
+
+The faulty run recorded 301,251 shadowed pixels at frame 8 and 6,801 at frame 16. The repaired run recorded 301,251 at both sample points and at frame 256. Exposure stayed at 1.0. The texture set, mip-chain signature and resource generation, 53 resident geometry resources, and 119 ray instances were constant across the sampled frames. Separate runs bypassed TAA blending, GI accumulation, GI hit-radiance history, AO temporal accumulation, reflection history, and Hi-Z. Another run held virtual geometry to startup selection. The loss still occurred in linear HDR. Declaring the primitive acceleration structures to Metal restored the directional visibility while retaining TLAS reuse and the normal temporal settings.
+
+Two follow-up runs sampled directional visibility on every frame through frame 32. Both first lost shadows at frame 10. In one run the collapse completed at frame 10, and in the other it completed at frame 11. The corrected run stayed above 300,000 shadowed pixels throughout this interval.
+
+Recomputing the active exposure and tone mapping from the pre-tonemap HDR buffers reproduced the presented pixels within one 8-bit level in all 18 captures. On the corrected ray path, GPU command-buffer time was 94.84 ms median in 12 separately instrumented steady frames. Four unused directional cascade draws were removed for the indexed-PBR ray path. Paired Release measurements over 120 frames per launch gave 105.85 and 106.79 ms median with the residency correction alone, and 103.21 and 104.85 ms with the redundant passes removed. The 60 FPS target and the art gate remain open.

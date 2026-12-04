@@ -2,7 +2,7 @@
 import argparse
 import gzip
 import json
-from math import cos, sin, tau
+from math import cos, radians, sin, tau
 from pathlib import Path
 from random import Random
 import shutil
@@ -11,7 +11,7 @@ from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
 from .geometry import Geometry, fields
-from .nursery import LANE_ATLAS, LANE_WET_AREAS, display_crate, grounds, packing_house, receiving, shade_house, utility
+from .nursery import LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS, display_crate, grounds, packing_house, receiving, shade_house, utility
 from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
 
 
@@ -21,6 +21,10 @@ PROJECT = UUID('7f320216-d295-49cd-aa0a-000000000001')
 PLAYER = 'a9ea1ea0-4b51-4dbd-91c8-000000000003'
 CAMERA = 'a9ea1ea0-4b51-4dbd-91c8-000000000004'
 POSE = '0 0 0 1 1 1 1'
+SKY_SUN_UV = (.60025,.38802)
+SKY_ROTATION_DEGREES = -121.91
+SKY_INTENSITY = .62
+SUN_IRRADIANCE = (9.435,7.681,5.567)
 AMBIENCE = {
     'mockingbird': ((-10.8,3.3,-.2),.15,5.0,32),
     'crickets': ((-12.3,.65,-10.4),.18,8.0,54),
@@ -36,36 +40,37 @@ COAST_PARTS={
 # Scalar colors are linear reflectance. Scanned albedo is decoded as sRGB.
 # Each row sets the source map group, base color, metalness, roughness and normal strength.
 MATERIALS = {
-    'asphalt': ('road',(1,1,1),0,.84,.80),
-    'arrival_asphalt': ('arrival-road',(1,1,1),0,.84,.80),
+    'asphalt': ('road',(1,1,1),0,.99,.82),
+    'arrival_asphalt': ('arrival-road',(1,1,1),0,.99,.82),
     'grass': ('grass',(1,1,1),0,1,.76),
-    'shoulder': ('concrete',(1,1,1),0,1,.90),
+    'planting_ground': ('planting-ground',(1,1,1),0,1,.83),
+    'shoulder': ('concrete',(1,1,1),0,1,.96),
     'stucco': ('plaster',(1,.97,.91),0,.90,.62),
     'exterior_stucco': ('weathered-stucco',(1,.96,.86),0,.94,.98),
     'litter': ('litter',(.79,.79,.69),0,.94,1),
-    'base': ('concrete',(1,.94,.81),0,1,.78),
+    'base': ('concrete',(1,.94,.81),0,1,.96),
     'wood': ('wood',(1,.89,.76),0,1,.82),
     'palm_bark': ('bark',(1,1,1),0,1,.78),
     'metal': (None,(.68,.70,.69),.24,.48,0),
     'roof': (None,(.16,.29,.245),.48,.30,0),
-    'cladding': ('factory',(.80,.90,.84),.82,.94,.85),
+    'cladding': ('factory',(.80,.90,.84),0,.94,1.05),
     'shutter': ('shutter',(.84,.94,.90),.86,.93,.92),
     'glass': (None,(.07,.15,.17),.64,.15,0),
     'yellow': (None,(.76,.39,.035),.07,.39,0),
     'sign': ('sign',(1,1,1),0,.58,0),
     'stock_leaves': ('plant-leaves',(1,1,1),0,.98,.55),
     'stock_leaves_distant': ('plant-leaves',(1,1,1),0,.98,.55),
-    'stock_pot': ('plant-pot',(1,1,1),0,.76,.74),
+    'stock_pot': ('plant-pot',(1,1,1),0,1,.60),
     'stock_soil': ('bark',(.44,.36,.26),0,.98,.55),
     'hedge_bark': ('bark',(1,1,1),0,.88,.58),
-    'hedge_leaves': (None,(.98,1,.96),0,.60,0),
+    'hedge_leaves': ('coast-leaves',(.89,.92,.84),0,.94,.58),
     'grove_bark': ('bark',(1,1,1),0,.88,.54),
-    'grove_leaves': (None,(.90,.99,.96),0,.66,0),
+    'grove_leaves': ('coast-leaves',(.84,.89,.78),0,.97,.53),
     **{f'coast_{part}_{variant}':material for part,material in COAST_PARTS.items()
        for variant in COAST_VARIANTS},
     'fern_0': ('fern',(1,1,1),0,.92,.76),
     'fern_1': ('fern',(1,1,1),0,.92,.76),
-    'nursery_crate': ('crate',(1,1,1),0,.96,.74),
+    'nursery_crate': ('crate',(1,1,1),0,.93,.64),
     'shrub': ('shrub',(.87,.97,.83),0,.89,.66),
     'striping': (None,(.64,.40,.10),0,.85,0),
     'wire': (None,(.061,.072,.069),.30,.68,0),
@@ -109,6 +114,8 @@ def install(source,destination):
 
 
 def prepare(source,engine,asset_root):
+    from PIL import Image
+
     source.mkdir(parents=True,exist_ok=True)
     lock=json.loads((ROOT/'vice.lock.json').read_text())
     shader='assets/shaders/vice_gpu_pbr_surface.hlsl'
@@ -118,9 +125,16 @@ def prepare(source,engine,asset_root):
         (asset_root/folder).mkdir(parents=True,exist_ok=True)
     (asset_root/shader.removeprefix('assets/')).write_bytes(contents)
     padded={'coast-leaves','fern'}
+    roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
         acquire(dict(record,name=name),source)
-        if (name.endswith('.png') and not name.endswith('-opacity.png') and
+        if name in roughness_limits:
+            with Image.open(source/name) as image:
+                adjusted=limit_roughness(image.convert('RGB'),*roughness_limits[name])
+            destination=asset_root/'textures'/name
+            destination.unlink(missing_ok=True)
+            adjusted.save(destination)
+        elif (name.endswith('.png') and not name.endswith('-opacity.png') and
                 name.removesuffix('-color.png') not in padded):
             install(source/name,asset_root/'textures'/name)
         if name.endswith('.hdr'):
@@ -178,6 +192,64 @@ def write_ambience(assets):
         (audio/f'{name}.vsound').write_text(f'vice-sound 1\n{identity("sound:"+name)} "{name}.wav"\n')
 
 
+def limit_roughness(image, minimum, maximum):
+    from PIL import Image
+
+    occlusion,roughness,metal=image.split()
+    floor,ceiling=round(255*minimum),round(255*maximum)
+    roughness=roughness.point(lambda value:min(ceiling,max(floor,value)))
+    return Image.merge('RGB',(occlusion,roughness,metal))
+
+
+def project_scan(source, size, transform, tile_size, repeats):
+    from PIL import Image
+
+    with Image.open(source) as image:
+        tile=image.convert('RGB').resize((tile_size,tile_size),Image.Resampling.LANCZOS)
+    repeated=Image.new('RGB',(repeats*tile_size,repeats*tile_size))
+    for ix in range(repeats):
+        for iy in range(repeats):
+            repeated.paste(tile,(ix*tile_size,iy*tile_size))
+    return repeated.transform(size,Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
+
+
+def write_planting_ground(assets, source):
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    size=(1024,1536)
+    x1,z1,x2,z2=PLANTING_ATLAS
+    dx,dz=(x2-x1)/size[0],(z2-z1)/size[1]
+    mask=Image.new('L',size)
+    brush=ImageDraw.Draw(mask)
+    for x,z,rx,rz,offset in ((-8.3,-2.91,1.76,2.87,.45),(-8.38,1.55,1.38,2.48,1.20)):
+        ring=[]
+        for step in range(48):
+            angle=step*tau/48
+            radius=1+.11*sin(angle*7+offset)+.07*sin(angle*13-offset)
+            ring.append(((x+rx*cos(angle)*radius-x1)/dx,(z+rz*sin(angle)*radius-z1)/dz))
+        brush.polygon(ring,fill=255)
+    mask=mask.filter(ImageFilter.GaussianBlur(16))
+
+    root_contact=Image.new('L',size,255)
+    x,z,rx,rz=-8.1,-2.98,1.08,.97
+    ImageDraw.Draw(root_contact).ellipse(((x-rx-x1)/dx,(z-rz-z1)/dz,(x+rx-x1)/dx,(z+rz-z1)/dz),fill=162)
+    root_contact=root_contact.filter(ImageFilter.GaussianBlur(27))
+
+    def scan(name, tile, channel):
+        texels=384
+        transform=(texels*dx/tile,0,texels*(x1/tile%1),0,texels*dz/tile,texels*(z1/tile%1))
+        return project_scan(source/f'{name}-{channel}.png',size,transform,texels,12)
+
+    for channel in ('color','normal','orm'):
+        grass=scan('grass',3.75,channel)
+        litter=scan('litter',1.43,channel)
+        result=Image.composite(litter,grass,mask)
+        if channel=='orm':
+            occlusion,roughness,metal=result.split()
+            result=Image.merge('RGB',(ImageChops.multiply(occlusion,root_contact),roughness,metal))
+        result.save(assets/'textures'/f'planting-ground-{channel}.png')
+
+
 def write_arrival_road(assets, source):
     from PIL import Image, ImageDraw, ImageFilter, ImageMath
 
@@ -204,13 +276,7 @@ def write_arrival_road(assets, source):
                -tile_size*.28*dx/4.80,tile_size*.96*dz/4.80,
                tile_size*(8+(.96*z1-.28*x1)/4.80))
     for channel in ('color','normal','orm'):
-        with Image.open(source/f'road-{channel}.png') as image:
-            tile=image.convert('RGB').resize((tile_size,tile_size),Image.Resampling.LANCZOS)
-        repeated=Image.new('RGB',(16*tile_size,16*tile_size))
-        for ix in range(16):
-            for iy in range(16):
-                repeated.paste(tile,(ix*tile_size,iy*tile_size))
-        scan=repeated.transform((width,height),Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
+        scan=project_scan(source/f'road-{channel}.png',(width,height),transform,tile_size,16)
         if channel=='normal':
             red,green,blue=scan.split()
             u,v=red.convert('F'),green.convert('F')
@@ -223,7 +289,10 @@ def write_arrival_road(assets, source):
             wet=Image.merge('RGB',(occlusion,roughness.point(lambda value:value*.36),metal))
         else:
             wet=scan.point(lambda value:value*.85)
-        Image.composite(wet,scan,mask).save(assets/'textures'/f'arrival-road-{channel}.png')
+        result=Image.composite(wet,scan,mask)
+        if channel=='orm':
+            result=limit_roughness(result,.51,.98)
+        result.save(assets/'textures'/f'arrival-road-{channel}.png')
 
 
 def write_materials(assets):
@@ -366,8 +435,12 @@ def write_world(geometry,assets,rng):
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
                  'camera perspective 47 0.05 165 primary')
-    entity('sun',(0,10,0),'light directional 1 .82 .64 4.0 enabled',
-           fields((*orientation(-.85,-.26),1,1,1)))
+    longitude=(SKY_SUN_UV[0]-.5)*360-SKY_ROTATION_DEGREES
+    elevation=90-SKY_SUN_UV[1]*180
+    sun_color=fields(channel/SUN_IRRADIANCE[0] for channel in SUN_IRRADIANCE)
+    sun_intensity=SUN_IRRADIANCE[0]*SKY_INTENSITY
+    sun_pose=fields((*orientation(radians(90-longitude),radians(-elevation)),1,1,1))
+    entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
@@ -418,12 +491,14 @@ def main():
     write_sign(assets,args.source_dir)
     write_ambience(assets)
     write_arrival_road(assets,args.source_dir)
+    write_planting_ground(assets,args.source_dir)
     write_materials(assets)
     write_world(geometry,assets,rng)
     (assets/'environment'/'daylight.venv').write_text(
         f'vice-environment 1\nid {identity("daylight")}\n'
-        'image "environment/morning.hdr"\ncolor_space linear\nscope global\n'
-        'intensity .38\nbackground_intensity .48\nrotation_degrees 112\n'
+        'image "environment/calibrated-morning.hdr"\ncolor_space linear\nscope global\n'
+        f'intensity {SKY_INTENSITY}\nbackground_intensity {SKY_INTENSITY}\n'
+        f'rotation_degrees {SKY_ROTATION_DEGREES}\nlighting_sun_disk {fields(SKY_SUN_UV)} 1.15\n'
         'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
         'brdf_lut_size 96\nsamples 24\n')
     print(f'{len(geometry.vertices)} meshes, {sum(map(len,geometry.triangles.values())):,} source triangles')
