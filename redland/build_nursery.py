@@ -14,7 +14,9 @@ from .canal import EAST_LIMIT, NORTH_LIMIT, WEST_LIMIT, canal_colliders, canal_d
 from .weather import RAIN_BANDS, WEATHER, rain_mesh
 from .worker import worker
 from .geometry import Geometry, fields
-from .nursery import LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS, display_crate, grounds, packing_house, receiving, shade_house, utility
+from .nursery import (AWNING_BOX, LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS,
+                      RECEIVING_ROOF, display_crate, grounds, packing_house, receiving,
+                      shade_house, utility)
 from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
 
 
@@ -454,6 +456,8 @@ def write_world(geometry,assets,rng,weather,ambience):
     for name,pos,dimensions in (
         ('yard-floor',(0,-.50,-21),(210,1,92)),
         ('field-floor',(0,-.50,-95),(210,1,40)),
+        ('loading-awning',AWNING_BOX[:3],AWNING_BOX[3:]),
+        ('receiving-roof',RECEIVING_ROOF[:3],RECEIVING_ROOF[3:]),
         ('west-wall',(5.5,2.6,-13),(.26,5.2,12)),
         ('east-wall',(30.5,2.6,-13),(.26,5.2,12)),
         ('back-wall',(18,2.6,-19),(25,5.2,.26)),

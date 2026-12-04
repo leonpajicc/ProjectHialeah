@@ -62,6 +62,9 @@ def main():
                         body['spatial']['global_position'],position)),
                     f'Missing or misplaced canal collider {name}')
         require(len(CROSSINGS)==2,'Expected both crossings in the farm loop')
+        for shelter in ('loading-awning','receiving-roof'):
+            require(entities[str(identity(shelter))]['rigid_box'],
+                    f'Missing weather shelter collider {shelter}')
         bands = [entity for entity in RAIN_BANDS if entity in entities]
         raining = args.weather == 'rain'
         require(len(bands)==(len(RAIN_BANDS) if raining else 0),'Incorrect rain geometry for this profile')
