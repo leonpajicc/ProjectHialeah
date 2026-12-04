@@ -40,6 +40,7 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 | Florida Mockingbird in my backyard | AnthonyChan0, [Freesound](https://freesound.org/people/AnthonyChan0/sounds/177956/) | CC0 |
 | Faint Nighttime Crickets in Florida 2 | directorspence, [Freesound](https://freesound.org/people/directorspence/sounds/840933/) | CC0 |
 | Citrus Orchard Road (Pure Sky) | Dimitrios Savva and Jarod Guest, [Poly Haven](https://polyhaven.com/a/citrus_orchard_road_puresky) | CC0 |
+| Qwantani Morning (Pure Sky) | Jarod Guest, [Poly Haven](https://polyhaven.com/a/qwantani_morning_puresky) | CC0 |
 | Barlow Condensed | The Barlow Project Authors, [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [OFL 1.1](barlow-OFL.txt) |
 
 Poly Haven and Innerscene permit commercial use and redistribution under CC0. The nursery and receiving signs, packing-house geometry, street layout, wooden crates, cartons, and planting arrangement are original to this project. The scene contains fictional branding.
@@ -49,6 +50,12 @@ The committed shrub mesh is a compact derivative of the checksum-pinned glTF sou
 The Island Tree 02 derivatives preserve the original UVs and separate bark, branches, and leaves. Blender 4.5.2 applied triangulated Collapse decimation. The planting-display tree targets 4,000, 8,000, and 27,000 triangles respectively. The trees beyond the display use 1,200, 1,600, and 5,000. The generator trims the tree and fern leaves using their original opacity maps and pads the edge colors before mipmap generation.
 
 The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and packed material maps. The generator projects the asphalt scan at the same scale and orientation as the surrounding road, then blends authored wet areas into the same surface. This gives the puddle edges gradual changes in roughness and normal strength.
+
+## Lighting calibration
+
+The planting-side review uses the existing player spawn and 47° vertical field of view. The new panorama's measured solar center is `(0.60025, 0.38802)` in equirectangular UVs. The sky and the directional light share the same heading, elevation, and scene intensity. The environment cooker excludes the solar disk from diffuse irradiance and the filtered specular mips. The directional light uses the measured color and solid-angle integral of the disk.
+
+The original scan data stays in the source cache. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
 
 The two ambiences use separate World emitters in the vegetation. The committed mono PCM derivatives use 48 kHz and 16 bits. The cricket bed uses seconds 13–74 of the recording with a 1.75-second loop crossfade. The mockingbird uses seconds 17.5–37.45, after the recorder beeps, with 0.8-second edge fades, 1.8 seconds of lead silence, and 13 seconds of tail silence. The respective high-pass cutoffs are 170 Hz and 210 Hz. The original public preview files have independent hashes in `sources.json`.
 

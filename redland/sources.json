@@ -144,11 +144,6 @@
     "source": "https://fonts.google.com/specimen/Barlow+Condensed",
     "sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9"
   },
-  "morning.hdr": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/citrus_orchard_road_puresky_4k.hdr",
-    "sha256": "89c6067c9961fb70cd7a529ce4ded64610ab29c916bdc75e0d9e9bd59720a3da",
-    "source": "https://polyhaven.com/a/citrus_orchard_road_puresky"
-  },
   "shrub_01.gltf": {
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_01/shrub_01_1k.gltf",
     "source": "https://polyhaven.com/a/shrub_01",
@@ -423,5 +418,10 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/plastic_crate_02/plastic_crate_02_opacity_2k.png",
     "source": "https://polyhaven.com/a/plastic_crate_02",
     "sha256": "28d27e30e835484666e9b1f49007250d0498ef21549d893b9d8b5e5dc2befa27"
+  },
+  "calibrated-morning.hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_morning_puresky_2k.hdr",
+    "source": "https://polyhaven.com/a/qwantani_morning_puresky",
+    "sha256": "d8e603573f9e26d3e2783e0bbd136bfdb74f1ef7d8cf306365b7ab8fdfccbd07"
   }
 }
