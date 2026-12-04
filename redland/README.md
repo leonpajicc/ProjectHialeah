@@ -92,4 +92,13 @@ On an Apple GPU, add `--device METAL` to use the Cycles Metal backend. The impor
 
 The HDR panorama uses its authored rotation and strength. The importer removes the solar disk for lighting and preserves it for the visible background. The sun uses the authored direction and strength. Point-light power is matched at one-quarter of the authored range because Cycles uses inverse-square falloff and VICE uses a smooth finite range. Cycles evaluates its own Principled BSDF and traces the scene's occlusion. The reference therefore omits VICE's screen-space effects and baked occlusion multiplier.
 
-The 256-sample review retained the angular bench and paver silhouettes and the patchy ground cover. Its penumbrae were smoother, and diffuse bounce lit the shaded pavers. A better lighting solution and more detailed source art each address visible defects in this view. Redland's art gate remains open.
+The 256-sample review retained the angular bench and paver silhouettes and the patchy ground cover. Its penumbrae were smoother, and about 31% of the diffuse illumination in the sampled awning crop came from surface bounces. Redland's art gate remains open.
+
+The held-camera VICE captures at frame 256 used the same source assets and a fixed exposure. Mean scene-linear luminance in the awning crop rose from 0.0321 to 0.0417 with the lighting corrections. Cycles measured 0.0426. Mean luminance in a foreground leaf crop was 0.0506 on the baseline and 0.1982 after fixing the visible-side normal convention. Cycles measured 0.1744. Leaf transmission and temporal shadow reconstruction remain separate fidelity work.
+
+For a comparison sheet, install the Python `OpenEXR` and `Pillow` packages and run the comparison tool with the two native captures and the Cycles EXR. It applies the VICE display curve at exposure 1.0 to the Cycles render.
+
+```sh
+python -m redland.review_cycles_reference --before before.png --after after.png \
+  --reference redland-reference.exr --output redland-comparison.png
+```
