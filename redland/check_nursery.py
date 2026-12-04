@@ -53,8 +53,13 @@ def main():
                 math.isclose(camera[2], player[2], abs_tol=.01),
                 'The first-person camera lost the player after restart')
         entities = {entity['id']:entity for entity in world['entities']}
-        require(any(str(identity(f'worker_{index:02d}')) in entities for index in range(14)),
-                'The nursery worker is absent')
+        for index in range(14):
+            surface = f'worker_{index:02d}'
+            part = entities.get(str(identity(surface)))
+            expected = (('render_mesh','mesh'),('render_material','material'))
+            require(part and {(ref['role'],ref['resource']) for ref in part['resource_references']}
+                    == {(role,str(identity(f'{kind}:{surface}'))) for role,kind in expected},
+                    f'The nursery worker lost surface {surface}')
         for name,position,_ in canal_colliders():
             body = entities.get(str(identity(name)))
             require(body and body['rigid_box'] and body['rigid_box']['motion']=='static' and
@@ -83,7 +88,7 @@ def main():
                     f'Redland lost the {name} ambience after restart')
             require(math.isclose(emitter['time'], 2.0, abs_tol=.02),
                     f'Redland did not restore the {name} playback position')
-    print('Redland passed native module, physics, camera, sidearm, worker, canal collision layout, weather, and checkpoint restart checks.')
+    print('Redland passed native module, physics, camera, worker, canal collision layout, weather, and checkpoint restart checks.')
 
 
 if __name__ == '__main__':
