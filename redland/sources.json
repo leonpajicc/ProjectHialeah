@@ -443,5 +443,20 @@
     "url": "https://cdn.freesound.org/previews/350/350628_5670040-hq.mp3",
     "source": "https://freesound.org/people/Cinemabursts/sounds/350628/",
     "sha256": "fa8061b4749bb471b877cca3e211e54a150af16a09869de964e00051ad6dbe55"
+  },
+  "bank-color.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_diff_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "1ee89bde82c397cdb098f0fb68bec3b25d206608e5e7fb46e61263a20128a728"
+  },
+  "bank-normal.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_nor_gl_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "2568c3a25cf0a9b890405bc01aa5c6a4a7d883133ed6d6568d96f710f5096fd2"
+  },
+  "bank-orm.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gray_rocks/gray_rocks_arm_1k.png",
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "sha256": "08541a8f7e650a1722c753ccf2a93af993119a63e9999e6075e61b204364079e"
   }
 }

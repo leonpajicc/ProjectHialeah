@@ -17,7 +17,7 @@ from .geometry import Geometry, fields
 from .nursery import (AWNING_BOX, LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS,
                       RECEIVING_ROOF, display_crate, grounds, packing_house, receiving,
                       shade_house, utility)
-from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
+from .plants import coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
 
 
 LAB = Path(__file__).resolve().parent
@@ -42,7 +42,7 @@ COAST_PARTS={
 # Each row sets the source map group, base color, metalness, roughness and normal strength.
 MATERIALS = {
     'canal_water': (None,(.016,.034,.026),0,.20,.85),
-    'canal_bank': ('concrete',(.77,.75,.64),0,1,.90),
+    'canal_bank': ('bank',(.85,.81,.68),0,1,1),
     'farm_gravel': ('litter',(.89,.85,.72),0,.94,.90),
     'asphalt': ('road',(1,1,1),0,.99,.82),
     'arrival_asphalt': ('arrival-road',(1,1,1),0,.99,.82),
@@ -66,10 +66,6 @@ MATERIALS = {
     'stock_leaves_distant': ('plant-leaves',(1,1,1),0,.98,.55),
     'stock_pot': ('plant-pot',(1,1,1),0,1,.60),
     'stock_soil': ('bark',(.44,.36,.26),0,.98,.55),
-    'hedge_bark': ('bark',(1,1,1),0,.88,.58),
-    'hedge_leaves': ('coast-leaves',(.89,.92,.84),0,.94,.58),
-    'grove_bark': ('bark',(1,1,1),0,.88,.54),
-    'grove_leaves': ('coast-leaves',(.84,.89,.78),0,.97,.53),
     **{f'coast_{part}_{variant}':material for part,material in COAST_PARTS.items()
        for variant in COAST_VARIANTS},
     'fern_0': ('fern',(1,1,1),0,.92,.76),
@@ -133,7 +129,7 @@ def prepare(source,engine,asset_root,weather):
                                             f"{lock['revision']}:{shader}"])
         (asset_root/'shaders'/name).write_bytes(contents)
     padded={'coast-leaves','fern'}
-    fixture_maps = {'dolly-orm.png', 'dolly-normal.png'}
+    data_maps_1k = {'dolly-orm.png', 'dolly-normal.png'}
     roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
         if name.endswith('.hdr') and name != WEATHER[weather].panorama:
@@ -143,12 +139,14 @@ def prepare(source,engine,asset_root,weather):
         if name == 'rain-concrete.mp3':
             continue  # The checked-in derivative avoids an audio decoder build dependency.
         acquire(dict(record,name=name),source)
-        if name in fixture_maps or (name.startswith('fluorescent-') and name.endswith('.png')):
+        if (name in data_maps_1k or name == 'bank-orm.png' or
+                (name.startswith('fluorescent-') and name.endswith('.png'))):
             # Cook a 1K runtime atlas for the overhead fixture and dolly data maps.
             destination=asset_root/'textures'/name
             destination.unlink(missing_ok=True)
             with Image.open(source/name) as image:
-                image.thumbnail((1024,1024),Image.Resampling.LANCZOS)
+                edge = 512 if name == 'bank-orm.png' else 1024
+                image.thumbnail((edge,edge),Image.Resampling.LANCZOS)
                 image.save(destination)
         elif name in roughness_limits:
             with Image.open(source/name) as image:
@@ -388,30 +386,40 @@ def write_world(geometry,assets,rng,weather,ambience):
                f'resource render_material {identity("material:"+surface)}',pose)
 
     palmsurfaces=('palm_bark','palm_fronds')
-    hedgesurfaces=('hedge_bark','hedge_leaves')
     stocksurfaces=('stock_leaves','stock_pot','stock_soil')
     coastsurfaces=tuple(f'coast_{part}_{variant}' for part in COAST_PARTS for variant in COAST_VARIANTS)
     for surface in sorted(geometry.vertices):
-        if surface not in (*palmsurfaces,*hedgesurfaces,*stocksurfaces,*coastsurfaces,
+        if surface not in (*palmsurfaces,*stocksurfaces,*coastsurfaces,
                            'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate','rain_streaks') and not surface.startswith('worker_'):
             visible(surface,surface)
 
     palms=[(-9.6,.01,2.7,1.08),(-11.8,0,-7.5,.90),(-6.28,0,-10.5,.78),
            (8.0,0,7.6,.92),(3.9,0,-20.5,.75),(25,0,-6.9,.73),
-           (-25,0,-20,1.15),(-2.51,.132,-13.84,.48)]
+           (-25,0,-20,1.15),(-2.51,.132,-13.84,.48),
+           (22,0,-61,1.12),(41,0,-62,.94),(46,0,-80,1.14),(56,0,-101,1.13),
+           (33,0,-110,1.05),(-33,0,-98,.92)]
     for index,(x,y,z,size) in enumerate(palms):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         for surface in palmsurfaces:
             visible(f'{surface}-{index}',surface,(x,y,z),pose)
 
-    groves=[(-9.3,-34,1.22),(5.8,-38,1.10),(3,-47,1.17),(-2,-49,1.08),(-13,-37,1.23)]
-    for index,(x,z,size) in enumerate(groves):
-        pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
-        for surface in hedgesurfaces:
-            visible(f'{surface}-{index}',surface,(x,-.03,z),pose)
     coast=[(-8.10,-2.98,1.52,1.4),(-11.5,-10.75,1.81,2.15),
            (-16.82,-16.30,1.72,-1.56),(-5.7,-22.72,1.58,-1.67),
            (29.8,-9.45,1.86,2.71),(34.4,-2.18,1.74,-.16)]
+    # The far stands instance the nursery's textured meshes, sharing their
+    # render geometry and BLAS rather than stamping duplicate source vertices.
+    windbreaks = (
+        (-17,-39,1.36),(-10,-42,1.31),(-6,-47,1.12),(8,-48,1.17),
+        (13,-53,1.28),(19,-49,1.15),(28,-54,1.60),(34,-50,1.36),
+        (38,-58,1.13),(45,-55,1.57),(57,-61,1.28),(67,-63,1.65),
+        (76,-56,1.37),(88,-62,1.51),(102,-59,1.76),
+        (43,-88,1.19),(51,-89,1.37),(61,-94,1.35),(69,-86,1.68),
+        (81,-92,1.55),(96,-104,1.72),(114,-91,1.60),
+        (-32,-113,1.67),(-19,-118,1.42),(-13,-111,1.18),(-6,-120,1.43),
+        (10,-114,1.28),(16,-120,1.60),(24,-111,1.45),(38,-121,1.58),
+    )
+    windbreak_rng = Random(792)
+    coast.extend((x,z,size,windbreak_rng.uniform(-3.14,3.14)) for x,z,size in windbreaks)
     for index,(x,z,size,angle) in enumerate(coast):
         pose=fields((*orientation(angle,0),size,size,size))
         variant='near' if index==0 else 'distant'
@@ -437,7 +445,9 @@ def write_world(geometry,assets,rng,weather,ambience):
             visible(f'{surface}-{index}',mesh,(x,y,z),pose)
 
     understorey=[(-2.60,-11.48,.73),(-2.39,-15.98,.89),(-3.85,-22.4,1.3),
-                 (-1.4,-26.1,1.43),(33.6,-8.4,1.23)]
+                 (-1.4,-26.1,1.43),(33.6,-8.4,1.23),(-9.3,-34,1.22),(5.8,-38,1.10),
+                 (3,-47,1.17),(-9,-59,.85),(-24,-64.8,.69),(-12,-64.6,.88),(7.7,-66.7,.65),
+                 (12,-65.4,1.14),(27,-65.2,1.04),(30,-75.8,.91),(38,-76.3,.81),(8,-78,.70)]
     for index,(x,z,size) in enumerate(understorey):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         visible(f'shrub-{index}','shrub',(x,0,z),pose)
@@ -490,7 +500,7 @@ def write_world(geometry,assets,rng,weather,ambience):
                  'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0')
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
-                 'camera perspective 47 0.05 165 primary')
+                 'camera perspective 47 0.05 205 primary')
     profile = WEATHER[weather]
     if profile.sun_uv:
         u,v = profile.sun_uv
@@ -519,8 +529,9 @@ def main():
     assets=LAB/('rain-assets' if raining else 'assets')
     prepare(args.source_dir,args.engine_source,assets,args.weather)
     ambience = AMBIENCE | ({'rain-concrete': ((0,2,-26),.41,22,100)} if raining else {})
-    for obsolete in ('meshes/damp.vmesh','materials/damp.vmat'):
-        (assets/obsolete).unlink(missing_ok=True)
+    for name in ('damp','hedge_bark','hedge_leaves','grove_bark','grove_leaves'):
+        (assets/'meshes'/f'{name}.vmesh').unlink(missing_ok=True)
+        (assets/'materials'/f'{name}.vmat').unlink(missing_ok=True)
     geometry=Geometry()
     rng=Random(30126)
     grounds(geometry,rng)
@@ -538,20 +549,6 @@ def main():
         coastal_tree(geometry,args.source_dir,variant)
     ferns(geometry,args.source_dir)
     display_crate(geometry,args.source_dir)
-    broadleaf(geometry,rng)
-    backdrop=Geometry()
-    broadleaf(backdrop,rng,branches_count=8,leaves_count=7,leaf_scale=2.35)
-    for depth in (-44,-55):
-        for x in range(-40,52,4):
-            base_height=-1.35 if depth == -44 else -.36
-            position=(x+rng.uniform(-1.4,1.4),base_height,depth+rng.uniform(-1.8,1.8))
-            rotation,size=rng.uniform(-3.14,3.14),rng.uniform(.95,1.64)
-            geometry.stamp(backdrop,'hedge_bark','grove_bark',position,rotation,size)
-            geometry.stamp(backdrop,'hedge_leaves','grove_leaves',position,rotation,size)
-    for x,z,sz in ((37,-15,1.7),(44,-22,1.5)):
-        geometry.stamp(backdrop,'hedge_bark','grove_bark',(x,0,z),.49,sz)
-        geometry.stamp(backdrop,'hedge_leaves','grove_leaves',(x,0,z),.49,sz)
-
     water_normals(assets/'textures'/'water-normal.png')
     worker_materials=worker(geometry,args.source_dir/'nursery-worker.glb',assets/'textures')
     geometry.write(assets/'meshes',identity)

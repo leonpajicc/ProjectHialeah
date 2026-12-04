@@ -28,6 +28,7 @@ The first preparation downloads the checksum-pinned sources in `sources.json`. U
 
 | Asset | Author and source | License |
 | --- | --- | --- |
+| Gray Rocks | Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/gray_rocks) | CC0 |
 | Asphalt 02 | Rob Tuytel, [Poly Haven](https://polyhaven.com/a/asphalt_02) | CC0 |
 | Concrete Wall 001 | Dimitrios Savva and Rico Cilliers, [Poly Haven](https://polyhaven.com/a/concrete_wall_001) | CC0 |
 | Concrete Wall 005 | Dario Barresi and Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/concrete_wall_005) | CC0 |
@@ -66,7 +67,7 @@ The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and pac
 
 ## Lighting calibration
 
-The midday profile uses a 74.5° sun with measured panorama UV `(0.59978, 0.085945)`. The directional radiance comes from the 1.15° solid-angle integral of the panorama after subtracting the surrounding sky. The environment cook removes that disk from the indirect lighting maps. The rain profile uses an overcast HDR panorama for background and environment light, animated camera-local rain streaks, rain audio, and wet asphalt and puddle roughness. An upward physics query detects the authored loading awning and receiving-bay ceiling as shelter. The profiles use fixed HDR skies.
+The midday profile uses a 74.5° sun with measured panorama UV `(0.59978, 0.085945)`. The directional radiance comes from the 1.15° solid-angle integral of the panorama after subtracting the surrounding sky. The environment cook removes that disk from the indirect lighting maps. The rain profile uses an overcast HDR panorama for background and environment light, animated camera-local rain streaks, rain audio, and wet asphalt and puddle roughness. An upward physics query detects the authored loading awning and receiving-bay ceiling as shelter. The profiles use fixed HDR skies. The canal banks use a rock scan and individually modeled riprap. The windbreaks reuse the nursery’s textured trees.
 
 Taylor is a posed civilian nursery worker. The cook keeps the original 2K skin and hair maps, trims masked hair silhouettes, and shares the 512-pixel weave normal across both garments. The overhead fixtures use 1K runtime maps. The source cache retains the original maps. Redland's native check rejects a staged texture set above VICE's 1 GiB residency ceiling.
 

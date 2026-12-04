@@ -13,16 +13,37 @@ EAST_LIMIT = 43
 def canal_details(g):
     rng = Random(23440)
     # Cut the ground back to the sloped limestone banks. The water sits below the deck.
-    g.ground('canal_water', -105, -74.58, 105, -67.42, -.62, 3)
-    for shore, toe in ((SOUTH_BANK, -68.2), (NORTH_BANK, -73.8)):
-        for x in range(-105, 105, 3):
-            points = [(x, -.025, shore), (x, -.98, toe),
-                      (x+3, -.98, toe), (x+3, -.025, shore)]
-            if toe < shore:
-                points.reverse()
-            tint = rng.uniform(.69, .97)
-            g.face('canal_bank', points, (tint, tint, tint*.86),
-                   [(px/2, (py+pz*.3)/2) for px, py, pz in points])
+    g.ground('canal_water', -132, -74.58, 132, -67.42, -.62, 4.8)
+    for shore, toe in ((SOUTH_BANK, -68.4), (NORTH_BANK, -73.6)):
+        direction = 1 if toe > shore else -1
+        xs = list(range(-132,133,2))
+        toe_points = [(x,-.99,toe+rng.uniform(-.22,.22)) for x in xs]
+        outer_points = [(x,-.027,shore) for x in xs]
+        midpoints = [(x,rng.uniform(-.56,-.39),shore+(toe-shore)*rng.uniform(.38,.59)) for x in xs]
+        for upper, lower in ((outer_points,midpoints),(midpoints,toe_points)):
+            for index in range(len(xs)-1):
+                points = [upper[index],lower[index],lower[index+1],upper[index+1]]
+                if direction < 0:
+                    points.reverse()
+                tint = rng.uniform(.78,.95) if upper is outer_points else rng.uniform(.53,.77)
+                uv = [(x/1.8, (z-shore-y*.84)/1.8) for x,y,z in points]
+                g.face('canal_bank',points,(tint,tint,tint*.90),uv)
+        for _ in range(120):
+            x = rng.uniform(-63,74)
+            if any(abs(x-cx)<half+.35 for cx, half in CROSSINGS):
+                continue
+            z = shore+direction*rng.uniform(.18,.93)
+            scale = rng.uniform(.09,.26)
+            center_y = -.35*abs(z-shore)-.045
+            a = rng.uniform(0,tau)
+            ring = [(x+cos(a+i*tau/6)*scale*rng.uniform(.85,1.2),
+                     center_y-scale*.23,z+sin(a+i*tau/6)*scale*rng.uniform(.82,1.13)) for i in range(6)]
+            crown = (x+.17*scale,center_y+scale*rng.uniform(.25,.75),z-.30*scale)
+            tint = rng.uniform(.66,.95)
+            for index in range(6):
+                points = [ring[(index+1)%6],ring[index],crown]
+                g.face('canal_bank',points,(tint,tint,tint*.86),
+                       [(px/1.8, (py+pz*.67)/1.8) for px,py,pz in points])
     # Gravel paths connect the two crossings on both banks.
     g.ground('farm_gravel', -28.3, -66.45, 3.9, -63.8, -.011, 2.1)
     g.ground('farm_gravel', -28.3, -78.1, 3.9, -75.55, -.011, 2.1)
@@ -40,7 +61,7 @@ def canal_details(g):
                                 .012, (.69, .69, .63), 1.2)
             for y in (.38, .83):
                 g.tube('metal', (edge, y, -75.07), (edge, y, -66.93),
-                       .038, .038, (.73, .78, .76), sides=9)
+                       .038, .038, (.56, .60, .58), sides=9)
     for shore, direction in ((-66.94, 1), (-75.06, -1)):
         sections = ((WEST_LIMIT, -27.6), (-24.4, -3), (3, EAST_LIMIT))
         for lo, hi in sections:
@@ -97,8 +118,8 @@ def water_normals(destination):
     from PIL import Image
 
     extent = 256
-    waves = ((2,5,.054,.7),(5,-8,.041,2.8),(11,9,.030,5.4),(7,21,.015,4.9),
-             (17,-15,.024,.9),(25,31,.018,3.7),(39,-52,.012,2.6))
+    waves = ((2,5,.043,.7),(5,-8,.033,2.8),(-11,7,.029,5.4),(17,3,.023,4.9),
+             (8,-17,.021,.9),(25,31,.018,3.7),(39,-52,.012,2.6),(41,13,.011,1.3))
     pixels = []
     for y in range(extent):
         for x in range(extent):

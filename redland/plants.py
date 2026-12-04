@@ -227,45 +227,6 @@ def ferns(geometry, source):
         plant_primitive(geometry,surface,primitive,read,emit,1)
 
 
-def broadleaf(g,rng,branches_count=16,leaves_count=34,leaf_scale=1.6):
-    """A low, uneven broadleaf crown for the distant hedgerow."""
-    from math import sqrt
-    atlas_shapes=(((70,91),(46,53),(70,11),(82,53)),
-                  ((105,84),(95,49),(103,15),(119,45)),
-                  ((152,85),(135,52),(152,18),(162,50)))
-    atlas_uvs=[[(x/256,y/256) for x,y in shape] for shape in atlas_shapes]
-    branches=[(0,1.45,0),(.27,3.1,-.16),(-.11,4.32,.08)]
-    y0=(0,0,0)
-    for i,p in enumerate(branches):
-        g.tube('hedge_bark',y0,p,.15-i*.038,.12-i*.038,(.54,.48,.40),8,tile=1.4)
-        y0=p
-    for i in range(branches_count):
-        angle=i*2.399
-        spread=rng.uniform(.90,2.35)
-        y=rng.uniform(2.10,5.02)
-        endpoint=(cos(angle)*spread,y,sin(angle)*spread)
-        pole=branches[0 if y<3.0 else 1]
-        g.tube('hedge_bark',pole,endpoint,.070,.022,(.57,.50,.42),6,tile=1.2)
-        # Each branch carries three distinct sprays of shaped foliage.
-        for j in range(3):
-            center=add(mul(endpoint,.70+j*.17),mul(pole,.30-j*.17))
-            center=add(center,(rng.uniform(-.42,.42),rng.uniform(-.43,.65),rng.uniform(-.45,.45)))
-            for leaf_index in range(leaves_count):
-                direction=rng.random()*tau
-                radius=sqrt(rng.random())*rng.uniform(.38,.95)
-                y2=rng.uniform(-.39,.51)
-                base=add(center,(cos(direction)*radius,y2,sin(direction)*radius))
-                length=rng.uniform(.18,.39)*leaf_scale
-                end=add(base,(cos(direction)*length,rng.uniform(-.12,.15),sin(direction)*length))
-                mid=mul(add(base,end),.5)
-                lift=rng.uniform(-.14,.14)*leaf_scale
-                lateral=(sin(direction)*length*.22,lift,-cos(direction)*length*.22)
-                color=(rng.uniform(.83,1.0),rng.uniform(.79,.99),rng.uniform(.82,.97))
-                g.face('hedge_leaves',[base,add(mid,lateral),end,add(mid,mul(lateral,-1))],
-                       color,atlas_uvs[(i+j+leaf_index)%len(atlas_uvs)],double=True)
-
-
-
 def shrub_mesh(geometry,opacity_source):
     # Preserve the scan's geometry, UVs and normals through the branch assembly.
     runtime_asset=Path(__file__).resolve().parent/'art'/'shrub-01-lod.glb.gz'
