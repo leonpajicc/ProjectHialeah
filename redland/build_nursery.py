@@ -10,6 +10,9 @@ import subprocess
 from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
+from .canal import EAST_LIMIT, NORTH_LIMIT, WEST_LIMIT, canal_colliders, canal_details, water_normals
+from .weather import RAIN_BANDS, WEATHER, rain_mesh
+from .worker import worker
 from .geometry import Geometry, fields
 from .nursery import LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS, display_crate, grounds, packing_house, receiving, shade_house, utility
 from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
@@ -21,10 +24,6 @@ PROJECT = UUID('7f320216-d295-49cd-aa0a-000000000001')
 PLAYER = 'a9ea1ea0-4b51-4dbd-91c8-000000000003'
 CAMERA = 'a9ea1ea0-4b51-4dbd-91c8-000000000004'
 POSE = '0 0 0 1 1 1 1'
-SKY_SUN_UV = (.60025,.38802)
-SKY_ROTATION_DEGREES = -121.91
-SKY_INTENSITY = .62
-SUN_IRRADIANCE = (9.435,7.681,5.567)
 AMBIENCE = {
     'mockingbird': ((-10.8,3.3,-.2),.15,5.0,32),
     'crickets': ((-12.3,.65,-10.4),.18,8.0,54),
@@ -40,6 +39,9 @@ COAST_PARTS={
 # Scalar colors are linear reflectance. Scanned albedo is decoded as sRGB.
 # Each row sets the source map group, base color, metalness, roughness and normal strength.
 MATERIALS = {
+    'canal_water': (None,(.016,.034,.026),0,.20,.85),
+    'canal_bank': ('concrete',(.77,.75,.64),0,1,.90),
+    'farm_gravel': ('litter',(.89,.85,.72),0,.94,.90),
     'asphalt': ('road',(1,1,1),0,.99,.82),
     'arrival_asphalt': ('arrival-road',(1,1,1),0,.99,.82),
     'grass': ('grass',(1,1,1),0,1,.76),
@@ -113,22 +115,39 @@ def install(source,destination):
         shutil.copyfile(source,destination)
 
 
-def prepare(source,engine,asset_root):
+def prepare(source,engine,asset_root,weather):
     from PIL import Image
 
     source.mkdir(parents=True,exist_ok=True)
     lock=json.loads((ROOT/'vice.lock.json').read_text())
-    shader='assets/shaders/vice_gpu_pbr_surface.hlsl'
-    contents=subprocess.check_output(['git','-C',str(engine.resolve(strict=True)),'show',
-                                      f"{lock['revision']}:{shader}"])
     for folder in ('worlds','materials','meshes','textures','environment','shaders','audio'):
         (asset_root/folder).mkdir(parents=True,exist_ok=True)
-    (asset_root/shader.removeprefix('assets/')).write_bytes(contents)
+    shaders = ['vice_gpu_pbr_surface.hlsl']
+    if weather == 'rain':
+        shaders.append('vice_surface_v3.hlsl')
+    for name in shaders:
+        shader = 'assets/shaders/'+name
+        contents = subprocess.check_output(['git','-C',str(engine.resolve(strict=True)),'show',
+                                            f"{lock['revision']}:{shader}"])
+        (asset_root/'shaders'/name).write_bytes(contents)
     padded={'coast-leaves','fern'}
     roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
+        if name.endswith('.hdr') and name != WEATHER[weather].panorama:
+            # Older asset generators installed every panorama beside the environment.
+            (asset_root/'environment'/name).unlink(missing_ok=True)
+            continue
+        if name == 'rain-concrete.mp3':
+            continue  # The checked-in derivative avoids an audio decoder build dependency.
         acquire(dict(record,name=name),source)
-        if name in roughness_limits:
+        if name.startswith('fluorescent-') and name.endswith('.png'):
+            # Overhead fixtures use a 1K runtime atlas; conserve the source maps.
+            destination=asset_root/'textures'/name
+            destination.unlink(missing_ok=True)
+            with Image.open(source/name) as image:
+                image.thumbnail((1024,1024),Image.Resampling.LANCZOS)
+                image.save(destination)
+        elif name in roughness_limits:
             with Image.open(source/name) as image:
                 adjusted=limit_roughness(image.convert('RGB'),*roughness_limits[name])
             destination=asset_root/'textures'/name
@@ -184,9 +203,9 @@ def write_sign(assets,source):
     label.save(assets/'textures'/'shipping-label-color.png')
 
 
-def write_ambience(assets):
+def write_ambience(assets,ambience):
     audio=assets/'audio'
-    for name in AMBIENCE:
+    for name in ambience:
         source=LAB/'art'/f'{name}.wav.gz'
         (audio/f'{name}.wav').write_bytes(gzip.decompress(source.read_bytes()))
         (audio/f'{name}.vsound').write_text(f'vice-sound 1\n{identity("sound:"+name)} "{name}.wav"\n')
@@ -250,7 +269,7 @@ def write_planting_ground(assets, source):
         result.save(assets/'textures'/f'planting-ground-{channel}.png')
 
 
-def write_arrival_road(assets, source):
+def write_arrival_road(assets, source, raining):
     from PIL import Image, ImageDraw, ImageFilter, ImageMath
 
     width,height=1280,4096
@@ -268,6 +287,7 @@ def write_arrival_road(assets, source):
             ring.append(((x+rx*cos(angle)*radius-x1)/dx,(z+rz*sin(angle)*radius-z1)/dz))
         brush.polygon(ring,fill=224)
     mask=mask.filter(ImageFilter.GaussianBlur(6.5))
+    mask=mask.point(lambda v: 118 + v*.60 if raining else v*.22)
 
     # Match the surrounding lane's rotated texture mapping along both joins.
     tile_size=448
@@ -291,11 +311,11 @@ def write_arrival_road(assets, source):
             wet=scan.point(lambda value:value*.85)
         result=Image.composite(wet,scan,mask)
         if channel=='orm':
-            result=limit_roughness(result,.51,.98)
+            result=limit_roughness(result,.32 if raining else .70,.98)
         result.save(assets/'textures'/f'arrival-road-{channel}.png')
 
 
-def write_materials(assets):
+def write_materials(assets, worker_materials, raining):
     textures=assets/'textures'
     for name,value in {'white':(255,255,255),'flat':(128,128,255),'data':(255,255,255)}.items():
         (textures/(name+'.ppm')).write_bytes(b'P6\n1 1\n255\n'+bytes(value))
@@ -306,11 +326,18 @@ def write_materials(assets):
         image.with_suffix('.vtex').write_text(
             f'vice-texture-source 1\nid {identity("texture:"+image.stem)}\n'
             f'image "textures/{image.name}"\ncolor_space {space}\n')
-    for name,(prefix,albedo,metal,roughness,normal_scale) in MATERIALS.items():
+    for name,(prefix,albedo,metal,roughness,normal_scale) in (MATERIALS | worker_materials).items():
         color,normal,orm=(f'{prefix}-color',f'{prefix}-normal',f'{prefix}-orm') if prefix else (
             'white','flat','data')
         if name in ('sign','receiving_board','shipping_label'):
             normal,orm='flat','data'
+        if name == 'canal_water':
+            color,normal,orm='white','water-normal','data'
+        if name in worker_materials:
+            normal='worker-fabric-normal' if normal_scale else 'flat'
+            orm='data'
+        if name == 'asphalt' and raining:
+            albedo,roughness=(.77,.80,.83),.64
         emission_texture=color
         emission='0 0 0\nemissive_intensity 0'
         if name == 'lamp':
@@ -331,11 +358,24 @@ def write_materials(assets):
             'sampler linear linear linear repeat repeat repeat 6\n')
 
 
-def write_world(geometry,assets,rng):
+    if raining:
+        (assets/'materials'/'rain_streaks.vmat').write_text(
+            f'vice-render-material 5\nid {identity("material:rain_streaks")}\n'
+            'shader "shaders/vice_surface_v3.hlsl"\nvertex vice_surface_vs\nfragment vice_surface_fs\n'
+            'base_color .15 .21 .24 .27\nmetallic 0\nroughness 0.79\n'
+            f'base_color_texture {identity("texture:white")}\n'
+            f'normal_texture {identity("texture:flat")}\n'
+            f'orm_texture {identity("texture:data")}\n'
+            f'emissive_texture {identity("texture:white")}\n'
+            'normal_scale 0\nemissive_color .26 .31 .36\nemissive_intensity .65\n'
+            'sampler linear linear linear repeat repeat repeat 1\n')
+
+
+def write_world(geometry,assets,rng,weather,ambience):
     world=['vice-world-source 1','region 1 10 0 0 0 0 0 0 full none']
     for surface in sorted(geometry.vertices):
         world.extend(f'resource {identity(role+":"+surface)}' for role in ('mesh','material'))
-    world.extend(f'resource {identity("sound:"+name)}' for name in AMBIENCE)
+    world.extend(f'resource {identity("sound:"+name)}' for name in ambience)
 
     def entity(name,position,components,pose=POSE):
         world.append(f'entity {identity(name)} spatial {fields(position)} 1 transform {pose} {components}')
@@ -350,7 +390,7 @@ def write_world(geometry,assets,rng):
     coastsurfaces=tuple(f'coast_{part}_{variant}' for part in COAST_PARTS for variant in COAST_VARIANTS)
     for surface in sorted(geometry.vertices):
         if surface not in (*palmsurfaces,*hedgesurfaces,*stocksurfaces,*coastsurfaces,
-                           'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate'):
+                           'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate','rain_streaks') and not surface.startswith('worker_'):
             visible(surface,surface)
 
     palms=[(-9.6,.01,2.7,1.08),(-11.8,0,-7.5,.90),(-6.28,0,-10.5,.78),
@@ -399,9 +439,20 @@ def write_world(geometry,assets,rng):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         visible(f'shrub-{index}','shrub',(x,0,z),pose)
 
+    worker_pose=fields((*orientation(-.55,0),1,1,1))
+    for surface in sorted(geometry.vertices):
+        if surface.startswith('worker_'):
+            visible(surface,surface,(-4.76,.005,-2.95),worker_pose)
+    if weather == 'rain':
+        for index, entity_id in enumerate(RAIN_BANDS):
+            world.append(f'entity {entity_id} spatial -8.05 {index*4-4} 2.2 1 transform {POSE} '
+                         f'resource render_mesh {identity("mesh:rain_streaks")} '
+                         f'resource render_material {identity("material:rain_streaks")}')
+
     solid='rigid_box static 0.5 0.5 0.5 0 0 0 0 0 0 1 0 discrete solid'
     for name,pos,dimensions in (
-        ('floor',(0,-.50,-40),(210,1,145)),
+        ('yard-floor',(0,-.50,-21),(210,1,92)),
+        ('field-floor',(0,-.50,-95),(210,1,40)),
         ('west-wall',(5.5,2.6,-13),(.26,5.2,12)),
         ('east-wall',(30.5,2.6,-13),(.26,5.2,12)),
         ('back-wall',(18,2.6,-19),(25,5.2,.26)),
@@ -420,10 +471,10 @@ def write_world(geometry,assets,rng):
         ('display-crates',(-6.25,.316,-2.03),(.55,.50,.46)),
         ('pump-cabinet',(5.08,.52,-13.6),(.77,.68,1.02)),
         ('planted-splitter',(-2.58,.066,-13.7),(2.03,.132,6.98)),
-        ('north-boundary',(0,1.7,-58),(112,3.4,.40)),
         ('south-boundary',(0,1.7,16),(112,3.4,.40)),
-        ('west-boundary',(-47,1.7,-20),(.40,3.4,72)),
-        ('east-boundary',(43,1.7,-20),(.40,3.4,72)),
+        ('west-boundary',(WEST_LIMIT,1.7,-46),(.40,3.4,124)),
+        ('east-boundary',(EAST_LIMIT,1.7,-46),(.40,3.4,124)),
+        *canal_colliders(),
     ):
         entity(name,pos,solid,fields((0,0,0,1,*dimensions)))
     for x,width in ((6.8,2.6),(10,4),(13.1,1.55),(19.2,1.55),(26.1,8.8)):
@@ -435,16 +486,19 @@ def write_world(geometry,assets,rng):
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
                  'camera perspective 47 0.05 165 primary')
-    longitude=(SKY_SUN_UV[0]-.5)*360-SKY_ROTATION_DEGREES
-    elevation=90-SKY_SUN_UV[1]*180
-    sun_color=fields(channel/SUN_IRRADIANCE[0] for channel in SUN_IRRADIANCE)
-    sun_intensity=SUN_IRRADIANCE[0]*SKY_INTENSITY
-    sun_pose=fields((*orientation(radians(90-longitude),radians(-elevation)),1,1,1))
-    entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
+    profile = WEATHER[weather]
+    if profile.sun_uv:
+        u,v = profile.sun_uv
+        longitude=(u-.5)*360-profile.rotation
+        elevation=90-v*180
+        sun_color=fields(channel/profile.sun_rgb[0] for channel in profile.sun_rgb)
+        sun_intensity=profile.sun_rgb[0]*profile.sky_intensity
+        sun_pose=fields((*orientation(radians(90-longitude),radians(-elevation)),1,1,1))
+        entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
-    for name,(position,gain,reference_distance,max_distance) in AMBIENCE.items():
+    for name,(position,gain,reference_distance,max_distance) in ambience.items():
         entity(name,position,f'audio_emitter {identity("sound:"+name)} 0 {gain} 1 '
                f'{reference_distance} {max_distance} 1 1')
     (assets/'worlds'/'nursery.vworld').write_text('\n'.join(world)+'\n')
@@ -454,14 +508,20 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine-source',type=Path,required=True)
     parser.add_argument('--source-dir',type=Path,default=LAB/'source')
+    parser.add_argument('--weather',choices=WEATHER,default='day')
     args=parser.parse_args()
-    assets=LAB/'assets'
-    prepare(args.source_dir,args.engine_source,assets)
+    raining = args.weather == 'rain'
+    assets=LAB/('rain-assets' if raining else 'assets')
+    prepare(args.source_dir,args.engine_source,assets,args.weather)
+    ambience = AMBIENCE | ({'rain-concrete': ((0,2,-26),.41,22,100)} if raining else {})
     for obsolete in ('meshes/damp.vmesh','materials/damp.vmat'):
         (assets/obsolete).unlink(missing_ok=True)
     geometry=Geometry()
     rng=Random(30126)
     grounds(geometry,rng)
+    canal_details(geometry)
+    if raining:
+        rain_mesh(geometry)
     packing_house(geometry)
     receiving(geometry,args.source_dir)
     shade_house(geometry,rng)
@@ -487,22 +547,26 @@ def main():
         geometry.stamp(backdrop,'hedge_bark','grove_bark',(x,0,z),.49,sz)
         geometry.stamp(backdrop,'hedge_leaves','grove_leaves',(x,0,z),.49,sz)
 
+    water_normals(assets/'textures'/'water-normal.png')
+    worker_materials=worker(geometry,args.source_dir/'nursery-worker.glb',assets/'textures')
     geometry.write(assets/'meshes',identity)
     write_sign(assets,args.source_dir)
-    write_ambience(assets)
-    write_arrival_road(assets,args.source_dir)
+    write_ambience(assets,ambience)
+    write_arrival_road(assets,args.source_dir,raining)
     write_planting_ground(assets,args.source_dir)
-    write_materials(assets)
-    write_world(geometry,assets,rng)
+    write_materials(assets,worker_materials,raining)
+    write_world(geometry,assets,rng,args.weather,ambience)
+    profile = WEATHER[args.weather]
+    sun_disk = f'lighting_sun_disk {fields(profile.sun_uv)} 1.15\n' if profile.sun_uv else ''
     (assets/'environment'/'daylight.venv').write_text(
         f'vice-environment 1\nid {identity("daylight")}\n'
-        'image "environment/calibrated-morning.hdr"\ncolor_space linear\nscope global\n'
-        f'intensity {SKY_INTENSITY}\nbackground_intensity {SKY_INTENSITY}\n'
-        f'rotation_degrees {SKY_ROTATION_DEGREES}\nlighting_sun_disk {fields(SKY_SUN_UV)} 1.15\n'
+        f'image "environment/{profile.panorama}"\ncolor_space linear\nscope global\n'
+        f'intensity {profile.sky_intensity}\nbackground_intensity {profile.sky_intensity}\n'
+        f'rotation_degrees {profile.rotation}\n{sun_disk}'
         'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
         'brdf_lut_size 96\nsamples 24\n')
     print(f'{len(geometry.vertices)} meshes, {sum(map(len,geometry.triangles.values())):,} source triangles')
-    print(LAB/'nursery.viceproj')
+    print(LAB/('rain.viceproj' if raining else 'nursery.viceproj'))
 
 
 if __name__=='__main__':

@@ -1,0 +1,7 @@
+vice-project 1
+id 9a541e6a-1f26-432c-98a2-08cf8562bdae
+name "Redland Nursery Rain"
+game_name "Project Hialeah | Redland Nursery Rain"
+game_target "hialeah-redland-rain"
+assets "rain-assets"
+startup_world "worlds/nursery.vworld"

@@ -107,7 +107,7 @@ def grass_tuft(g,x,y,z,size,rng):
              blade*.055,(rng.uniform(.15,.32),rng.uniform(.24,.4),rng.uniform(.025,.08)),.53)
 
 
-def masked_emitter(geometry, surface, color, opacity_source):
+def masked_emitter(geometry, surface, color, opacity_source, double=True):
     """Trim the authored leaf silhouettes into geometry so they also cast cutout shadows."""
     from PIL import Image
 
@@ -134,7 +134,7 @@ def masked_emitter(geometry, surface, color, opacity_source):
         if samples==7 or depth==0:
             if samples>=4:
                 geometry.face(surface,[row[0] for row in rows],color,
-                              [row[2] for row in rows],[unit(row[1]) for row in rows],True)
+                              [row[2] for row in rows],[unit(row[1]) for row in rows],double)
             return
         for part in ((a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)):
             emit(part,depth-1)
