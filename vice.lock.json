@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "943b666b902d867830d46569fa78c36c34042b75",
-  "status": "Merged VICE PRs #440 and #441. Both passed macOS ARM64 and Windows x64 CI."
+  "revision": "fd23a9d7f7d33ff4958e00a790fe9c3ca82bda0e",
+  "status": "VICE fidelity changes from #442, #443, and #444. The merged tree passed macOS ARM64 and Windows x64 CI in #444."
 }
