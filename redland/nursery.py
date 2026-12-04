@@ -8,6 +8,7 @@ from .plants import accessor_reader, grass_tuft, leaf, masked_emitter, plant_pri
 
 
 LANE_ATLAS=(-6,-23,5,13)
+PLANTING_ATLAS=(-10.8,-6.5,-5.6,5.2)
 LANE_WET_AREAS=((-3.65,3.0,.95,1.40),(2.23,1.6,.77,1.25),(3.05,-1.9,1.1,1.73),
                 (3.65,-3.54,.41,1.05),(-3.9,-5.6,.65,.98),(-1.63,-10.2,.82,1.22))
 
@@ -56,7 +57,12 @@ def packing_house(g):
     g.box('base',13.65,.059,-2.64,19.1,.115,.45,tile=2.7)
     for x in (5.75,12.85,19.8,23.12):
         g.box('metal',x,1.73,-2.96,.16,3.21,.17,(.32,.43,.38))
-        g.box('base',x,.19,-2.96,.34,.38,.38,tile=.7)
+        g.chamfered_top('base',x,.229,-2.96,.36,.058,.39,.012,(.84,.85,.79),.70)
+        g.chamfered_top('metal',x,.266,-2.96,.27,.019,.29,.004,(.32,.38,.33),.30)
+        for dx in (-.101,.101):
+            for dz in (-.110,.110):
+                g.tube('metal',(x+dx,.276,-2.96+dz),(x+dx,.302,-2.96+dz),
+                       .015,.012,(.49,.48,.43),sides=6,cap=True)
         g.tube('metal',(x,2.82,-2.96),(x,3.32,-4.1),.047,.047,(.33,.44,.40),6)
         g.box('lamp',x,3.303,-5.18,.31,.045,.095)
     for x in (7.7,12.0,14.0,18.35,20.1):
@@ -74,13 +80,19 @@ def packing_house(g):
     for x in (7.25,15.55):
         g.box('metal',x,5.07,-6.702,.037,.037,.024,(.68,.65,.47))
 
-    # Utility door, meter, conduit and vents on the west wall.
-    g.box('metal',5.355,1.24,-10.10,.10,2.48,1.18,(.22,.39,.37))
-    g.box('metal',5.284,1.14,-9.69,.075,.06,.25,(.64,.67,.65))
+    # Louvered vents with dark backing and sloped rain baffles.
     for z in (-14.1,-16.2):
-        g.box('metal',5.32,3.35,z,.18,.56,1.28,(.31,.40,.39))
-        for i in range(5):
-            g.box('metal',5.21,3.14+i*.089,z,.05,.027,1.19,(.66,.69,.63))
+        g.box('metal',5.342,3.35,z,.046,.51,1.27,(.15,.18,.16))
+        for y in (3.095,3.605):
+            g.box('metal',5.27,y,z,.18,.042,1.31,(.52,.54,.49))
+        for offset in (-.633,.633):
+            g.box('metal',5.27,3.35,z+offset,.18,.51,.037,(.50,.52,.48))
+        for i in range(6):
+            y=3.146+i*.079
+            g.face('metal',[(5.18,y,z+.61),(5.18,y,z-.61),
+                            (5.315,y+.046,z-.61),(5.315,y+.046,z+.61)],
+                   (.53,.55,.51),double=True)
+            g.box('metal',5.18,y-.008,z,.020,.017,1.22,(.43,.46,.42))
     # Receiving entrance details are visible from the lane and cast their own contact shadows.
     g.box('metal',5.293,1.25,-10.10,.075,2.52,1.31,(.38,.50,.44))
     g.box('metal',5.248,1.22,-10.10,.076,2.40,1.13,(.15,.37,.33))
@@ -296,8 +308,10 @@ def pot(g,x,y,z,r,size,rng,surface):
 
 def grounds(g,rng):
     g.ground('grass',-105,-114,105,25,-.025,3.75,(.78,.87,.74))
-    for z1,z2,x1,x2 in ((-4.6,4.4,-9.3,-5.88),(-13.7,-6.8,-10.8,-6.25),
-                        (-16.6,-8.0,4.82,5.34)):
+    x1,z1,x2,z2=PLANTING_ATLAS
+    g.face('planting_ground',[(x1,-.009,z1),(x1,-.009,z2),(x2,-.009,z2),(x2,-.009,z1)],
+           (.78,.87,.74),[(0,0),(0,1),(1,1),(1,0)])
+    for z1,z2,x1,x2 in ((-13.7,-6.8,-10.8,-6.25),(-16.6,-8.0,4.82,5.34)):
         g.ground('litter',x1,z1,x2,z2,-.009,1.43)
     # Uneven shoulders use a staggered road edge with a second aggregate material.
     left=[-5.65,-5.70,-5.48,-5.59,-5.34,-5.13,-5.04,-4.91,-4.72,-4.54]
@@ -351,13 +365,25 @@ def grounds(g,rng):
         for col in range(4):
             x=-6.95+col*.70+(row%2)*.11
             z=.85-row*.72
-            g.box('base',x,.026,z,.689,.064,.711,
-                  (rng.uniform(.80,.99),rng.uniform(.83,.96),.82),tile=1.25)
-    for x,z in ((-4.25,-3.6),(-5.1,-3.85)):
-        g.box('wood',x,.33,z,.11,.58,.11,(.74,.64,.44),tile=.75)
-        g.box('wood',x,.33,z-.85,.11,.58,.11,(.74,.64,.44),tile=.75)
-    for z in (-3.55,-3.73,-3.91,-4.09,-4.27,-4.45):
-        g.box('wood',-4.66,.655,z,1.31,.055,.167,(.80,.66,.45),tile=.68)
+            tint=(rng.uniform(.80,.99),rng.uniform(.83,.96),.82)
+            settled=.026+.005*sin(row*2.7+col*1.3)
+            g.chamfered_top('base',x,settled,z,.689,.064,.711,.010,tint,.81)
+    # Repaired nursery workbench. The apron and stretchers support the slatted top.
+    for x in (-5.14,-4.18):
+        for z in (-4.38,-3.63):
+            g.box('wood',x,.315,z,.078,.622,.078,(.60,.54,.46),tile=.74)
+        g.box('wood',x,.588,-4.005,.046,.104,.75,(.65,.58,.48),tile=.64)
+        g.box('wood',x,.232,-4.005,.051,.062,.75,(.58,.52,.43),tile=.67)
+    for z in (-4.38,-3.63):
+        g.box('wood',-4.66,.585,z,.96,.112,.049,(.70,.62,.51),tile=.71)
+    g.box('wood',-4.66,.228,-4.005,.96,.063,.052,(.58,.51,.42),tile=.69)
+    for i,tint in enumerate((.74,.82,.77,.67,.79,.75)):
+        z=-3.55-i*.18
+        length=(1.30,1.31,1.29,1.30,1.32,1.30)[i]
+        g.chamfered_top('wood',-4.66,.650,z,length,.050,.168,.005,
+                        (tint,.94*tint,.85*tint),.67)
+        for x in (-5.14,-4.18):
+            g.tube('metal',(x,.675,z),(x,.678,z),.008,.007,(.40,.37,.31),sides=6,cap=True)
     # A short loop of irrigation hose and galvanized stand.
     center=(-5.45,.10,-2.87)
     rounds=[]

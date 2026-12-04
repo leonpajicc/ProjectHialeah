@@ -65,6 +65,24 @@ class Geometry:
         ):
             self.face(surface, points, color, [(p[axes[0]]/tile, -p[axes[1]]/tile) for p in points])
 
+    def chamfered_top(self, surface, x, y, z, width, height, depth, bevel, color, tile):
+        """Build a slab with a chamfer around its exposed top edge."""
+        bottom = y - height / 2
+        top = y + height / 2
+        corners = ((-1, -1), (-1, 1), (1, 1), (1, -1))
+
+        def ring(elevation, inset):
+            return [(x+sx*(width/2-inset), elevation, z+sz*(depth/2-inset)) for sx, sz in corners]
+
+        lower, shoulder, upper = ring(bottom, 0), ring(top-bevel, 0), ring(top, bevel)
+        self.face(surface, upper, color, [(vx/tile, -vz/tile) for vx, _, vz in upper])
+        for i, axis in enumerate((2, 0, 2, 0)):
+            j = (i+1) % 4
+            side = [lower[i], lower[j], shoulder[j], shoulder[i]]
+            chamfer = [shoulder[i], shoulder[j], upper[j], upper[i]]
+            for points in (side, chamfer):
+                self.face(surface, points, color, [(p[axis]/tile, -p[1]/tile) for p in points])
+
     def tube(self, surface, begin, end, bottom, top, color=(1,1,1), sides=10, tile=1, cap=False):
         direction = unit(sub(end, begin))
         side = unit(cross(direction, (0,0,1) if abs(direction[2]) < .9 else (1,0,0)))

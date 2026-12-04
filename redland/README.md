@@ -57,6 +57,8 @@ The planting-side review uses the existing player spawn and 47° vertical field 
 
 The original scan data stays in the source cache. Redland limits the roughness of wet asphalt, cast concrete, and terracotta while preserving each scan's ambient occlusion and metalness channels. Background leaves use sampled coastal-leaf albedo and normals on the existing tree placements. The art gate remains open.
 
+The planting display blends scanned leaf litter into the surrounding grass across the albedo, normal, and packed material maps. A localized occlusion mask grounds the existing tree. Chamfered paving edges, a slatted and braced workbench, sloped vent louvers, and bolted column plates add construction detail inside the original view.
+
 The two ambiences use separate World emitters in the vegetation. The committed mono PCM derivatives use 48 kHz and 16 bits. The cricket bed uses seconds 13–74 of the recording with a 1.75-second loop crossfade. The mockingbird uses seconds 17.5–37.45, after the recorder beeps, with 0.8-second edge fades, 1.8 seconds of lead silence, and 13 seconds of tail silence. The respective high-pass cutoffs are 170 Hz and 210 Hz. The original public preview files have independent hashes in `sources.json`.
 
 ## Native evidence

@@ -11,7 +11,7 @@ from uuid import UUID, uuid5
 
 from tools.prepare_gravel import acquire
 from .geometry import Geometry, fields
-from .nursery import LANE_ATLAS, LANE_WET_AREAS, display_crate, grounds, packing_house, receiving, shade_house, utility
+from .nursery import LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS, display_crate, grounds, packing_house, receiving, shade_house, utility
 from .plants import broadleaf, coastal_tree, ferns, pad_leaf_colors, palm_meshes, potted_meshes, shrub_mesh
 
 
@@ -43,6 +43,7 @@ MATERIALS = {
     'asphalt': ('road',(1,1,1),0,.99,.82),
     'arrival_asphalt': ('arrival-road',(1,1,1),0,.99,.82),
     'grass': ('grass',(1,1,1),0,1,.76),
+    'planting_ground': ('planting-ground',(1,1,1),0,1,.83),
     'shoulder': ('concrete',(1,1,1),0,1,.96),
     'stucco': ('plaster',(1,.97,.91),0,.90,.62),
     'exterior_stucco': ('weathered-stucco',(1,.96,.86),0,.94,.98),
@@ -200,6 +201,55 @@ def limit_roughness(image, minimum, maximum):
     return Image.merge('RGB',(occlusion,roughness,metal))
 
 
+def project_scan(source, size, transform, tile_size, repeats):
+    from PIL import Image
+
+    with Image.open(source) as image:
+        tile=image.convert('RGB').resize((tile_size,tile_size),Image.Resampling.LANCZOS)
+    repeated=Image.new('RGB',(repeats*tile_size,repeats*tile_size))
+    for ix in range(repeats):
+        for iy in range(repeats):
+            repeated.paste(tile,(ix*tile_size,iy*tile_size))
+    return repeated.transform(size,Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
+
+
+def write_planting_ground(assets, source):
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    size=(1024,1536)
+    x1,z1,x2,z2=PLANTING_ATLAS
+    dx,dz=(x2-x1)/size[0],(z2-z1)/size[1]
+    mask=Image.new('L',size)
+    brush=ImageDraw.Draw(mask)
+    for x,z,rx,rz,offset in ((-8.3,-2.91,1.76,2.87,.45),(-8.38,1.55,1.38,2.48,1.20)):
+        ring=[]
+        for step in range(48):
+            angle=step*tau/48
+            radius=1+.11*sin(angle*7+offset)+.07*sin(angle*13-offset)
+            ring.append(((x+rx*cos(angle)*radius-x1)/dx,(z+rz*sin(angle)*radius-z1)/dz))
+        brush.polygon(ring,fill=255)
+    mask=mask.filter(ImageFilter.GaussianBlur(16))
+
+    root_contact=Image.new('L',size,255)
+    x,z,rx,rz=-8.1,-2.98,1.08,.97
+    ImageDraw.Draw(root_contact).ellipse(((x-rx-x1)/dx,(z-rz-z1)/dz,(x+rx-x1)/dx,(z+rz-z1)/dz),fill=162)
+    root_contact=root_contact.filter(ImageFilter.GaussianBlur(27))
+
+    def scan(name, tile, channel):
+        texels=384
+        transform=(texels*dx/tile,0,texels*(x1/tile%1),0,texels*dz/tile,texels*(z1/tile%1))
+        return project_scan(source/f'{name}-{channel}.png',size,transform,texels,12)
+
+    for channel in ('color','normal','orm'):
+        grass=scan('grass',3.75,channel)
+        litter=scan('litter',1.43,channel)
+        result=Image.composite(litter,grass,mask)
+        if channel=='orm':
+            occlusion,roughness,metal=result.split()
+            result=Image.merge('RGB',(ImageChops.multiply(occlusion,root_contact),roughness,metal))
+        result.save(assets/'textures'/f'planting-ground-{channel}.png')
+
+
 def write_arrival_road(assets, source):
     from PIL import Image, ImageDraw, ImageFilter, ImageMath
 
@@ -226,13 +276,7 @@ def write_arrival_road(assets, source):
                -tile_size*.28*dx/4.80,tile_size*.96*dz/4.80,
                tile_size*(8+(.96*z1-.28*x1)/4.80))
     for channel in ('color','normal','orm'):
-        with Image.open(source/f'road-{channel}.png') as image:
-            tile=image.convert('RGB').resize((tile_size,tile_size),Image.Resampling.LANCZOS)
-        repeated=Image.new('RGB',(16*tile_size,16*tile_size))
-        for ix in range(16):
-            for iy in range(16):
-                repeated.paste(tile,(ix*tile_size,iy*tile_size))
-        scan=repeated.transform((width,height),Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
+        scan=project_scan(source/f'road-{channel}.png',(width,height),transform,tile_size,16)
         if channel=='normal':
             red,green,blue=scan.split()
             u,v=red.convert('F'),green.convert('F')
@@ -447,6 +491,7 @@ def main():
     write_sign(assets,args.source_dir)
     write_ambience(assets)
     write_arrival_road(assets,args.source_dir)
+    write_planting_ground(assets,args.source_dir)
     write_materials(assets)
     write_world(geometry,assets,rng)
     (assets/'environment'/'daylight.venv').write_text(
