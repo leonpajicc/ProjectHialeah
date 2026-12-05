@@ -129,7 +129,11 @@ def prepare(source,engine,asset_root,weather):
         (asset_root/'shaders'/name).write_bytes(contents)
     padded={'coast-leaves','fern','plant-leaves','shrub'}
     data_maps_1k = {'dolly-orm.png', 'dolly-normal.png'}
-    roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
+    roughness_limits = {
+        'plant-leaves-orm.png': (.43, .99),
+        'plant-pot-orm.png': (.65, .99),
+        'concrete-orm.png': (.63, .94),
+    }
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
         if name.endswith('.hdr') and name != WEATHER[weather].panorama:
             # Older asset generators installed every panorama beside the environment.

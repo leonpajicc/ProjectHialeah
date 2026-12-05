@@ -63,6 +63,8 @@ The committed shrub mesh is a compact derivative of the checksum-pinned glTF sou
 
 The Island Tree 02 derivatives preserve the original UVs and separate bark, branches, and leaves. Blender 4.5.2 applied triangulated Collapse decimation. The planting-display tree targets 4,000, 8,000, and 27,000 triangles respectively. The trees beyond the display use 1,200, 1,600, and 5,000. The generator trims the tree and fern leaves using their original opacity maps and pads the edge colors before mipmap generation.
 
+Potted-plant and shrub albedo is also padded before mip generation. The potted leaves preserve their scanned base color, normal map, and packed occlusion and metalness. The cook raises their minimum roughness to 0.43 to broaden overly concentrated direct highlights.
+
 The arrival lane uses a continuous 1,280 × 4,096 set of albedo, normal, and packed material maps. The generator projects the asphalt scan at the same scale and orientation as the surrounding road, then blends authored wet areas into the same surface. This gives the puddle edges gradual changes in roughness and normal strength.
 
 ## Lighting calibration
