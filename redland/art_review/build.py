@@ -4,6 +4,8 @@ from math import sin, tau
 from pathlib import Path
 from random import Random
 import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import bpy
 from mathutils import Matrix, Vector
@@ -16,6 +18,7 @@ parser.add_argument('--blend', type=Path)
 parser.add_argument('--size', type=int, default=1440)
 parser.add_argument('--samples', type=int, default=96)
 parser.add_argument('--cpu', action='store_true')
+parser.add_argument('--view', choices=('crossing', 'towpath'), default='crossing')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
 assets = args.assets.resolve()
 rng = Random(95)
@@ -66,21 +69,55 @@ def mapped_material(name, source, scale):
     return mat
 
 
+def damp_concrete():
+    mat=mapped_material('Pitted cast concrete with capillary staining','dirty_concrete',3)
+    tree=mat.node_tree
+    shader=tree.nodes['Principled BSDF']
+    position=tree.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+    axes=tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(position,axes.inputs[0])
+    flecks=tree.nodes.new('ShaderNodeTexNoise')
+    flecks.inputs['Scale'].default_value=3.0
+    tree.links.new(position,flecks.inputs['Vector'])
+    height=tree.nodes.new('ShaderNodeMath')
+    height.operation='MULTIPLY_ADD'
+    tree.links.new(flecks.outputs['Fac'],height.inputs[0])
+    height.inputs[1].default_value=.47
+    tree.links.new(axes.outputs['Z'],height.inputs[2])
+    wetness=tree.nodes.new('ShaderNodeMapRange')
+    wetness.interpolation_type='SMOOTHERSTEP'
+    wetness.inputs['From Min'].default_value=.28
+    wetness.inputs['From Max'].default_value=1.10
+    wetness.inputs['To Min'].default_value=.79
+    wetness.inputs['To Max'].default_value=0
+    tree.links.new(height.outputs[0],wetness.inputs['Value'])
+    stain=tree.nodes.new('ShaderNodeMixRGB')
+    stain.blend_type='MULTIPLY'
+    stain.inputs[2].default_value=(.47,.55,.45,1)
+    color=shader.inputs['Base Color'].links[0].from_socket
+    tree.links.new(wetness.outputs[0],stain.inputs[0])
+    tree.links.new(color,stain.inputs[1])
+    tree.links.new(stain.outputs[0],shader.inputs['Base Color'])
+    return mat
+
+
 def terrain_material():
     mat, tree, shader = material('Grass, limestone and service-lane soil')
     attrs = [(source, tile) for source,tile in (
         ('grass_ground',2.6),('brown_mud_rocks_01',2.3),('grass_path_3',1.2))]
     coords = tree.nodes.new('ShaderNodeTexCoord').outputs['UV']
     layers = [surface_inputs(tree,name,tile,coords) for name,tile in attrs]
+    leaf_litter = surface_inputs(tree, 'leafy_grass', 2, coords)
     weight = tree.nodes.new('ShaderNodeVertexColor')
     weight.layer_name = 'Terrain weights'
     channels = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(weight.outputs['Color'], channels.inputs[0])
     outputs = []
-    for a,b,c in zip(*layers):
-        for channel, end in [('Red',b),('Green',c)]:
+    for a,b,c,litter in zip(*layers,leaf_litter):
+        for mask, end in [(weight.outputs['Alpha'],litter),(channels.outputs['Red'],b),
+                          (channels.outputs['Green'],c)]:
             mix = tree.nodes.new('ShaderNodeMixRGB')
-            for plug,index in [(channels.outputs[channel],0),(a,1),(end,2)]:
+            for plug,index in [(mask,0),(a,1),(end,2)]:
                 tree.links.new(plug,mix.inputs[index])
             a=mix.outputs[0]
         outputs.append(a)
@@ -162,7 +199,7 @@ def bank_position(y, side):
 
 
 def lane(y):
-    return bank_position(y,-1)-2.65+.23*sin(.21*y-.5)
+    return bank_position(y,-1)-2.65+.27*sin(.21*y-.5)+.18*n(-5,y,.17)
 
 
 def surface(x,y):
@@ -170,30 +207,44 @@ def surface(x,y):
     dry=(x-bank_position(y,side))*side
     crown=ease(-1.3,.90,dry)
     rough=.15*n(x,y,.62)+.08*n(x,y,1.65)+.19*n(x,y,.20)
-    track=ease(.62,1.62,abs(x-lane(y))) if side<0 else 1
-    rutted = 0.0
-    if side<0:
-        offset=x-lane(y)
-        rutted = .035*(1-ease(.07,.25,abs(abs(offset)-.47)))
-    return -1.22+1.88*crown + rough*(.26+.74*track)-.05*(1-track)-rutted
+    track=ease(.39,1.47,abs(x-lane(y))) if side<0 else 1
+    rut = .055*wheelline(x,y) if side<0 else 0
+    rear_berm=.68*ease(39,47,y)*(1-ease(50,53,y))*ease(.70,2.4,dry)
+    bank=-1.22+1.88*crown + rough*(.17+.83*track)-.025*(1-track)-rut+rear_berm
+    # The bridge screens the canal beyond the art section. A set-back meadow
+    # supplies real occlusion behind the tree trunks from both review cameras.
+    far=ease(48,75,y)
+    meadow=.58+.49*n(x,y,.045)+.26*n(x,y,.10)+.18*n(x,y,.24)
+    return bank+(meadow-bank)*far
+
+
+def wheelline(x,y):
+    half_track=.56+.06*n(x,y,.47)
+    return 1-ease(.13,.34,abs(abs(x-lane(y))-half_track))
 
 
 def make_ground():
     # Fine terrain tessellation follows the shore. The spacing grows landward and into the distance.
-    distances=(-22,-15,-10,-7.5,-6.4,-5.9,-5.45,-5,-4.75,-4.5,-4.25,-4,-3.75,-3.5,-3.25,-3,
+    distances=(-22,-15,-10,-8.5,-7.5,-7.15,-6.92,-6.68,-6.45,-6.24,-6.04,-5.84,-5.63,
+               -5.42,-5.19,-4.96,-4.72,-4.48,-4.25,-4,-3.75,-3.5,-3.25,-3,
                -2.75,-2.5,-2.2,-1.7,-1.1,0,1.1,1.7,2.2,2.5,2.75,3,3.25,3.5,3.75,4,
                4.25,4.5,4.75,5,5.4,6,7,8.5,10,15,22)
-    length=[-7+i*.35 for i in range(171)]
+    length=[-7+i*.35 for i in range(171)]+[53.3+i*1.05 for i in range(40)]
     verts,faces,weights=[],[],[]
     for y in length:
         for distance in distances:
             side=-1 if distance<0 else 1
             x=center(y)+distance+(bank_position(y,side)-center(y)-3.45*side)*min(1,abs(distance)/3.45)
+            x *= 1+.031*max(0,y-50)
             z=surface(x,y)
             soil = 1-ease(.22,.74,z+.22*n(x,y,1.1))
-            path = (1-ease(.78,1.36,abs(x-lane(y))+.20*n(x,y,.8))) if distance<0 else 0
+            path = 0
+            if distance<0 and y<47:
+                verge=ease(.87,1.44,abs(x-lane(y))+.24*n(x,y,.81)+.12*n(x,y,1.87))
+                path=(1-verge)*(.29+.70*wheelline(x,y))
+            litter=ease(-.21,.30,n(x,y,.46)+.67*n(x,y,.14))
             verts.append((x,y,z))
-            weights.append((soil,path,1-ease(.025,.43,z),1))
+            weights.append((soil,path,1-ease(.025,.43,z),litter))
     width=len(distances)
     for i in range(len(length)-1):
         for j in range(width-1):
@@ -205,31 +256,46 @@ def make_ground():
     for face in ground.data.polygons: face.use_smooth=True
 
 
-def import_library(name):
+def import_library(name, *, assembly=False):
     before=set(bpy.data.objects)
-    file=assets/'sabal.glb' if name=='sabal' else assets/name/(name+'_1k.gltf')
-    bpy.ops.import_scene.gltf(filepath=str(file))
+    glb=assets/(name+'.glb')
+    file=glb if glb.is_file() else assets/name/(name+'_1k.gltf')
+    if name=='bald-cypress':
+        member='cypress/cypress.glb'
+        with TemporaryDirectory(prefix='redland-cypress-') as unpacked, ZipFile(assets/'cypress.zip') as archive:
+            model=Path(unpacked)/'cypress.glb'
+            model.write_bytes(archive.read(member))
+            bpy.ops.import_scene.gltf(filepath=str(model))
+    else:
+        bpy.ops.import_scene.gltf(filepath=str(file))
     added=set(bpy.data.objects)-before
     items=[obj for obj in sorted(added,key=lambda obj:obj.name) if obj.type=='MESH']
     library=[]
     for obj in items:
         matrix=obj.matrix_world.copy()
-        matrix.translation=Vector((0,0,0))
+        if not assembly:
+            matrix.translation=Vector((0,0,0))
         data=obj.data
         data.transform(matrix,shape_keys=True)
-        if name in ('sabal','coast_rocks_05') or name=='jacaranda_tree':
+        if name in ('coast_rocks_05','jacaranda_tree','tree_small_02'):
             lo=min(v.co.z for v in data.vertices)
             data.transform(Matrix.Translation((0,0,-lo)))
-            if name=='sabal':
-                # Keep the fan crown and restore trunk proportions for the review distance.
-                for vertex in data.vertices:
-                    factor=.40 + .28*ease(.9,1.28,vertex.co.z)
-                    vertex.co.x *= factor
-                    vertex.co.y *= factor
         library.append((obj.name,data))
     for obj in added:
         bpy.data.objects.remove(obj,do_unlink=True)
     return library
+
+
+def crown_transmission(mat):
+    tree=mat.node_tree
+    shader=tree.nodes['Principled BSDF']
+    leaf=tree.nodes.new('ShaderNodeMixShader')
+    leaf.inputs[0].default_value=.18
+    translucent=tree.nodes.new('ShaderNodeBsdfTranslucent')
+    translucent.inputs['Color'].default_value=shader.inputs['Base Color'].default_value
+    tree.links.new(shader.outputs[0],leaf.inputs[1])
+    tree.links.new(translucent.outputs[0],leaf.inputs[2])
+    tree.links.new(leaf.outputs[0],tree.nodes['Material Output'].inputs[0])
 
 
 def opacity(material_name, library_dir):
@@ -278,9 +344,27 @@ def place(label, data, x,y,z, angle, scale, lean=0):
     return obj
 
 
+def plant_assembly(parts, label, placements):
+    top=max(v.co.z for _,part in parts for v in part.vertices)
+    ground=min(v.co.z for _,part in parts for v in part.vertices)
+    for x,y,height,angle in placements:
+        scale=height/(top-ground)
+        for name,part in parts:
+            place(f'{label} {name}',part,x,y,surface(x,y)-ground*scale-.025,angle,scale)
+
+
 def populate():
     rock=import_library('coast_rocks_05')[0][1]
-    palms=import_library('sabal')[0][1]
+    palms=import_library('royal-palm', assembly=True)
+    cypress=import_library('bald-cypress', assembly=True)
+    crown_transmission(bpy.data.materials['Royal palm leaflets, deep green'])
+    understory=import_library('tree_small_02')[0][1]
+    opacity('tree_small_02_leaves','tree_small_02')
+    shrubs=import_library('shrub_04')
+    opacity(shrubs[0][1].materials[0].name,'shrub_04')
+    weeds=import_library('weed_plant_02')
+    for name in sorted({part.materials[0].name for _,part in weeds}):
+        opacity(name,'weed_plant_02')
     tree=import_library('jacaranda_tree')[0][1]
     opacity('jacaranda_tree_leaves','jacaranda_tree')
     grass=import_library('grass_bermuda_01')
@@ -298,14 +382,66 @@ def populate():
                      (-16.5,48,.65,2.1),(17.0,50,.65,.15),
                      (-4.8,48,.46,2.9),(2.6,52,.55,3.3),(-12.1,43,.35,2.1)]:
         place('Jacaranda canopy',tree,x,y,surface(x,y)-.035,az,s)
-    for x,y,h,a in [(8.5,19,6.8,-.3),(-9.6,23,7.8,2.1),(5.9,38,8.5,1.5),
-                    (-9.5,44,8.2,4.0),(10.6,46,7.3,3.)]:
-        place('Sabal study',palms,x,y,surface(x,y)-.06,a,h/1.86,rng.uniform(-.09,.09))
-    # Stagger the distant canopy and tuck younger stems behind full-size crowns.
-    for i,x in enumerate((-18,-14,-10,-6,-2,2,6,10,14,18)):
-        y=48+rng.uniform(-2,3)
-        scale=rng.uniform(.20,.36)
-        place('Distant canopy layer',tree,x,y,surface(x,y)-scale*3.2,rng.random()*tau,scale)
+    plant_assembly(palms, 'Royal palm',(
+        (9.7,32.2,8.8,1.45),(12.8,37,11.0,2.28),(-10.0,27.6,8.6,2.1),
+        (6.3,42,12.4,1.5),(-12.5,46,13.2,4.0),(14.9,46,11.9,3.)))
+    plant_assembly(cypress, 'Bald cypress',(
+        (-4.38,33.4,7.6,1.82),(4.7,41.0,9.4,.36),(-4.70,47.5,8.3,4.0)))
+    # Stagger the back edge within the existing set. Mixed low and tall crowns
+    # screen the far end of the earthwork while preserving gaps above the canal.
+    deep=Random(634)
+    for x,y,size in [(-18,41,.98),(-16,46,1.42),(-12,45,.88),(-8.3,50,1.25),
+                     (-5.6,45,1.37),(-3.9,51,1.03),(-1.9,51,1.24),(1.7,52,1.26),
+                     (3.8,47,1.06),(6.7,50,1.33),(8.8,38,1.15),(12.9,39,1.47),
+                     (15.7,35,1.20),(17.5,28,1.37),(16.2,46,1.25),(19.3,49,1.30),
+                     (-9.9,10,1.04),(-10.6,13,.86),(8.1,12.3,.73),(10.8,15.4,1.14)]:
+        place('Broadleaf understory tree',understory,x,y,surface(x,y)-.07,
+              deep.random()*tau,size)
+    # Half-buried copies retain only the naturally uneven foliage below the tree line.
+    # These close the views between trunks without extending terrain past the crossing set.
+    for x,y,scale in [(-17,42,.82),(-14,40,1.08),(-11.7,42,.83),(-9.4,44,1.30),
+                      (-7.4,41,1.04),(-5.87,43,1.16),(-3.4,48,.83),(-2,49,1.19),
+                      (.3,52,.95),(2.7,51,1.06),(4.3,44,.84),(6.4,43,1.19),
+                      (8.6,48,1.19),(11.0,47,.86),(13.1,45,1.24),(15.6,41,1.08),
+                      (17.1,34,1.26),(19.3,32,1.22),(20.5,28,1.3),(21.1,26,1.16)]:
+        place('Low scrub canopy',understory,x,y,surface(x,y)-1.86*scale,
+              deep.random()*tau,(scale*1.18,scale*1.27,scale))
+    # Distant canopy is scenic geometry inside Redland, with no route extension.
+    for x,y,scale in [(-28,65,.72),(-20,66,.63),(-14,71,.76),(-8,68,.54),(-1,72,.65),
+                      (4,65,.72),(13,70,.69),(19,65,.61),(27,65,.78),(32,70,.80),
+                      (-31,87,.73),(-21,84,.8),(-11,81,.55),(-4,88,.66),(8,85,.67),
+                      (20,87,.71),(31,85,.75),(43,83,.74)]:
+        place('Distant mixed tree line',tree,x,y,surface(x,y)-.045,deep.random()*tau,scale)
+        px=x+deep.uniform(-3,3)
+        py=y-deep.uniform(2,7)
+        place('Distant understory foliage',understory,px,py,surface(px,py)-.16,
+              deep.random()*tau,deep.uniform(.91,1.76))
+    # Leafy understory is absent from the maintained wheel tracks and deck.
+    for x,y,radius in [(-8.3,1.2,1.2),(-7.9,7.7,1.35),(-8.4,14,1.55),
+                       (-8.4,20,1.23),(5.5,3.7,1.22),(6.0,8.8,1.60),
+                       (5.4,12.7,1.07),(5.6,23,1.01),(8.8,35,2.1),
+                       (-6.4,33,1.8),(-4.7,44,2.8),(4.4,48,2.55),(14.7,24.3,1.85)]:
+        for _ in range(16):
+            px=x+deep.uniform(-radius,radius)
+            py=y+deep.uniform(-radius,radius)
+            if surface(px,py)<.38 or (px<0 and abs(px-lane(py))<1.17):
+                continue
+            for _ in range(3):
+                branch=place('Waxyleaf shrub branch',shrubs[0][1],
+                             px+deep.uniform(-.13,.13),py+deep.uniform(-.13,.13),surface(px,py)-.025,
+                             deep.random()*tau,deep.uniform(1.0,1.75),deep.uniform(-.70,-.24))
+                branch.rotation_euler.x+=deep.uniform(-.18,.22)
+    for _ in range(1700):
+        y=deep.uniform(-4,20)
+        side=deep.choice((-1,1))
+        x=bank_position(y,side)+side*deep.uniform(.40,4.2)
+        if side<0 and (wheelline(x,y)>.13 or abs(x-lane(y))<.21 and deep.random()<.46):
+            continue
+        z=surface(x,y)
+        if z<.15 or deep.random()>.50+n(x,y,.47)*.44:
+            continue
+        place('Broadleaf ground cover',deep.choice(weeds)[1],x,y,z-.009,
+              deep.random()*tau,deep.uniform(.68,1.68))
     for x,y,s in [(-6.99,.3,.80),(-4.55,2.10,.79),(-7.7,4.8,1.05),
                   (4.55,6.7,1.12),(4.46,7.4,.96),(4.84,8.1,.93),
                   (5.72,11.1,1.13),(4.25,13.9,.85),(-4.13,15.9,.90),
@@ -323,7 +459,9 @@ def populate():
                     (-3.81,6.62,.13,.32),(4.23,7.32,.14,.12)]:
         place('Exposed root mat',roots,x,y,surface(x,y)-s*.99,a,s)
     for i,(x,y,s,a) in enumerate([(-6.12,1.25,.32,.3),(-5.25,3.4,.22,2.6),(-4.10,5.74,.28,4.5),
-                                  (3.94,6.3,.32,1.7),(3.76,10.8,.48,0),(4.11,13.9,.41,4.7)]):
+                                  (3.94,6.3,.32,1.7),(3.76,10.8,.48,0),(4.11,13.9,.41,4.7),
+                                  (-4.82,.38,.21,1.4),(-6.97,1.83,.37,.9),(-4.38,5.65,.31,4.6),
+                                  (-6.62,9.17,.36,3.6),(-5.19,11.62,.23,4.3),(-4.53,14.1,.34,2.6)]):
         place('Scanned branch fall',branches[i%len(branches)][1],x,y,surface(x,y)+.022,a,s)
     for side in (-1,1):
         for i in range(640):
@@ -335,14 +473,15 @@ def populate():
             if rng.random()<.56+.44*n(x,y,.37):
                 place('Structured shoreline tuft',rng.choice(medium)[1],x,y,surface(x,y)-.017,
                       rng.random()*tau,rng.uniform(.96,1.92))
-        for i in range(31):
-            y=i*1.49-1+rng.uniform(-.65,.65)
-            if abs(y-28)<1.9:
-                continue
-            x=bank_position(y,side)+side*rng.uniform(-.22,.45)
-            s=rng.uniform(.095,.34)
-            place('Weathered rock bank exposure',rock,x,y,surface(x,y)-.12,rng.random()*tau,
-                  (s*rng.uniform(.8,1.4),s,s*rng.uniform(.7,1.2)))
+        stone_rng=Random(880+side)
+        exposures=(1.3,3.9,8.6,12.15,16.3,19.1,23.8,31.2,36.4,40.3,43.1,46.8)
+        for position in exposures:
+            for _ in range(stone_rng.randint(1,3)):
+                y=position+stone_rng.uniform(-.78,.78)+(.45 if side>0 else -.42)
+                x=bank_position(y,side)+side*stone_rng.uniform(-.28,.46)
+                scale=stone_rng.uniform(.078,.31)
+                place('Weathered rock bank exposure',rock,x,y,surface(x,y)-.12,stone_rng.random()*tau,
+                      (scale*stone_rng.uniform(.75,1.4),scale,scale*stone_rng.uniform(.72,1.2)))
         # Occupy the damp bank and unmown shoulder in colonies. The maintenance lane stays clear.
         for i in range(1400):
             y=rng.uniform(-4,42)
@@ -421,7 +560,7 @@ def pipe(name, start_x, length, y, z, radius, thickness, mat):
 
 
 def architecture():
-    concrete=mapped_material('Pitted cast concrete','dirty_concrete',3)
+    concrete=damp_concrete()
     paint=material('Chalked sage paint',(.099,.184,.131),.54,.25)[0]
     metal=material('Weathered galvanized steel',(.38,.43,.40),.31,.83)[0]
     recess=material('Vent and flashing recess',(.046,.050,.042),.75,.28)[0]
@@ -463,6 +602,19 @@ def architecture():
         building_piece('Vertical panel joint',(outer-.119,y,1.87),(.017,.015,2.38),recess,.002)
     building_piece('Painted utility identification',(outer-.133,20.34,2.06),(.018,.39,.22),pale,.008)
 
+    building_piece('Rain hood above service door',(outer-.25,19.35,2.80),(.50,1.43,.08),paint,.016)
+    for y in (18.73,19.97):
+        bracket=building_piece('Door hood support',(outer-.20,y,2.70),(.32,.058,.058),metal,.007)
+        bracket.rotation_euler.y=.63
+    building_piece('Weatherproof electrical disconnect',(outer-.155,20.28,1.61),(.14,.26,.37),paint,.018)
+    building_piece('Disconnect face cover',(outer-.23,20.28,1.61),(.038,.24,.33),metal,.012)
+    building_piece('Surface service conduit',(outer-.17,20.283,1.19),(.037,.037,.55),metal,.012)
+    for z in (1.19,1.30):
+        building_piece('Conduit saddle',(outer-.17,20.283,z),(.066,.08,.025),metal,.006)
+    for y in (18.17,23.03):
+        building_piece('Foundation splash course',(bx,y,.79),(5.23,.16,.30),concrete,.035)
+    building_piece('Canal-facing footing apron',(6.55,20.6,.69),(.50,5.04,.14),concrete,.041)
+
     outfall=material('Oxidized intake steel',(.11,.13,.105),.68,.68)[0]
     y=17.4
     x=bank_position(y,1)
@@ -478,6 +630,10 @@ def architecture():
     building_piece('Panel bridge deck',(0,y,.44),(9.8,3.18,.45),concrete,.057)
     for x in (-3.28,3.28):
         building_piece('Concrete abutment',(x,y,-.16),(.55,3.72,1.67),concrete,.062)
+        for direction in (-1,1):
+            wing=building_piece('Flared concrete wingwall',(x+(.41 if x>0 else -.41),y+direction*2.1,.28),
+                                (.26,1.42,.82),concrete,.040)
+            wing.rotation_euler.z=direction*(.44 if x>0 else -.44)
     for edge in (-1,1):
         edge_y=y+edge*1.44
         building_piece('Precast bridge edge',(0,edge_y,.72),(9.8,.195,.23),concrete,.033)
@@ -485,6 +641,9 @@ def architecture():
             x=-4.5+i*1.28
             building_piece('Rail base plate',(x,edge_y,.855),(.23,.22,.045),metal,.009)
             building_piece('Galvanized rail upright',(x,edge_y,1.25),(.062,.062,.84),metal,.009)
+            for dx in (-.076,.076):
+                for dy in (-.070,.070):
+                    building_piece('Anchor nut and washer',(x+dx,edge_y+dy,.888),(.030,.030,.025),metal,.006)
         for z in (1.07,1.64):
             building_piece('Bridge rail',(0,edge_y,z),(9.28,.056,.058),metal,.013)
 
@@ -494,23 +653,36 @@ def light_and_camera():
     tree=scene.world.node_tree
     tree.nodes.clear()
     env=tree.nodes.new('ShaderNodeTexEnvironment')
+    # The measured HDR contains its own solar disk, including the direct sunlight.
     env.image=bpy.data.images.load(str(assets/'sky.hdr'),check_existing=True)
     mapping=tree.nodes.new('ShaderNodeMapping')
-    mapping.inputs['Rotation'].default_value=(0,0,-.38)
-    coord=tree.nodes.new('ShaderNodeTexCoord')
+    mapping.inputs['Rotation'].default_value=(0,0,1.58)
+    incoming=tree.nodes.new('ShaderNodeNewGeometry')
+    ray=tree.nodes.new('ShaderNodeVectorMath')
+    ray.operation='SCALE'
+    ray.inputs['Scale'].default_value=-1
+    tree.links.new(incoming.outputs['Incoming'],ray.inputs[0])
     background=tree.nodes.new('ShaderNodeBackground')
     background.inputs['Strength'].default_value=.93
     output=tree.nodes.new('ShaderNodeOutputWorld')
-    for a,b in ((coord.outputs['Generated'],mapping.inputs[0]),(mapping.outputs[0],env.inputs[0]),
+    for a,b in ((ray.outputs[0],mapping.inputs[0]),(mapping.outputs[0],env.inputs[0]),
                 (env.outputs[0],background.inputs[0]),(background.outputs[0],output.inputs[0])):
         tree.links.new(a,b)
-    lens=bpy.data.cameras.new('Redland canal art review camera')
-    lens.lens=35
-    obj=bpy.data.objects.new(lens.name,lens)
-    scene.collection.objects.link(obj)
-    obj.location=(-5.26,-.85,2.11)
-    obj.rotation_euler=(Vector((.48,19,1.14))-obj.location).to_track_quat('-Z','Y').to_euler()
-    scene.camera=obj
+    # Keep both stations in the packed scene for review. The earlier crossing
+    # camera is available at its original eye position and focal length.
+    cameras = {
+        'crossing': ((-5.26,-.85,2.11),(.48,19,1.90),35),
+        'towpath': ((-4.92,2.9,2.16),(1.2,24,2.08),37),
+    }
+    for name,(eye,target,focal) in cameras.items():
+        lens=bpy.data.cameras.new(name)
+        lens.lens=focal
+        obj=bpy.data.objects.new(name,lens)
+        scene.collection.objects.link(obj)
+        obj.location=eye
+        obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
+        if name==args.view:
+            scene.camera=obj
     # Light atmospheric extinction gives the far bank and canopy a distance cue.
     fog,tree,_=material('Canal air')
     surface=tree.nodes['Material Output']
@@ -520,7 +692,7 @@ def light_and_camera():
     scatter.inputs['Density'].default_value=.0017
     scatter.inputs['Anisotropy'].default_value=.23
     tree.links.new(scatter.outputs[0],surface.inputs['Volume'])
-    building_piece('Canal atmosphere domain',(0,22,10),(54,69,24),fog,0)
+    building_piece('Canal atmosphere domain',(0,43,14),(130,112,33),fog,0)
 
 
 make_ground()
@@ -552,6 +724,14 @@ scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
 scene.render.filepath=str(args.output.resolve())
 if args.blend:
+    credits=bpy.data.texts.new('Asset credits')
+    credits.write(
+        'Cypress Tree by David W CG, Creative Commons Attribution 4.0.\n'
+        'https://opengameart.org/content/cypress-tree\n'
+        'https://creativecommons.org/licenses/by/4.0/\n'
+        'The model was imported, scaled, rotated and placed in the canal study.\n'
+        'See Project Hialeah, redland/art_review/README.md, for the other sources.\n'
+    )
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()),compress=True)
 bpy.ops.render.render(write_still=True)
