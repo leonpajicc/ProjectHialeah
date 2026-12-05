@@ -8,7 +8,7 @@ Redland is a fictional South Miami-Dade-inspired 1 km² target with subtropical 
 
 ## Acceptance
 
-1. One polished environment section in native runtime: high-density meshes, physically based high-resolution textures, believable daylight and interior lighting, stable contact shadows, correct reflections and material response.
+1. One polished environment section in native runtime: purposeful geometry, consistent texel density and physically based materials, believable daylight and interior lighting, stable contact shadows, correct reflections and material response.
 2. One high-quality first-person character and equipment set, coherent first-/third-person presentation, convincing motion and optional reduced camera effects.
 3. Three independently authored weapon assets, distinct presentation, persistent in-game equipment/ammunition state, event-driven visual and acoustic feedback and bounded gameplay collision/impact simulation. Gameplay abstractions remain configurable and separate from visual asset geometry.
 4. Acoustics respond to indoor/outdoor environments, material occlusion and changing scene state. Safe headphone playback; no forced excessive loudness.
@@ -19,7 +19,12 @@ No visual acceptance from headless tests alone. No forced film grain, vignette o
 
 ## Current milestone
 
-Keep new gameplay features on hold until a native Redland frame could plausibly be mistaken for a photograph. Use same-camera Cycles comparisons to distinguish authored limitations from VICE light transport and reconstruction. Review the native frame through a stationary hold and a camera move and record the platform and frame times. The existing engineering fixture can support this validation.
+Keep map expansion and new gameplay on hold until both environment reviews pass. The existing engineering fixture can support validation.
+
+1. **Art.** Build one self-contained section and judge its Cycles render against relevant location photography. Review vegetation identity and layering, construction details, terrain transitions, water and shore contact, material scale, and composition at the intended camera distance. The shot must plausibly read as a photograph to pass this review.
+2. **Rendering.** After the art review passes, freeze the scene and reproduce its assets, camera, materials, lighting, exposure, and display transform in VICE. Measure differences in diffuse light, contact shadows, surface and water reflections, and atmospheric depth. Review a stationary hold and a camera move, then record platform and frame times. A match to an earlier rejected art revision does not meet the art criterion.
+
+The [canal art review](../redland/art_review/README.md) contains the first offline revision. Generic renderer improvements go to VICE once the comparison identifies a reproducible engine difference.
 
 ## Implementation order
 
