@@ -113,17 +113,39 @@ coverage and leaves the existing geometry accessors intact. Add
 crossing terrain bake as glTF PBR texture inputs. This adds an atlas UV set
 without altering the existing geometry streams.
 
-Build the source-geometry VICE project with the pinned CLI, then audit the binary
-assets with Pillow and NumPy. Set `COOKED_CONTENT` to the staged content
+Package the production scene with the pinned VICE exporter. This adds the source
+material and scene contract, original images, and optional Cycles bakes to the
+glTF interchange. Keep the Redland terrain atlas, camera and native World
+mapping in this project.
+
+```sh
+blender -b --factory-startup "$BLEND" --python-exit-code 1 \
+  --python "$VICE_SRC/tools/blender_export/export.py" -- --output "$PREVIEW_DIR/production"
+python "$VICE_SRC/tools/blender_export/package_audit.py" "$PREVIEW_DIR/production" \
+  --require-triangle-parity
+```
+
+For a paired native audit, export both projects with `--geometry source
+--foliage coverage`. Keep the default `--mesh-path dense` for the control
+and use `--mesh-path streamed-opaque` for the candidate. Both retain the same
+source placement and triangle data. The candidate enables streaming for
+moderately sized static opaque chunks. Foliage and water retain the same cook
+path in both captures. Preserve the authored camera and compare the same frame
+numbers at 1280 × 720. The coverage shader is an opt-in experiment. Keep the
+default blend path for the prior audit control.
+
+Build each project with the pinned CLI, then audit the binary assets with
+Pillow and NumPy. Set `COOKED_CONTENT` to the staged content
 directory inside the project ID folder.
 
 ```sh
-python -m redland.art_review.audit_cooked --assets "$PREVIEW_DIR/site/assets" \
+python "$VICE_SRC/tools/blender_export/cooked_audit.py" --assets "$PREVIEW_DIR/site/assets" \
+  --world "$PREVIEW_DIR/site/assets/worlds/site.vworld" \
   --cooked "$COOKED_CONTENT" --report "$PREVIEW_DIR/cooked-assets.json"
 ```
 
 For the independent Cycles control, pass
-`--cooked-meshes "$COOKED_CONTENT/meshes"` to the matched renderer review
+`--vice "$VICE_SRC" --cooked-meshes "$COOKED_CONTENT/meshes"` to the matched renderer review
 command above. This loads the staged binary position, normal, UV and triangle
 streams. The prior audit verifies the staged texture base layers and
 material bindings before the control loads the corresponding sources.

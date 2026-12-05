@@ -1,0 +1,13 @@
+{
+  "regions": {
+    "bank_and_path": [0, 435, 600, 720],
+    "distant_canopy": [200, 130, 1130, 440],
+    "canal": [560, 490, 1280, 720]
+  },
+  "limits": {
+    "frame": {"mae": 0.00784313725490196, "p95_pixel": 0.0196078431372549},
+    "bank_and_path": {"mae": 0.011764705882352941, "fraction_over_5_levels": 0.1},
+    "distant_canopy": {"mae": 0.011764705882352941, "fraction_over_5_levels": 0.1},
+    "canal": {"mae": 0.011764705882352941, "fraction_over_5_levels": 0.1}
+  }
+}

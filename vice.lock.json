@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "5c2b9fada577ab4eaad2568c01430656c9f49d1b",
-  "status": "Merged VICE texture filtering, matched ray surface guides, and diffuse GI reconstruction from #447."
+  "revision": "94a3f16af442ccd9aef29f872c3808995e0060ea",
+  "status": "VICE production Blender export and masked foliage coverage."
 }
