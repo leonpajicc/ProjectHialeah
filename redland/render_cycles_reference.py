@@ -90,7 +90,7 @@ def material(path, textures):
     vertex = tree.nodes.new('ShaderNodeVertexColor')
     vertex.layer_name = 'Tint'
     base = color(tree, sampling('base_color_texture'), tuple(map(float, data['base_color'])))
-    water = data['fragment'] == ['vice_water_surface_fs']
+    water = data['fragment'][0] in {'vice_water_surface_fs', 'vice_rain_water_surface_fs'}
     if water:
         bsdf.inputs['IOR'].default_value = 1.333
         bsdf.inputs['Transmission Weight'].default_value = 1.0
@@ -240,7 +240,7 @@ def lighting(scene, assets, environment_path):
     join(switch.outputs[0], nodes.get('World Output').inputs[0])
 
 
-def import_scene(assets):
+def import_scene(assets, world=None):
     scene = bpy.context.scene
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
@@ -249,7 +249,7 @@ def import_scene(assets):
                  for identifier, path in assets_by_id(assets / 'materials', 'vmat').items()}
     meshes = assets_by_id(assets / 'meshes', 'vmesh')
     geometry_cache = {}
-    for row in records(assets / 'worlds' / 'nursery.vworld'):
+    for row in records(world if world is not None else assets / 'worlds' / 'nursery.vworld'):
         if row[0] != 'entity':
             continue
         position = tuple(map(float, row[3:6]))
@@ -299,12 +299,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--assets', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--world', type=Path, help='World source used for the native camera capture')
     parser.add_argument('--samples', type=int, default=128)
     parser.add_argument('--scale', type=int, default=100)
     parser.add_argument('--device', choices=('CPU', 'METAL'), default='CPU')
     parser.add_argument('--blend', type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-    scene = import_scene(args.assets.resolve())
+    scene = import_scene(args.assets.resolve(), args.world)
     scene.render.engine = 'CYCLES'
     if args.device == 'METAL':
         preferences = bpy.context.preferences.addons['cycles'].preferences

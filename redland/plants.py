@@ -75,15 +75,20 @@ def palm_meshes(geometry, source):
                                                    for i in range(0,len(indices),3))
 
 
-def leaf(g, surface, start, angle, length, height, width, color, droop=.5):
+def leaf(g, surface, start, angle, length, height, width, color, droop=.5, *, ribbed=True):
     forward = (cos(angle),0,sin(angle))
     side = (-sin(angle),0,cos(angle))
     sections = [(0,0,.05),(.28,.49,.75),(.52,1,1),(.79,1-droop*.55,.60),(1,1-droop,.015)]
+    if not ribbed:
+        sections = sections[::2]
     for (t0,h0,w0),(t1,h1,w1) in zip(sections,sections[1:]):
         a = add(add(start,mul(forward,t0*length)),(0,h0*height,0))
         b = add(add(start,mul(forward,t1*length)),(0,h1*height,0))
         a_left,a_right = add(a,mul(side,width*w0)),add(a,mul(side,-width*w0))
         b_left,b_right = add(b,mul(side,width*w1)),add(b,mul(side,-width*w1))
+        if not ribbed:
+            g.face(surface, [a_left,b_left,b_right,a_right], mul(color,.955), double=True)
+            continue
         a_rib,b_rib = add(a,(0,width*w0*.24,0)),add(b,(0,width*w1*.24,0))
         g.face(surface,[a_left,b_left,b_rib,a_rib],color,double=True)
         g.face(surface,[a_rib,b_rib,b_right,a_right],mul(color,.91),double=True)
@@ -99,12 +104,12 @@ def rosette(g,x,y,z,size,rng):
              rng.uniform(.037,.072)*size,rng.choice(palette),rng.uniform(.3,1.10))
 
 
-def grass_tuft(g,x,y,z,size,rng):
+def grass_tuft(g,x,y,z,size,rng, *, ribbed=True):
     for j in range(7):
         blade = rng.uniform(.68,1.3)*size
         direction = rng.random()*tau
         leaf(g,'blades',(x,y,z),direction,blade,blade*rng.uniform(.55,1.15),
-             blade*.055,(rng.uniform(.15,.32),rng.uniform(.24,.4),rng.uniform(.025,.08)),.53)
+             blade*.055,(rng.uniform(.15,.32),rng.uniform(.24,.4),rng.uniform(.025,.08)),.53, ribbed=ribbed)
 
 
 def masked_emitter(geometry, surface, color, opacity_source, double=True):

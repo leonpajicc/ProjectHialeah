@@ -17,6 +17,10 @@ Redland is a fictional South Miami-Dade-inspired 1 km² target with subtropical 
 
 No visual acceptance from headless tests alone. No forced film grain, vignette or motion blur. No release-quality claim from triangle count alone. Scope expansion requires actual native capture and review.
 
+## Current milestone
+
+Keep new gameplay features on hold until a native Redland frame could plausibly be mistaken for a photograph. Use same-camera Cycles comparisons to distinguish authored limitations from VICE light transport and reconstruction. Review the native frame through a stationary hold and a camera move and record the platform and frame times. The existing engineering fixture can support this validation.
+
 ## Implementation order
 
 - Pin VICE and stand up isolated game project; keep CRASHOUT content out of Hialeah.

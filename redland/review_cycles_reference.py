@@ -24,6 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--before', type=Path, required=True)
     parser.add_argument('--after', type=Path, required=True)
+    parser.add_argument('--after-label', default='VICE lighting and normals')
     parser.add_argument('--reference', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reference-png', type=Path)
@@ -45,7 +46,7 @@ def main():
     if before.size != cycles.size or after.size != cycles.size:
         parser.error('all three renders must have the same dimensions')
 
-    columns = [('VICE baseline', before), ('VICE lighting and normals', after),
+    columns = [('VICE baseline', before), (args.after_label, after),
                ('Cycles, same Redland assets', cycles)]
     width, height = before.width // 2, before.height // 2
     heading = 35

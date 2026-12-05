@@ -2,6 +2,8 @@
 from math import cos, sin, sqrt, tau
 from random import Random
 
+from .plants import grass_tuft
+
 CROSSINGS = ((0, 3.0), (-26, 1.6))
 SOUTH_BANK = -67
 NORTH_BANK = -75
@@ -91,14 +93,18 @@ def canal_details(g):
             x = rng.uniform(-44, 40)
             if any(abs(x-cx)<half+.5 for cx, half in CROSSINGS):
                 continue
-            z = shore - direction*rng.uniform(.18,.58)
+            # Roots follow the exposed slope a short way below the crest.
+            inset = rng.uniform(.27,.73)
+            z = shore + direction * inset
+            root_y = -.032 - .59 * inset
             height = rng.uniform(.18,.62)
             for blade in range(5):
                 lean = rng.uniform(-.16,.16)
                 width = rng.uniform(.011,.027)
-                g.face('blades', [(x-width,-.29,z), (x+width,-.29,z),
-                                  (x+lean,height-.29,z+rng.uniform(-.11,.11))],
-                       (.31,.47+rng.random()*.18,.19), double=True)
+                g.face('blades', [(x-width,root_y,z), (x+width,root_y,z),
+                                  (x+lean,height+root_y,z+rng.uniform(-.11,.11))],
+                       (.22,.34+rng.random()*.15,.11), double=True)
+    canal_verges(g)
     # Nursery propagation rows have individually contoured beds and drip lines.
     for index in range(8):
         x = 10 + index*3.8
@@ -125,6 +131,23 @@ def canal_details(g):
     g.tube('metal',(8.2,-.35,-65.7),(8.2,-.35,-68.95),.19,.19,sides=20,cap=True)
     for x in (7.12,9.28):
         g.tube('yellow',(x,.12,-64.77),(x,.87,-64.77),.06,.06,sides=14,cap=True)
+
+
+def canal_verges(g):
+    """Grow mixed clumps on the untrodden strip between each towpath and bank."""
+    rng = Random(10673)
+    for edge, landward in ((SOUTH_BANK, 1), (NORTH_BANK, -1)):
+        for _ in range(380):
+            x = rng.uniform(-53, 45)
+            if any(abs(x-cx) < half + .65 for cx, half in CROSSINGS):
+                continue
+            density = .54 + .26 * sin(.43 * x + edge) + .14 * sin(1.71 * x)
+            if rng.random() > density:
+                continue
+            z = edge + landward * rng.uniform(.09, .47)
+            for _ in range(rng.randint(2, 4)):
+                grass_tuft(g, x+rng.uniform(-.21,.21), -.037,
+                           z+landward*rng.uniform(0,.07), rng.uniform(.12,.30), rng, ribbed=False)
 
 
 def water_normals(destination):
