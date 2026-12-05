@@ -69,6 +69,38 @@ def mapped_material(name, source, scale):
     return mat
 
 
+def damp_concrete():
+    mat=mapped_material('Pitted cast concrete with capillary staining','dirty_concrete',3)
+    tree=mat.node_tree
+    shader=tree.nodes['Principled BSDF']
+    position=tree.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+    axes=tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(position,axes.inputs[0])
+    flecks=tree.nodes.new('ShaderNodeTexNoise')
+    flecks.inputs['Scale'].default_value=3.0
+    tree.links.new(position,flecks.inputs['Vector'])
+    height=tree.nodes.new('ShaderNodeMath')
+    height.operation='MULTIPLY_ADD'
+    tree.links.new(flecks.outputs['Fac'],height.inputs[0])
+    height.inputs[1].default_value=.47
+    tree.links.new(axes.outputs['Z'],height.inputs[2])
+    wetness=tree.nodes.new('ShaderNodeMapRange')
+    wetness.interpolation_type='SMOOTHERSTEP'
+    wetness.inputs['From Min'].default_value=.28
+    wetness.inputs['From Max'].default_value=1.10
+    wetness.inputs['To Min'].default_value=.79
+    wetness.inputs['To Max'].default_value=0
+    tree.links.new(height.outputs[0],wetness.inputs['Value'])
+    stain=tree.nodes.new('ShaderNodeMixRGB')
+    stain.blend_type='MULTIPLY'
+    stain.inputs[2].default_value=(.47,.55,.45,1)
+    color=shader.inputs['Base Color'].links[0].from_socket
+    tree.links.new(wetness.outputs[0],stain.inputs[0])
+    tree.links.new(color,stain.inputs[1])
+    tree.links.new(stain.outputs[0],shader.inputs['Base Color'])
+    return mat
+
+
 def terrain_material():
     mat, tree, shader = material('Grass, limestone and service-lane soil')
     attrs = [(source, tile) for source,tile in (
@@ -441,14 +473,15 @@ def populate():
             if rng.random()<.56+.44*n(x,y,.37):
                 place('Structured shoreline tuft',rng.choice(medium)[1],x,y,surface(x,y)-.017,
                       rng.random()*tau,rng.uniform(.96,1.92))
-        for i in range(31):
-            y=i*1.49-1+rng.uniform(-.65,.65)
-            if abs(y-28)<1.9:
-                continue
-            x=bank_position(y,side)+side*rng.uniform(-.22,.45)
-            s=rng.uniform(.095,.34)
-            place('Weathered rock bank exposure',rock,x,y,surface(x,y)-.12,rng.random()*tau,
-                  (s*rng.uniform(.8,1.4),s,s*rng.uniform(.7,1.2)))
+        stone_rng=Random(880+side)
+        exposures=(1.3,3.9,8.6,12.15,16.3,19.1,23.8,31.2,36.4,40.3,43.1,46.8)
+        for position in exposures:
+            for _ in range(stone_rng.randint(1,3)):
+                y=position+stone_rng.uniform(-.78,.78)+(.45 if side>0 else -.42)
+                x=bank_position(y,side)+side*stone_rng.uniform(-.28,.46)
+                scale=stone_rng.uniform(.078,.31)
+                place('Weathered rock bank exposure',rock,x,y,surface(x,y)-.12,stone_rng.random()*tau,
+                      (scale*stone_rng.uniform(.75,1.4),scale,scale*stone_rng.uniform(.72,1.2)))
         # Occupy the damp bank and unmown shoulder in colonies. The maintenance lane stays clear.
         for i in range(1400):
             y=rng.uniform(-4,42)
@@ -527,7 +560,7 @@ def pipe(name, start_x, length, y, z, radius, thickness, mat):
 
 
 def architecture():
-    concrete=mapped_material('Pitted cast concrete','dirty_concrete',3)
+    concrete=damp_concrete()
     paint=material('Chalked sage paint',(.099,.184,.131),.54,.25)[0]
     metal=material('Weathered galvanized steel',(.38,.43,.40),.31,.83)[0]
     recess=material('Vent and flashing recess',(.046,.050,.042),.75,.28)[0]
