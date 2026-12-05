@@ -308,9 +308,31 @@ def pot(g,x,y,z,r,size,rng,surface):
     rosette(g,x,y+h-.02,z,size,rng)
 
 
+def field_ground(g, z_start, z_end):
+    """Feather broad soil and vigor variation under the tiled grass scan."""
+    xs = list(range(-132, 133, 4))
+    zs = sorted(set(range(z_start, z_end, 4)) | {z_start, z_end})
+
+    def color(x, z):
+        strength = (.058 * sin(.41*x + .29*z) + .044 * sin(.13*x - .26*z)
+                    + .022 * sin(.78*x - .47*z))
+        blend = min(1, max(0, (-33-z) / 20))
+        return (.78 + blend * strength, .87 + blend * strength,
+                .74 + blend * strength * .7)
+
+    for x0, x1 in zip(xs, xs[1:]):
+        for z0, z1 in zip(zs, zs[1:]):
+            corners = ((x0,-.025,z0), (x0,-.025,z1), (x1,-.025,z1), (x1,-.025,z0))
+            g.face('grass', corners, uv=[(x/3.75,z/3.75) for x,_,z in corners])
+            vertices = g.vertices['grass']
+            for index in range(len(vertices)-4, len(vertices)):
+                x, y, z, _, _, _, nx, ny, nz, u, v = vertices[index]
+                vertices[index] = (x, y, z, *color(x,z), nx, ny, nz, u, v)
+
+
 def grounds(g,rng):
-    g.ground('grass',-132,-67,132,25,-.025,3.75,(.78,.87,.74))
-    g.ground('grass',-132,-148,132,-75,-.025,3.75,(.78,.87,.74))
+    field_ground(g, -67, 25)
+    field_ground(g, -148, -75)
     x1,z1,x2,z2=PLANTING_ATLAS
     g.face('planting_ground',[(x1,-.009,z1),(x1,-.009,z2),(x2,-.009,z2),(x2,-.009,z1)],
            (.78,.87,.74),[(0,0),(0,1),(1,1),(1,0)])

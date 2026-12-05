@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "cb7eea5a21f1ec4456e22fc3c93556cb6c5f5440",
-  "status": "Merged VICE water material from #445, validated on macOS ARM64 and Windows x64."
+  "revision": "3f549541d0a49164e567a2aab559b0d5b5f0c4a7",
+  "status": "Merged VICE shoreline wave response and rain impacts from #446."
 }

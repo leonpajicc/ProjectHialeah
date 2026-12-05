@@ -81,7 +81,7 @@ MATERIALS = {
     'soil': ('bark',(.49,.41,.33),0,1,.58),
     'palm_fronds': (None,(.75,.95,.78),0,.71,0),
     'nursery_leaves': (None,(.91,1,.88),0,.48,0),
-    'blades': (None,(.88,1,.72),0,.76,0),
+    'blades': (None,(.66,.72,.72),0,.84,0),
     'lamp': (None,(.94,.64,.30),0,.38,0),
     'dolly': ('dolly',(1,1,1),.76,.87,.78),
     'fluorescent': ('fluorescent',(1,1,1),.38,.88,.64),
@@ -127,7 +127,7 @@ def prepare(source,engine,asset_root,weather):
         contents = subprocess.check_output(['git','-C',str(engine.resolve(strict=True)),'show',
                                             f"{lock['revision']}:{shader}"])
         (asset_root/'shaders'/name).write_bytes(contents)
-    padded={'coast-leaves','fern'}
+    padded={'coast-leaves','fern','plant-leaves','shrub'}
     data_maps_1k = {'dolly-orm.png', 'dolly-normal.png'}
     roughness_limits={'plant-pot-orm.png':(.65,.99),'concrete-orm.png':(.63,.94)}
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
@@ -356,9 +356,10 @@ def write_materials(assets, worker_materials, raining):
             'sampler linear linear linear repeat repeat repeat 6\n')
 
 
+    water_fragment = 'vice_rain_water_surface_fs' if raining else 'vice_water_surface_fs'
     (assets/'materials'/'canal_water.vmat').write_text(
         f'vice-render-material 5\nid {identity("material:canal_water")}\n'
-        'shader "shaders/vice_surface_v3.hlsl"\nvertex vice_surface_vs\nfragment vice_water_surface_fs\n'
+        f'shader "shaders/vice_surface_v3.hlsl"\nvertex vice_surface_vs\nfragment {water_fragment}\n'
         f'base_color .13 .115 .070 {0.52 if raining else 0.40}\nmetallic 0\n'
         f'roughness {0.19 if raining else 0.10}\n'
         f'base_color_texture {identity("texture:white")}\n'
@@ -428,6 +429,12 @@ def write_world(geometry,assets,rng,weather,ambience):
         (76,-56,1.37),(88,-62,1.51),(102,-59,1.76),
         (43,-88,1.19),(51,-89,1.37),(61,-94,1.35),(69,-86,1.68),
         (81,-92,1.55),(96,-104,1.72),(114,-91,1.60),
+        (13,-58,.93),(19,-57,1.31),(22,-53,1.34),(26,-58,1.51),
+        (32,-58,1.08),(35,-60,1.29),(41,-55,1.43),(49,-62,1.21),
+        (52,-56,1.47),(61,-59,1.38),(70,-56,1.17),(83,-56,1.33),
+        (-46,-86,1.48),(-53,-91,1.74),(-61,-87,1.42),(-72,-92,1.63),
+        (-84,-97,1.48),(-96,-92,1.68),(-109,-103,1.51),
+        (-45,-58,1.39),(-54,-59,1.28),(-63,-54,1.53),(-74,-59,1.42),(-87,-55,1.62),
         (-32,-113,1.67),(-19,-118,1.42),(-13,-111,1.18),(-6,-120,1.43),
         (10,-114,1.28),(16,-120,1.60),(24,-111,1.45),(38,-121,1.58),
     )
@@ -477,6 +484,23 @@ def write_world(geometry,assets,rng,weather,ambience):
     for index,(x,z,size) in enumerate(understorey):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
         visible(f'shrub-{index}','shrub',(x,0,z),pose)
+
+    # Irregular lower canopy behind the towpaths, with open maintenance access.
+    canal_shrubs = (
+        (-8,-78.9,.78), (-11,-79.4,1.08), (-19,-80.0,.68), (-22,-79.1,.94),
+        (-30,-78.7,1.21), (-38,-80.6,.82), (-41,-78.4,1.22), (-48,-81.0,1.28),
+        (-57,-80.3,.95), (-61,-79.8,.98), (-71,-82.6,1.30), (-82,-82.3,1.34),
+        (5.6,-63.1,.86), (8.3,-62.6,1.09), (10.7,-62.9,1.18), (13.2,-61.6,.89),
+        (15.9,-63.7,.95), (19.3,-62.4,1.21), (22.5,-64.2,.76), (24.2,-62.3,1.19),
+        (27.5,-63.0,1.17), (30.0,-61.8,.93), (34.0,-63.9,.98), (36.7,-62.6,1.04),
+        (41.7,-63.5,1.19), (44.8,-62.7,.93), (50.3,-63.6,1.21), (55.1,-63.2,1.06),
+        (-33,-63.9,.78), (-37,-63.1,1.05), (-44,-64.0,.95), (-52,-62.7,1.19),
+        (-62,-64.1,.85), (-71,-62.3,1.35), (-82,-63.4,1.28),
+    )
+    for index, (x, z, scale) in enumerate(canal_shrubs):
+        yaw = windbreak_rng.uniform(-tau, tau)
+        pose = fields((*orientation(yaw, 0), scale, scale, scale))
+        visible(f'canal-shrub-{index}', 'shrub', (x, -.025, z), pose)
 
     worker_pose=fields((*orientation(-.55,0),1,1,1))
     for surface in sorted(geometry.vertices):

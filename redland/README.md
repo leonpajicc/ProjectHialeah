@@ -71,6 +71,8 @@ The midday profile uses a 74.5° sun with measured panorama UV `(0.59978, 0.0859
 
 The canal uses the VICE water material. Its surface depth rises from zero at the banks to 1.24 m in the center, with a separately authored bed visible through the shallows. A shorter scattering distance and rougher wave response distinguish the rain profile. The surface reflects a local HDR probe baked with Cycles from the authored geometry and its matching weather. The probe sits just east of the deck, 24 cm above the water, and blends with the global sky. A box projection adjusts the reflected directions as the eye moves around the canal. Both stored profiles are 1,024 × 512 linear panoramas, captured with the water and falling rain hidden. The runtime cooks separate roughness levels from those panoramas.
 
+Wind-driven wave slopes taper through the shallows. The rain profile adds independently timed impact rings whose smallest detail fades as it becomes subpixel. The canal verges use staggered clumps along both banks, reeds rooted into the slope, and a low shrub layer in front of the existing scan-based tree canopy. Continuous ground tint varies the field cover between the towpaths and the tree line. Gloss and color remain separate material inputs.
+
 To rebake the probe after scene edits, generate the matching weather build and render the probe with Blender 4.5.
 
 ```sh
@@ -119,6 +121,8 @@ blender --background --factory-startup --python redland/render_cycles_reference.
 ```
 
 On an Apple GPU, add `--device METAL` to use the Cycles Metal backend. The importer reads the generated World, meshes, materials, and textures. It keeps the spawn camera, mesh instances, UVs, authored normals, vertex tints, and sRGB or linear texture interpretation from those sources. For the reference it renders at 1280 × 720 and saves linear HDR with diffuse, glossy, depth, and normal passes.
+
+Pass `--world path/to/native-capture.vworld` to reuse a held-camera World source with the same generated assets. The canal review camera is at `(0.10, 1.60, -76.90)` in VICE metres with yaw `-2.12`, pitch `-0.175` radians, and a 47° vertical field of view. Compare each native weather build with the corresponding generated asset directory. Cycles traces local reflection and refraction through a static dielectric water surface. Its reference water uses the authored roughness and normal source, with no animated rain rings or VICE depth attenuation.
 
 The HDR panorama uses its authored rotation and strength. The importer removes the solar disk for lighting and preserves it for the visible background. The sun uses the authored direction and strength. Point-light power is matched at one-quarter of the authored range because Cycles uses inverse-square falloff and VICE uses a smooth finite range. Cycles evaluates its own Principled BSDF and traces the scene's occlusion. The reference therefore omits VICE's screen-space effects and baked occlusion multiplier.
 
