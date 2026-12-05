@@ -606,14 +606,16 @@ def review_camera(name):
     obj = scene.objects[name]
     pos = axis @ obj.matrix_world.translation
     q = axis_rotation @ obj.matrix_world.to_quaternion()
-    fov = degrees(2 * atan(obj.data.sensor_width / (2 * obj.data.lens) * 9 / 16))
-    return pos, fields((*q[1:], q[0], 1, 1, 1)), fov
+    sensor_height = obj.data.sensor_height if obj.data.sensor_fit == 'VERTICAL' else obj.data.sensor_width * 9 / 16
+    fov = degrees(2 * atan(sensor_height / (2 * obj.data.lens)))
+    near, far = (obj.data.clip_start, obj.data.clip_end) if preserve_geometry else (.05, 205)
+    return pos, fields((*q[1:], q[0], 1, 1, 1)), fov, near, far
 
 
 # Preserve both authored eye positions. The walkable corridor uses low, overlapping
 # collider strips for the towpath and a separate slab at the crossing deck.
-pos, pose, fov = review_camera(args.view)
-entity('camera', f'camera perspective {fov:.8g} 0.05 205 primary', pos, pose,
+pos, pose, fov, near, far = review_camera(args.view)
+entity('camera', f'camera perspective {fov:.8g} {near:.8g} {far:.8g} primary', pos, pose,
        'a9ea1ea0-4b51-4dbd-91c8-000000000004')
 actor = (pos[0], pos[1] - 1.6, pos[2])
 entity('player', 'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0', actor,

@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "94a3f16af442ccd9aef29f872c3808995e0060ea",
-  "status": "VICE production Blender export and masked foliage coverage."
+  "revision": "0861f69ab68334ec2a30f89a08bf45b57bcc37e5",
+  "status": "VICE Blender production export, foliage coverage and instanced visibility planning."
 }
