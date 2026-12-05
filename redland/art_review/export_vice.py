@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from collections import defaultdict
 from functools import lru_cache
 from io import BytesIO
+import json
 from math import atan, degrees, pi
 from pathlib import Path
 import shutil
@@ -22,7 +23,10 @@ parser.add_argument('--vice', required=True, type=Path)
 parser.add_argument('--hialeah', default=Path(__file__).resolve().parents[2], type=Path)
 parser.add_argument('--view', default='crossing', choices=('crossing', 'towpath'))
 parser.add_argument('--probe', type=Path)
+parser.add_argument('--geometry', choices=('preview', 'source'), default='preview',
+                    help='Preserve source triangles and placements for a geometry audit')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+preserve_geometry = args.geometry == 'source'
 root = args.output.resolve()
 assets = root / 'assets'
 for folder in ('environment', 'materials', 'meshes', 'shaders', 'textures', 'worlds'):
@@ -37,8 +41,11 @@ resources = set()
 mesh_triangles = {}
 entities = []
 materials = {}
+material_audit = {}
+geometry_audit = {}
 world_pose = '0 0 0 1 1 1 1'
 sys.path.insert(0, str(args.hialeah.resolve()))
+from redland.art_review.opacity import pack_foliage_opacity
 from redland.canal import water_normals
 
 
@@ -213,14 +220,17 @@ def write_material(mat):
                        and node.image and 'opacity.png' in node.image.name), None)
     if mat.name == 'canopy' and base_node and base_node.outputs['Alpha'].is_linked:
         alpha_node = base_node
+    blended = preserve_geometry and alpha_node is not None
     base_tex, normal_tex, orm = white, flat, data
     uv_scale = (1, 1)
+    uv_layer = None
     strength = 0
     if mat.name == ground_name:
         base_tex, normal_tex, orm = terrain_atlas(shader)
         base, rough, strength = (1, 1, 1), 1, 1
     elif base_node:
-        base_tex = export_texture(base_node.image, name + '-color', 'srgb')
+        if not blended:
+            base_tex = export_texture(base_node.image, name + '-color', 'srgb')
         base = (1, 1, 1)
         vector = input_source(base_node.inputs['Vector'])
         if vector and vector.type == 'VECT_MATH' and vector.operation == 'SCALE':
@@ -231,22 +241,43 @@ def write_material(mat):
         if normal_node:
             normal_tex = export_texture(normal_node.image, name + '-normal', 'linear')
             strength = .8
+            normal_map = input_source(shader.inputs['Normal'])
+            if preserve_geometry and normal_map.type == 'NORMAL_MAP':
+                strength = normal_map.inputs['Strength'].default_value
         if rough_node:
             roughmap = pixels(rough_node.image)[:, :, 0]
             ry, rx = roughmap.shape
-            step = max(1, min(rx, ry) // 512)
+            step = 1 if preserve_geometry else max(1, min(rx, ry) // 512)
             roughmap = roughmap[::step, ::step]
             channels = np.stack((np.ones_like(roughmap), roughmap, np.ones_like(roughmap)), axis=-1)
             orm = ppm(name + '-orm', byte(channels[::-1]))
             rough = 1
-    if alpha_node:
+    if alpha_node and not preserve_geometry:
         strength = min(strength, .55)
+    if preserve_geometry and base_node:
+        coordinates = input_source(base_node.inputs['Vector'])
+        if coordinates and coordinates.type == 'MAPPING':
+            coordinates = input_source(coordinates.inputs['Vector'])
+        if coordinates and coordinates.type == 'UVMAP':
+            uv_layer = coordinates.uv_map
+    if blended:
+        filename = name + '-rgba.png'
+        # Copy the unmodified color pixels and retain the authored opacity
+        # channel. VICE's existing v5 path consumes straight-alpha RGBA.
+        with Image.open(BytesIO(packed(base_node.image))) as decoded:
+            rgba = decoded.convert('RGBA')
+        if alpha_node != base_node:
+            with Image.open(BytesIO(packed(alpha_node.image))) as opacity:
+                rgba = pack_foliage_opacity(rgba, opacity)
+        rgba.save(assets / 'textures' / filename, compress_level=2)
+        base_tex = texture_source(name + '-rgba', filename, 'srgb')
     if mat.name == water_name:
         water_normals(assets / 'textures/water-normal.png')
         normal_tex = texture_source('water-normal', 'water-normal.png', 'linear')
         base, rough, strength = (.045, .041, .021), .036, .46
     version, shader_file, vertex, fragment, alpha = (
         (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_water_surface_fs', '.62') if mat.name == water_name
+        else (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_surface_fs', '1') if blended
         else (4, 'vice_gpu_pbr_surface.hlsl', 'vice_gpu_pbr_vs', 'vice_gpu_pbr_fs', '1'))
     address = 'clamp clamp clamp' if mat.name == ground_name else 'repeat repeat repeat'
     (assets / 'materials' / (name + '.vmat')).write_text(
@@ -260,7 +291,19 @@ def write_material(mat):
     if alpha_node:
         channel = 0 if alpha_node != base_node else 3
         alpha_map = np.ascontiguousarray(pixels(alpha_node.image)[:, :, channel])
-    result = (name, uv_scale, alpha_map)
+    material_audit[mat.name] = {
+        'id': name,
+        'render_material_version': version,
+        'base_image': base_node.image.name if base_node else None,
+        'base_resolution': list(base_node.image.size) if base_node else None,
+        'normal_image': normal_node.image.name if normal_node else None,
+        'normal_resolution': list(normal_node.image.size) if normal_node else None,
+        'opacity_image': alpha_node.image.name if alpha_node else None,
+        'opacity_resolution': list(alpha_node.image.size) if alpha_node else None,
+        'opacity_path': 'blend' if blended else 'geometric-cutout' if alpha_node else 'opaque',
+        'uv_layer': uv_layer,
+    }
+    result = (name, uv_scale, alpha_map, uv_layer)
     materials[mat.name] = result
     return result
 
@@ -334,7 +377,7 @@ def get_parts(obj):
     slots = read_array(mesh.loop_triangles, 'material_index', 1, 'i')[:, 0]
     # Large dense scans use vertex normals to avoid materializing per-corner normals
     # for millions of unused corners.
-    huge = len(face_loops) > 160000
+    huge = not preserve_geometry and len(face_loops) > 160000
     if huge:
         all_normals = read_array(mesh.vertex_normals, 'vector', 3)
     else:
@@ -343,7 +386,7 @@ def get_parts(obj):
     for index, mat in enumerate(mesh.materials):
         if mat is None or mat.name == 'Canal air':
             continue
-        material, uv_scale, coverage = write_material(mat)
+        material, uv_scale, coverage, uv_layer = write_material(mat)
         tris = face_loops[slots == index]
         if mat.name == water_name:
             local = positions[indices[tris]]
@@ -364,7 +407,11 @@ def get_parts(obj):
         group = indices[used]
         pos = positions[group]
         spaces = mesh.uv_layers
-        uv = read_array(spaces.active.uv, 'vector', 2)[used] if spaces.active else np.zeros((len(used), 2), dtype='f')
+        uv_source = spaces.get(uv_layer) if uv_layer else spaces.active
+        if uv_layer and uv_source is None:
+            raise ValueError(f'{mesh.name} is missing the UV layer {uv_layer!r} used by {mat.name}')
+        uv = (read_array(uv_source.uv, 'vector', 2)[used] if uv_source
+              else np.zeros((len(used), 2), dtype='f'))
         uv = uv * np.asarray(uv_scale, dtype='f')
         normals = all_normals[group] if huge else all_normals[used]
         colors = np.ones((len(pos), 3), dtype='f')
@@ -384,13 +431,13 @@ def get_parts(obj):
             tris = np.concatenate((np.column_stack((starts, starts + 1, starts + 52)),
                                    np.column_stack((starts, starts + 52, starts + 51))))
         vertices = np.column_stack((pos, colors, normals, uv)).astype('f')
-        if mat.name == 'canopy' and coverage is not None:
+        if not preserve_geometry and mat.name == 'canopy' and coverage is not None:
             vertices, tris = clip_large_cards(vertices, tris, coverage)
-        elif coverage is not None:
+        elif not preserve_geometry and coverage is not None:
             vertices, tris = clip_cards(vertices, tris, coverage, len(tris) < 100)
             if mat.name in ('jacaranda_tree_leaves', 'tree_small_02_leaves'):
                 vertices, tris = expand_leaf_geometry(vertices, tris)
-        if mat.name in ('coast_rocks_05', 'root_cluster_01'):
+        if not preserve_geometry and mat.name in ('coast_rocks_05', 'root_cluster_01'):
             # Collapse nearby scan vertices and remove newly degenerate triangles.
             extent = np.ptp(pos, axis=0).max()
             snapped = np.rint(vertices[:, :3] * (72 / max(.1, extent))).astype('i')
@@ -406,12 +453,33 @@ def get_parts(obj):
     return parts
 
 
+def attribute_indexed_parts(vertices, triangles):
+    """Index identical full vertex records inside the cooker's mesh limits."""
+    # Share only when position, normal, color and UV agree. In particular,
+    # UV seams and authored hard normals must not be welded together.
+    for start in range(0, len(triangles), 500_000):
+        selected = triangles[start:start + 500_000]
+        used, corners = np.unique(selected, return_inverse=True)
+        records = np.ascontiguousarray(vertices[used])
+        key = records.view(np.dtype((np.void, records.dtype.itemsize * records.shape[1]))).ravel()
+        _, distinct, indices = np.unique(key, return_index=True, return_inverse=True)
+        indices = indices[corners].reshape(-1, 3).astype('i')
+        if np.any((indices[:, 0] == indices[:, 1]) | (indices[:, 1] == indices[:, 2]) |
+                  (indices[:, 0] == indices[:, 2])):
+            # A degenerate authored face can still have three distinct corner
+            # indices. Keep those indices so auditing does not drop faces.
+            yield records, corners.reshape(-1, 3).astype('i')
+        else:
+            yield records[distinct], indices
+
+
 def write_mesh(name, vertices, triangles):
     mesh_id = uid('mesh/' + name)
     path = assets / 'meshes' / (mesh_id + '.vmesh')
     with path.open('w') as handle:
         handle.write(f'vice-mesh-source 2\nname {mesh_id}\nid {mesh_id}\nvirtual_geometry dense\n')
-        np.savetxt(handle, vertices, fmt='vertex ' + ' '.join(['%.6g'] * 11))
+        precision = '%.9g' if preserve_geometry else '%.6g'
+        np.savetxt(handle, vertices, fmt='vertex ' + ' '.join([precision] * 11))
         np.savetxt(handle, triangles, fmt='triangle %d %d %d')
     mesh_triangles[mesh_id] = len(triangles)
     resources.add(mesh_id)
@@ -451,7 +519,16 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
     ntris = sum(len(part[2]) for part in parts)
     if not ntris:
         continue
-    if len(objects) > 80:
+    source_mesh = original.evaluated_get(depsgraph).data if original.modifiers else original.data
+    geometry_audit[key] = {
+        'source_triangles': len(source_mesh.loop_triangles),
+        'exported_triangles_per_placement': ntris,
+        'source_placements': len(objects),
+        'materials': [mat.name if mat else None for mat in source_mesh.materials],
+        'source_uvs': list(source_mesh.uv_layers.keys()),
+        'source_attributes': [a.name for a in source_mesh.attributes],
+    }
+    if not preserve_geometry and len(objects) > 80:
         selected = []
         for obj in objects:
             x, y, _ = obj.matrix_world.translation
@@ -462,15 +539,20 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
             if rng.random() < probability:
                 selected.append(obj)
         objects = selected
-    if len(objects) > 1 and ntris >= 550:
+    geometry_audit[key]['exported_placements'] = len(objects)
+    if preserve_geometry or (len(objects) > 1 and ntris >= 550):
         print(f'{key}: {ntris:,} triangles × {len(objects)} placements', flush=True)
         for i, (material, vertices, tris) in enumerate(parts):
-            mesh_id = write_mesh(f'{key}/{i}', transform_vertices(vertices), tris)
-            for obj in objects:
-                pos, rotation, scale = obj.matrix_world.decompose()
-                rotation = axis_rotation @ rotation @ axis_rotation.inverted()
-                pose = fields((*rotation[1:], rotation[0], scale.x, scale.z, scale.y))
-                visible(f'{obj.name}/{i}', mesh_id, material, axis @ pos, pose)
+            vertices = transform_vertices(vertices)
+            chunks = attribute_indexed_parts(vertices, tris) if preserve_geometry else [(vertices, tris)]
+            for chunk, (chunk_vertices, chunk_triangles) in enumerate(chunks):
+                suffix = f'{i}/{chunk}' if preserve_geometry else str(i)
+                mesh_id = write_mesh(f'{key}/{suffix}', chunk_vertices, chunk_triangles)
+                for obj in objects:
+                    pos, rotation, scale = obj.matrix_world.decompose()
+                    rotation = axis_rotation @ rotation @ axis_rotation.inverted()
+                    pose = fields((*rotation[1:], rotation[0], scale.x, scale.z, scale.y))
+                    visible(f'{obj.name}/{suffix}', mesh_id, material, axis @ pos, pose)
         continue
     for obj in objects:
         x, y, _ = obj.matrix_world.translation
@@ -575,9 +657,18 @@ if args.probe:
     f'vice-project 1\nid {uid("project")}\nname "Redland Canal Preview"\n'
     'game_name "Project Hialeah | Redland Canal Preview"\ngame_target "hialeah-canal-preview"\n'
     'assets "assets"\nstartup_world "worlds/site.vworld"\n')
-(root / 'game').mkdir(exist_ok=True)
-shutil.copyfile(args.hialeah / 'game/first_person.hpp', root / 'game/first_person.hpp')
-(root / 'game/game.cpp').write_text('#include "first_person.hpp"\n\nVICE_GAME_MODULE(hialeah::FirstPersonWalk)\n')
+if not preserve_geometry:
+    (root / 'game').mkdir(exist_ok=True)
+    shutil.copyfile(args.hialeah / 'game/first_person.hpp', root / 'game/first_person.hpp')
+    (root / 'game/game.cpp').write_text('#include "first_person.hpp"\n\nVICE_GAME_MODULE(hialeah::FirstPersonWalk)\n')
 shutil.copyfile(args.hialeah / 'vice.lock.json', root / 'vice.lock.json')
+(root / 'geometry-audit.json').write_text(json.dumps({
+    'geometry_mode': args.geometry,
+    'meshes': geometry_audit,
+    'materials': material_audit,
+    'source_only_features': ['Canal atmosphere volume', 'Closed dielectric water volume',
+        'Material shader graphs, including foliage transmission',
+        'Additional vertex attributes and tangent streams beyond VICE position, RGB, normal and UV0'],
+}, indent=2) + '\n')
 print(f'Wrote {len(mesh_triangles)} meshes, {sum(mesh_triangles.values()):,} unique triangles, '
       f'{len(entities)} entities. Sky solar disk UV {u:.5f} {v:.5f}', flush=True)
