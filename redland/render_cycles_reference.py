@@ -115,10 +115,10 @@ def material(path, textures):
     tree.links.new(base if water else color(tree, base, vertex.outputs['Color']), bsdf.inputs['Base Color'])
     packed = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(sampling('orm_texture'), packed.inputs[0])
-    fields = [('roughness', 'Green')]
+    orm_channels = [('roughness', 'Green')]
     if not foliage:
-        fields.append(('metallic', 'Blue'))
-    for name, channel in fields:
+        orm_channels.append(('metallic', 'Blue'))
+    for name, channel in orm_channels:
         tree.links.new(scalar(tree, packed.outputs[channel], float(data[name][0])),
                        bsdf.inputs[name.capitalize()])
 
