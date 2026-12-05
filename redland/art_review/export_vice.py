@@ -25,8 +25,14 @@ parser.add_argument('--view', default='crossing', choices=('crossing', 'towpath'
 parser.add_argument('--probe', type=Path)
 parser.add_argument('--geometry', choices=('preview', 'source'), default='preview',
                     help='Preserve source triangles and placements for a geometry audit')
+parser.add_argument('--foliage', choices=('blend', 'coverage'), default='blend',
+                    help='Choose the source-geometry alpha treatment for matched audits')
+parser.add_argument('--mesh-path', choices=('dense', 'streamed-opaque'), default='dense',
+                    help='Cook static opaque meshes for view-dependent selection')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 preserve_geometry = args.geometry == 'source'
+if not preserve_geometry and (args.foliage != 'blend' or args.mesh_path != 'dense'):
+    parser.error('--foliage and --mesh-path controls require --geometry source')
 root = args.output.resolve()
 assets = root / 'assets'
 for folder in ('environment', 'materials', 'meshes', 'shaders', 'textures', 'worlds'):
@@ -47,6 +53,8 @@ world_pose = '0 0 0 1 1 1 1'
 sys.path.insert(0, str(args.hialeah.resolve()))
 from redland.art_review.opacity import pack_foliage_opacity
 from redland.canal import water_normals
+sys.path.insert(0, str(args.vice.resolve() / 'tools/blender_export'))
+from texture_channels import to_vice_tangent_normal
 
 
 def uid(name):
@@ -61,10 +69,11 @@ def entity(name, fields_, loc=(0, 0, 0), rotation=world_pose, explicit_id=None):
     entities.append(f'entity {explicit_id or uid(name)} spatial {fields(loc)} 1 transform {rotation} {fields_}')
 
 
-def texture_source(name, image, space):
+def texture_source(name, image, space, coverage=False):
     identifier = uid('texture/' + name)
+    coverage_line = 'alpha_coverage 0.5\n' if coverage else ''
     (assets / 'textures' / (name + '.vtex')).write_text(
-        f'vice-texture-source 1\nid {identifier}\nimage "textures/{image}"\ncolor_space {space}\n')
+        f'vice-texture-source 1\nid {identifier}\nimage "textures/{image}"\ncolor_space {space}\n{coverage_line}')
     return identifier
 
 
@@ -98,11 +107,14 @@ def packed(image):
     return image.packed_file.data
 
 
-def export_texture(image, name, space):
+def export_texture(image, name, space, *, tangent_normal=False):
     filename = name + '.png'
     path = assets / 'textures' / filename
     contents = packed(image)
-    if image.file_format == 'PNG':
+    if tangent_normal:
+        with Image.open(BytesIO(contents)) as decoded:
+            to_vice_tangent_normal(decoded).save(path, compress_level=2)
+    elif image.file_format == 'PNG':
         path.write_bytes(contents)
     else:
         with Image.open(BytesIO(contents)) as decoded:
@@ -200,6 +212,8 @@ def terrain_atlas(shader):
         orm[row, :, 0] = 255
         orm[row, :, 1] = byte(values[1][:, 0] * (.98 - .36 * masks[:, 2, 0]))
         orm[row, :, 2] = 255
+    if preserve_geometry:
+        normal[..., 1] = 255 - normal[..., 1]
     return (ppm('terrain-color', rgb[::-1], 'srgb'), ppm('terrain-normal', normal[::-1]),
             ppm('terrain-orm', orm[::-1]))
 
@@ -221,6 +235,7 @@ def write_material(mat):
     if mat.name == 'canopy' and base_node and base_node.outputs['Alpha'].is_linked:
         alpha_node = base_node
     blended = preserve_geometry and alpha_node is not None
+    masked = blended and args.foliage == 'coverage'
     base_tex, normal_tex, orm = white, flat, data
     uv_scale = (1, 1)
     uv_layer = None
@@ -239,7 +254,8 @@ def write_material(mat):
         elif vector and vector.type == 'MAPPING':
             uv_scale = tuple(vector.inputs['Scale'].default_value[:2])
         if normal_node:
-            normal_tex = export_texture(normal_node.image, name + '-normal', 'linear')
+            normal_tex = export_texture(normal_node.image, name + '-normal', 'linear',
+                                        tangent_normal=preserve_geometry)
             strength = .8
             normal_map = input_source(shader.inputs['Normal'])
             if preserve_geometry and normal_map.type == 'NORMAL_MAP':
@@ -270,13 +286,14 @@ def write_material(mat):
             with Image.open(BytesIO(packed(alpha_node.image))) as opacity:
                 rgba = pack_foliage_opacity(rgba, opacity)
         rgba.save(assets / 'textures' / filename, compress_level=2)
-        base_tex = texture_source(name + '-rgba', filename, 'srgb')
+        base_tex = texture_source(name + '-rgba', filename, 'srgb', coverage=masked)
     if mat.name == water_name:
         water_normals(assets / 'textures/water-normal.png')
         normal_tex = texture_source('water-normal', 'water-normal.png', 'linear')
         base, rough, strength = (.045, .041, .021), .036, .46
     version, shader_file, vertex, fragment, alpha = (
         (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_water_surface_fs', '.62') if mat.name == water_name
+        else (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_masked_foliage_fs', '1') if masked
         else (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_surface_fs', '1') if blended
         else (4, 'vice_gpu_pbr_surface.hlsl', 'vice_gpu_pbr_vs', 'vice_gpu_pbr_fs', '1'))
     address = 'clamp clamp clamp' if mat.name == ground_name else 'repeat repeat repeat'
@@ -300,7 +317,7 @@ def write_material(mat):
         'normal_resolution': list(normal_node.image.size) if normal_node else None,
         'opacity_image': alpha_node.image.name if alpha_node else None,
         'opacity_resolution': list(alpha_node.image.size) if alpha_node else None,
-        'opacity_path': 'blend' if blended else 'geometric-cutout' if alpha_node else 'opaque',
+        'opacity_path': 'coverage' if masked else 'blend' if blended else 'geometric-cutout' if alpha_node else 'opaque',
         'uv_layer': uv_layer,
     }
     result = (name, uv_scale, alpha_map, uv_layer)
@@ -473,11 +490,11 @@ def attribute_indexed_parts(vertices, triangles):
             yield records[distinct], indices
 
 
-def write_mesh(name, vertices, triangles):
+def write_mesh(name, vertices, triangles, path_mode='dense'):
     mesh_id = uid('mesh/' + name)
     path = assets / 'meshes' / (mesh_id + '.vmesh')
     with path.open('w') as handle:
-        handle.write(f'vice-mesh-source 2\nname {mesh_id}\nid {mesh_id}\nvirtual_geometry dense\n')
+        handle.write(f'vice-mesh-source 2\nname {mesh_id}\nid {mesh_id}\nvirtual_geometry {path_mode}\n')
         precision = '%.9g' if preserve_geometry else '%.6g'
         np.savetxt(handle, vertices, fmt='vertex ' + ' '.join([precision] * 11))
         np.savetxt(handle, triangles, fmt='triangle %d %d %d')
@@ -541,13 +558,20 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
         objects = selected
     geometry_audit[key]['exported_placements'] = len(objects)
     if preserve_geometry or (len(objects) > 1 and ntris >= 550):
+        opaque_materials = {entry['id'] for entry in material_audit.values()
+                            if entry['render_material_version'] == 4}
         print(f'{key}: {ntris:,} triangles × {len(objects)} placements', flush=True)
         for i, (material, vertices, tris) in enumerate(parts):
             vertices = transform_vertices(vertices)
             chunks = attribute_indexed_parts(vertices, tris) if preserve_geometry else [(vertices, tris)]
             for chunk, (chunk_vertices, chunk_triangles) in enumerate(chunks):
                 suffix = f'{i}/{chunk}' if preserve_geometry else str(i)
-                mesh_id = write_mesh(f'{key}/{suffix}', chunk_vertices, chunk_triangles)
+                # Keep foliage and water on matching dense paths. Limit this first
+                # streamed comparison to moderate meshes with meaningful proxy counts.
+                streamed = (args.mesh_path == 'streamed-opaque' and material in opaque_materials
+                            and 512 <= len(chunk_triangles) <= 24_000)
+                mesh_id = write_mesh(f'{key}/{suffix}', chunk_vertices, chunk_triangles,
+                                     'streamed' if streamed else 'dense')
                 for obj in objects:
                     pos, rotation, scale = obj.matrix_world.decompose()
                     rotation = axis_rotation @ rotation @ axis_rotation.inverted()
@@ -582,14 +606,16 @@ def review_camera(name):
     obj = scene.objects[name]
     pos = axis @ obj.matrix_world.translation
     q = axis_rotation @ obj.matrix_world.to_quaternion()
-    fov = degrees(2 * atan(obj.data.sensor_width / (2 * obj.data.lens) * 9 / 16))
-    return pos, fields((*q[1:], q[0], 1, 1, 1)), fov
+    sensor_height = obj.data.sensor_height if obj.data.sensor_fit == 'VERTICAL' else obj.data.sensor_width * 9 / 16
+    fov = degrees(2 * atan(sensor_height / (2 * obj.data.lens)))
+    near, far = (obj.data.clip_start, obj.data.clip_end) if preserve_geometry else (.05, 205)
+    return pos, fields((*q[1:], q[0], 1, 1, 1)), fov, near, far
 
 
 # Preserve both authored eye positions. The walkable corridor uses low, overlapping
 # collider strips for the towpath and a separate slab at the crossing deck.
-pos, pose, fov = review_camera(args.view)
-entity('camera', f'camera perspective {fov:.8g} 0.05 205 primary', pos, pose,
+pos, pose, fov, near, far = review_camera(args.view)
+entity('camera', f'camera perspective {fov:.8g} {near:.8g} {far:.8g} primary', pos, pose,
        'a9ea1ea0-4b51-4dbd-91c8-000000000004')
 actor = (pos[0], pos[1] - 1.6, pos[2])
 entity('player', 'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0', actor,
@@ -664,6 +690,9 @@ if not preserve_geometry:
 shutil.copyfile(args.hialeah / 'vice.lock.json', root / 'vice.lock.json')
 (root / 'geometry-audit.json').write_text(json.dumps({
     'geometry_mode': args.geometry,
+    'mesh_path': args.mesh_path,
+    'foliage_path': args.foliage,
+    'normal_basis': 'vice_derivatives' if preserve_geometry else 'legacy_preview',
     'meshes': geometry_audit,
     'materials': material_audit,
     'source_only_features': ['Canal atmosphere volume', 'Closed dielectric water volume',

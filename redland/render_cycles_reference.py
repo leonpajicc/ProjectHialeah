@@ -97,17 +97,28 @@ def material(path, textures):
     vertex = tree.nodes.new('ShaderNodeVertexColor')
     vertex.layer_name = 'Tint'
     base = color(tree, sampling('base_color_texture'), tuple(map(float, data['base_color'])))
-    water = data['fragment'][0] in {'vice_water_surface_fs', 'vice_rain_water_surface_fs'}
+    fragment = data['fragment'][0]
+    water = fragment in {'vice_water_surface_fs', 'vice_rain_water_surface_fs'}
+    foliage = fragment in {'vice_thin_foliage_fs', 'vice_masked_foliage_fs'}
+    if fragment == 'vice_masked_foliage_fs':
+        alpha = tree.nodes.new('ShaderNodeMath')
+        alpha.operation = 'GREATER_THAN'
+        alpha.inputs[1].default_value = .5
+        tree.links.new(sampling('base_color_texture', 'Alpha'), alpha.inputs[0])
+        tree.links.new(alpha.outputs[0], bsdf.inputs['Alpha'])
     if water:
         bsdf.inputs['IOR'].default_value = 1.333
         bsdf.inputs['Transmission Weight'].default_value = 1.0
-    elif data['vice-render-material'] == ['5']:
+    elif data['vice-render-material'] == ['5'] and fragment != 'vice_masked_foliage_fs':
         alpha = scalar(tree, sampling('base_color_texture', 'Alpha'), float(data['base_color'][3]))
         tree.links.new(alpha, bsdf.inputs['Alpha'])
     tree.links.new(base if water else color(tree, base, vertex.outputs['Color']), bsdf.inputs['Base Color'])
     packed = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(sampling('orm_texture'), packed.inputs[0])
-    for name, channel in (('roughness', 'Green'), ('metallic', 'Blue')):
+    orm_channels = [('roughness', 'Green')]
+    if not foliage:
+        orm_channels.append(('metallic', 'Blue'))
+    for name, channel in orm_channels:
         tree.links.new(scalar(tree, packed.outputs[channel], float(data[name][0])),
                        bsdf.inputs[name.capitalize()])
 
@@ -162,9 +173,9 @@ def geometry(path, surface):
 
 
 def cooked_geometry(path, surface):
-    from redland.art_review.audit_cooked import read_mesh_v5
+    from cooked_audit import read_mesh
 
-    vertices, triangles = read_mesh_v5(path)
+    vertices, triangles = read_mesh(path)
     mesh = bpy.data.meshes.new(path.stem)
     mesh.vertices.add(len(vertices))
     positions = np.ascontiguousarray(vertices[:, [0, 2, 1]])
@@ -345,12 +356,17 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--world', type=Path, help='World source used for the native camera capture')
     parser.add_argument('--environment', type=Path, help='Global VICE environment source')
+    parser.add_argument('--vice', type=Path, help='Pinned VICE source checkout for cooked mesh decoding')
     parser.add_argument('--cooked-meshes', type=Path, help='Use staged mesh payloads after verifying bindings')
     parser.add_argument('--samples', type=int, default=128)
     parser.add_argument('--scale', type=int, default=100)
     parser.add_argument('--device', choices=('CPU', 'METAL'), default='CPU')
     parser.add_argument('--blend', type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+    if args.cooked_meshes:
+        if not args.vice:
+            parser.error('--cooked-meshes requires --vice')
+        sys.path.insert(0, str(args.vice.resolve() / 'tools/blender_export'))
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     scene = import_scene(args.assets.resolve(), args.world, args.environment, args.cooked_meshes)
     scene.render.engine = 'CYCLES'
