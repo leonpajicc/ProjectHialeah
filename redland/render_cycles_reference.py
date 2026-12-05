@@ -65,8 +65,10 @@ def load_textures(assets):
     for resource_id, path in assets_by_id(assets / 'textures', 'vtex').items():
         data = fields(path)
         image = bpy.data.images.load(str(assets / data['image'][0]), check_existing=False)
-        if data['color_space'][0] == 'linear':
-            image.colorspace_settings.name = 'Non-Color'
+        # Blender defaults PPM to a linear color space. The texture manifest
+        # is authoritative even when the file itself has no color metadata.
+        color_space = {'linear': 'Non-Color', 'srgb': 'sRGB'}
+        image.colorspace_settings.name = color_space[data['color_space'][0]]
         images[resource_id] = image
     return images
 
@@ -85,6 +87,11 @@ def material(path, textures):
     def sampling(key):
         node = tree.nodes.new('ShaderNodeTexImage')
         node.image = textures[data[key][0]]
+        sampler = data.get('sampler', ())
+        if sampler[:2] == ['nearest', 'nearest']:
+            node.interpolation = 'Closest'
+        if sampler[3:5] == ['clamp', 'clamp']:
+            node.extension = 'EXTEND'
         return node.outputs['Color']
 
     vertex = tree.nodes.new('ShaderNodeVertexColor')
@@ -240,7 +247,7 @@ def lighting(scene, assets, environment_path):
     join(switch.outputs[0], nodes.get('World Output').inputs[0])
 
 
-def import_scene(assets, world=None):
+def import_scene(assets, world=None, environment=None):
     scene = bpy.context.scene
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
@@ -290,7 +297,7 @@ def import_scene(assets, world=None):
             obj.rotation_quaternion = Quaternion((1, 0, 0), pi / 2) @ Quaternion(
                 (transform[3], *transform[:3])
             ).normalized()
-    lighting(scene, assets, assets / 'environment' / 'daylight.venv')
+    lighting(scene, assets, environment or assets / 'environment' / 'daylight.venv')
     print(f'Imported {len(geometry_cache)} meshes and {len(scene.objects)} scene objects.', flush=True)
     return scene
 
@@ -300,12 +307,13 @@ def main():
     parser.add_argument('--assets', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--world', type=Path, help='World source used for the native camera capture')
+    parser.add_argument('--environment', type=Path, help='Global VICE environment source')
     parser.add_argument('--samples', type=int, default=128)
     parser.add_argument('--scale', type=int, default=100)
     parser.add_argument('--device', choices=('CPU', 'METAL'), default='CPU')
     parser.add_argument('--blend', type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-    scene = import_scene(args.assets.resolve(), args.world)
+    scene = import_scene(args.assets.resolve(), args.world, args.environment)
     scene.render.engine = 'CYCLES'
     if args.device == 'METAL':
         preferences = bpy.context.preferences.addons['cycles'].preferences
