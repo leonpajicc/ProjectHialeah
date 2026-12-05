@@ -84,7 +84,7 @@ def material(path, textures):
     bsdf.inputs['Specular IOR Level'].default_value = .5
     bsdf.inputs['IOR'].default_value = 1.5
 
-    def sampling(key):
+    def sampling(key, output='Color'):
         node = tree.nodes.new('ShaderNodeTexImage')
         node.image = textures[data[key][0]]
         sampler = data.get('sampler', ())
@@ -92,7 +92,7 @@ def material(path, textures):
             node.interpolation = 'Closest'
         if sampler[3:5] == ['clamp', 'clamp']:
             node.extension = 'EXTEND'
-        return node.outputs['Color']
+        return node.outputs[output]
 
     vertex = tree.nodes.new('ShaderNodeVertexColor')
     vertex.layer_name = 'Tint'
@@ -102,7 +102,8 @@ def material(path, textures):
         bsdf.inputs['IOR'].default_value = 1.333
         bsdf.inputs['Transmission Weight'].default_value = 1.0
     elif data['vice-render-material'] == ['5']:
-        bsdf.inputs['Alpha'].default_value = float(data['base_color'][3])
+        alpha = scalar(tree, sampling('base_color_texture', 'Alpha'), float(data['base_color'][3]))
+        tree.links.new(alpha, bsdf.inputs['Alpha'])
     tree.links.new(base if water else color(tree, base, vertex.outputs['Color']), bsdf.inputs['Base Color'])
     packed = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(sampling('orm_texture'), packed.inputs[0])
@@ -156,6 +157,38 @@ def geometry(path, surface):
     mesh.loops.foreach_get('vertex_index', mesh_indices)
     uv.data.foreach_set('uv', np.array([(v[9], 1 - v[10]) for v in vertices],
                                       dtype=np.float32)[mesh_indices].ravel())
+    mesh.materials.append(surface)
+    return mesh
+
+
+def cooked_geometry(path, surface):
+    from redland.art_review.audit_cooked import read_mesh_v5
+
+    vertices, triangles = read_mesh_v5(path)
+    mesh = bpy.data.meshes.new(path.stem)
+    mesh.vertices.add(len(vertices))
+    positions = np.ascontiguousarray(vertices[:, [0, 2, 1]])
+    positions[:, 1] *= -1
+    mesh.vertices.foreach_set('co', positions.ravel())
+    mesh.loops.add(triangles.size)
+    indices = np.ascontiguousarray(triangles, dtype='i').ravel()
+    mesh.loops.foreach_set('vertex_index', indices)
+    mesh.polygons.add(len(triangles))
+    mesh.polygons.foreach_set('loop_start', np.arange(0, triangles.size, 3, dtype='i'))
+    mesh.polygons.foreach_set('loop_total', np.full(len(triangles), 3, dtype='i'))
+    mesh.polygons.foreach_set('use_smooth', np.ones(len(triangles), dtype=np.bool_))
+    mesh.update(calc_edges=True)
+    normals = np.ascontiguousarray(vertices[:, [6, 8, 7]])
+    normals[:, 1] *= -1
+    mesh.normals_split_custom_set_from_vertices(normals)
+    tint = mesh.color_attributes.new(name='Tint', type='FLOAT_COLOR', domain='POINT')
+    colors = np.ones((len(vertices), 4), dtype='f')
+    colors[:, :3] = vertices[:, 3:6]
+    tint.data.foreach_set('color', colors.ravel())
+    uv = mesh.uv_layers.new(name='Source UV')
+    coordinates = vertices[indices, 9:].copy()
+    coordinates[:, 1] = 1 - coordinates[:, 1]
+    uv.uv.foreach_set('vector', coordinates.ravel())
     mesh.materials.append(surface)
     return mesh
 
@@ -247,7 +280,7 @@ def lighting(scene, assets, environment_path):
     join(switch.outputs[0], nodes.get('World Output').inputs[0])
 
 
-def import_scene(assets, world=None, environment=None):
+def import_scene(assets, world=None, environment=None, cooked_meshes=None):
     scene = bpy.context.scene
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
@@ -264,7 +297,11 @@ def import_scene(assets, world=None, environment=None):
         if 'render_mesh' in row:
             ids = row[row.index('render_mesh') + 1], row[row.index('render_material') + 1]
             if ids not in geometry_cache:
-                geometry_cache[ids] = geometry(meshes[ids[0]], materials[ids[1]])
+                if cooked_meshes:
+                    binary = cooked_meshes / meshes[ids[0]].with_suffix('.vmeshc').name
+                    geometry_cache[ids] = cooked_geometry(binary, materials[ids[1]])
+                else:
+                    geometry_cache[ids] = geometry(meshes[ids[0]], materials[ids[1]])
             mesh = geometry_cache[ids]
             link(scene, mesh.name, mesh, position, transform)
         if 'camera' in row:
@@ -308,12 +345,14 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--world', type=Path, help='World source used for the native camera capture')
     parser.add_argument('--environment', type=Path, help='Global VICE environment source')
+    parser.add_argument('--cooked-meshes', type=Path, help='Use staged mesh payloads after verifying bindings')
     parser.add_argument('--samples', type=int, default=128)
     parser.add_argument('--scale', type=int, default=100)
     parser.add_argument('--device', choices=('CPU', 'METAL'), default='CPU')
     parser.add_argument('--blend', type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-    scene = import_scene(args.assets.resolve(), args.world, args.environment)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    scene = import_scene(args.assets.resolve(), args.world, args.environment, args.cooked_meshes)
     scene.render.engine = 'CYCLES'
     if args.device == 'METAL':
         preferences = bpy.context.preferences.addons['cycles'].preferences

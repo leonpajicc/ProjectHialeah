@@ -74,6 +74,60 @@ renderers. The original Blender scene remains the fidelity target. Cutout
 coverage, native canopy density, water transport, and atmospheric scattering
 still need an equivalent full-scene comparison.
 
+## Source geometry and GLB audit
+
+The packed Blender scene is the visual reference. Run the preview exporter with
+`--geometry source` for a held-camera audit that keeps the evaluated triangles
+and every foliage placement. The source mode skips the preview's triangle
+sampling, scan clustering, opacity tessellation and random placement thinning.
+The camera remains fixed without a first-person module.
+
+Source meshes are split by material and cook size. Identical vertex records
+share indices within a chunk, while position, normal, UV and color seams retain
+separate records. VICE stores one UV set and derives its tangent frame. The
+source-mode exporter carries the applicable UV set and packs foliage color and
+coverage into RGBA at the source color resolution. It uses the current VICE
+straight-alpha material for these surfaces. Its sorting, shadow and transmission
+behavior differs from the Blender foliage graph. Water remains the VICE surface
+approximation, and the Blender atmosphere volume stays in the offline reference.
+The full geometry and transparency load is intended for a visual audit.
+
+```sh
+blender -b --factory-startup "$BLEND" --python-exit-code 1 \
+  --python redland/art_review/audit_blender.py -- "$PREVIEW_DIR" glb
+blender -b --factory-startup --python-exit-code 1 \
+  --python redland/art_review/audit_blender.py -- "$PREVIEW_DIR" reimport
+python -m redland.art_review.audit_gltf "$PREVIEW_DIR/crossing.glb" \
+  --report "$PREVIEW_DIR/gltf-materials.json" \
+  --opacity-source "$PREVIEW_DIR/opacity-source.json" \
+  --output-glb "$PREVIEW_DIR/crossing-materials.glb"
+blender -b --factory-startup --python-exit-code 1 \
+  --python redland/art_review/audit_blender.py -- "$PREVIEW_DIR" reimport \
+  --glb "$PREVIEW_DIR/crossing-materials.glb" --label reimport-materials
+```
+
+The clean Blender reimport restores the recorded camera, HDR environment and
+atmosphere separately. The material repair restores the exported foliage
+coverage and leaves the existing geometry accessors intact. Add
+`--terrain-maps "$PREVIEW_DIR/site/assets/textures"` to carry the existing
+crossing terrain bake as glTF PBR texture inputs. This adds an atlas UV set
+without altering the existing geometry streams.
+
+Build the source-geometry VICE project with the pinned CLI, then audit the binary
+assets with Pillow and NumPy. Set `COOKED_CONTENT` to the staged content
+directory inside the project ID folder.
+
+```sh
+python -m redland.art_review.audit_cooked --assets "$PREVIEW_DIR/site/assets" \
+  --cooked "$COOKED_CONTENT" --report "$PREVIEW_DIR/cooked-assets.json"
+```
+
+For the independent Cycles control, pass
+`--cooked-meshes "$COOKED_CONTENT/meshes"` to the matched renderer review
+command above. This loads the staged binary position, normal, UV and triangle
+streams. The prior audit verifies the staged texture base layers and
+material bindings before the control loads the corresponding sources.
+
 ## Sources
 
 - The canal photography reference is Figure 5 of the [Caloosahatchee East and Clewiston Watershed Master Plan](https://portal.floridadisaster.org/mitigation/MitigateFL/External/Watershed%20Planning%20Program/2022%20Cycle%20Documents/Phase%20I%20Watershed%20Master%20Plans/Caloosahatchee%20East%20-%20Clewiston%20WMP%20-%20June%202021.pdf#page=17). The scene is original, with the reference used for the mix of open banks, rock and mature vegetation.
