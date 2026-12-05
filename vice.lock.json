@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3f549541d0a49164e567a2aab559b0d5b5f0c4a7",
-  "status": "Merged VICE shoreline wave response and rain impacts from #446."
+  "revision": "5c2b9fada577ab4eaad2568c01430656c9f49d1b",
+  "status": "Merged VICE texture filtering, matched ray surface guides, and diffuse GI reconstruction from #447."
 }

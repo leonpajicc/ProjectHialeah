@@ -52,6 +52,28 @@ Use W, A, S, D and the mouse to inspect the crossing. Pass `--view towpath` to
 start at the second review camera. The native preview is limited to the canal
 study, and the Cycles art review and native technical acceptance remain open.
 
+## Matched renderer review
+
+Render the same exported mesh, Material and World sources in Cycles to isolate
+renderer differences from the geometry conversion. Pass the global environment
+and the native capture World explicitly.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 \
+  --python redland/render_cycles_reference.py -- \
+  --assets "$PREVIEW_DIR/site/assets" \
+  --world "$PREVIEW_DIR/site/assets/worlds/site.vworld" \
+  --environment "$PREVIEW_DIR/site/assets/environment/sky.venv" \
+  --output "$PREVIEW_DIR/matched-cycles.exr" --samples 96
+```
+
+When reviewing a walking controller capture, use a World source with its recorded
+camera pose. Compare the linear EXR first, then apply VICE's display curve
+with the native exposure. The matched export uses the preview geometry in both
+renderers. The original Blender scene remains the fidelity target. Cutout
+coverage, native canopy density, water transport, and atmospheric scattering
+still need an equivalent full-scene comparison.
+
 ## Sources
 
 - The canal photography reference is Figure 5 of the [Caloosahatchee East and Clewiston Watershed Master Plan](https://portal.floridadisaster.org/mitigation/MitigateFL/External/Watershed%20Planning%20Program/2022%20Cycle%20Documents/Phase%20I%20Watershed%20Master%20Plans/Caloosahatchee%20East%20-%20Clewiston%20WMP%20-%20June%202021.pdf#page=17). The scene is original, with the reference used for the mix of open banks, rock and mature vegetation.
