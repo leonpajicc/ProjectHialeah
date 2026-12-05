@@ -1,6 +1,6 @@
 # Redland canal art review
 
-A Blender Cycles study of the existing canal crossing and pump house. The view looks downstream from the service path at walking height. It uses scanned ground cover, branches and shoreline rocks, layered wheel tracks, cast-concrete bridge construction, and a closed dielectric water volume. The path has leaf litter and live ground cover between the worn wheel lines. Meadow and canopy geometry behind the bridge sit inside the established Redland footprint. The area is an art review scene. The existing playable Redland World remains the engineering fixture.
+A Blender Cycles study of the existing canal crossing and pump house. The view looks downstream from the service path at walking height. It uses scanned ground cover, branches and shoreline rocks, layered wheel tracks, cast-concrete bridge construction, and a closed dielectric water volume. The path has leaf litter and live ground cover between the worn wheel lines. Meadow and canopy geometry behind the bridge sit inside the established Redland footprint. The existing playable Redland World remains the engineering fixture. The canal study also has a standalone native preview for comparing the art inside VICE.
 
 ## Reviews
 
@@ -9,7 +9,7 @@ A Blender Cycles study of the existing canal crossing and pump house. The view l
 | Art | Review the full frame and close crops against South Florida canal photography. Check canopy and palm silhouettes, layers of ground and shore vegetation, irregular grading and surface transitions, buildable structures, material scale and microdetail, believable shore contact and water color, and background depth. The frame must plausibly read as a photograph. |
 | Rendering | Once art passes, use the same scene, materials, lighting, camera, exposure, display transform, and output resolution in Cycles and VICE. Compare linear buffers where practical, and review shadow, reflection, foliage, and atmospheric stability during a native camera move. Report hardware and frame times. Document any material feature mapped approximately. |
 
-Art acceptance remains open. Review the revised royal palm crowns, ground cover and background tree line at both cameras. Repeated rock shelf shapes and the cleanliness of the pump-house materials and hardware still pull the view away from the location photography. The scene is available for art review in Cycles. Native renderer comparison starts with an accepted art revision. The Blender terrain blend and foliage opacity must then be mapped to equivalent VICE material inputs, and the water volume and atmospheric extinction must be included in the technical comparison.
+Art acceptance remains open. Review the revised royal palm crowns, ground cover and background tree line at both cameras. Repeated rock shelf shapes and the cleanliness of the pump-house materials and hardware still pull the view away from the location photography. The scene is available for art review in Cycles. The standalone native preview gives reviewers an earlier look inside VICE. The technical acceptance comparison still needs equivalent foliage opacity, water transport, atmospheric extinction, and display transforms.
 
 ## Reproduce
 
@@ -22,6 +22,35 @@ blender -b --factory-startup --python-exit-code 1 --python redland/art_review/bu
 ```
 
 Add `--view towpath` for the second review camera. Add `--blend /path/to/redland-art-review.blend` for an editable scene with both cameras and packed source images. The build uses one metric coordinate system and a fixed seed for the art layout. The Cycles review uses AgX at +0.27 stops. The HDR environment supplies sky and direct sunlight from the solar disk. It is sampled from the world ray direction and rotated 1.58 radians about the vertical axis. A low-density scattering volume gives distance separation. These are art review settings and are recorded for any later matched rendering comparison.
+
+## Native preview
+
+The standalone preview uses the packed scene, the two authored camera positions,
+and the existing first-person controller. Build into a new directory outside the
+checkout. The terrain export samples the source masks and packed maps into a
+runtime atlas. The dense tree and rock scans use preview meshes, foliage masks
+become approximate cutout geometry, and ground vegetation is thinned with
+distance. Water uses the pinned VICE shader and a local HDR probe captured from
+the study. The preview has simple walkable colliders and uses the VICE display
+transform. The Cycles volume and foliage transmission remain reference features.
+
+Use Pillow built for Blender's Python version. Set `PILLOW_DIR` to a Python
+package directory containing Pillow, `BLEND` to the packed scene, `PREVIEW_DIR` to
+a temporary build directory, `VICE_SRC` to the checkout pinned in
+`vice.lock.json`, and `VICE_BIN` to the CLI built from that checkout.
+
+```sh
+blender -b --factory-startup "$BLEND" --python-exit-code 1 \
+  --python redland/art_review/bake_preview_probe.py -- --output "$PREVIEW_DIR/canal-probe.hdr"
+PYTHONPATH="$PILLOW_DIR" blender -b --factory-startup --python-use-system-env \
+  "$BLEND" --python-exit-code 1 --python redland/art_review/export_vice.py -- \
+  --vice "$VICE_SRC" --output "$PREVIEW_DIR/site" --probe "$PREVIEW_DIR/canal-probe.hdr"
+"$VICE_BIN" project run "$PREVIEW_DIR/site/site.viceproj"
+```
+
+Use W, A, S, D and the mouse to inspect the crossing. Pass `--view towpath` to
+start at the second review camera. The native preview is limited to the canal
+study, and the Cycles art review and native technical acceptance remain open.
 
 ## Sources
 
