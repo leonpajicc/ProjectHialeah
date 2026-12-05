@@ -147,7 +147,7 @@ def canal_verges(g):
             z = edge + landward * rng.uniform(.09, .47)
             for _ in range(rng.randint(2, 4)):
                 grass_tuft(g, x+rng.uniform(-.21,.21), -.037,
-                           z+landward*rng.uniform(0,.07), rng.uniform(.12,.30), rng)
+                           z+landward*rng.uniform(0,.07), rng.uniform(.12,.30), rng, ribbed=False)
 
 
 def water_normals(destination):
