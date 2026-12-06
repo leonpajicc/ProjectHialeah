@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "298c527ce7ab0445658c1334404c59fe5acc9ab7",
+  "revision": "c5ae40c12289f0a66723455549da4a6f283b9e99",
   "status": "VICE masked directional shadows and dielectric water reflection corrections."
 }
