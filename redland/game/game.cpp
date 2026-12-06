@@ -39,8 +39,9 @@ class Redland final : public hialeah::FirstPersonWalk {
         constexpr double radians = 3.141592653589793 / 180.0;
         const double time = static_cast<double>(clock.ticks) / static_cast<double>(clock.ticks_per_second);
         const double day = std::fmod(time, 1440.0) / 1440.0 * 2 * 3.141592653589793;
-        const double elevation = std::asin(std::sin(74.5299*radians) * std::cos(day));
-        const double yaw = -67.8308*radians + day;
+        // The starting pose and radiance match SITE_DAYLIGHT in weather.py.
+        const double elevation = std::asin(std::sin(47.856445*radians) * std::cos(day));
+        const double yaw = -124.760733*radians + day;
         const float sy = static_cast<float>(std::sin(yaw*.5));
         const float cy = static_cast<float>(std::cos(yaw*.5));
         const float sp = static_cast<float>(std::sin(-elevation*.5));
@@ -50,8 +51,8 @@ class Redland final : public hialeah::FirstPersonWalk {
         LightControl sun;
         sun.rotation[0] = cy*sp; sun.rotation[1] = sy*cp;
         sun.rotation[2] = -sy*sp; sun.rotation[3] = cy*cp;
-        sun.color = {1, .9336F - .18F*horizon, .8572F - .4F*horizon};
-        sun.intensity = 8.46F*altitude*(1.0F-.95F*rain_amount_);
+        sun.color = {1, .92F - .18F*horizon, .81F - .4F*horizon};
+        sun.intensity = 3.91117F*altitude*(1.0F-.95F*rain_amount_);
         sun.enabled = altitude > 0 ? 1U : 0U;
         (void)context.control_light(hialeah::id(0x35), sun);
     }

@@ -18,6 +18,12 @@ WEATHER = {
     'day': Weather('midday-sky.hdr', 1.16, -121.91, (.59978, .085945), (7.0305, 6.5635, 6.0266)),
     'rain': Weather('rain-sky.hdr', .55, 25),
 }
+# The canal study's packed Kloofendal HDR, rotated into Redland's world axes.
+# The direct-light split is calibrated against the native Blender-camera control.
+SITE_DAYLIGHT = Weather(
+    'site-clear.hdr', .93, -180.527334, (.5950927734, .2341308594),
+    tuple(2.9 * channel / .93 for channel in (1.0, .92, .81)),
+)
 RAIN_BANDS = (
     'a9ea1ea0-4b51-4dbd-91c8-000000000031',
     'a9ea1ea0-4b51-4dbd-91c8-000000000032',
