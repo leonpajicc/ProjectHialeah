@@ -57,7 +57,7 @@ def inventory(scene):
     }
 
 
-def render(scene, output, samples):
+def render(scene, output, samples, lighting_passes=False):
     scene.render.engine = 'CYCLES'
     cycles = bpy.context.preferences.addons['cycles'].preferences
     cycles.compute_device_type = 'METAL'
@@ -70,7 +70,11 @@ def render(scene, output, samples):
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = 1280, 720
     scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = 'OPEN_EXR'
+    if lighting_passes:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from redland.art_review.cycles_passes import enable_lighting_passes
+        enable_lighting_passes(scene)
+    scene.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER' if lighting_passes else 'OPEN_EXR'
     scene.render.image_settings.color_depth = '32'
     scene.render.filepath = str(output)
     bpy.ops.render.render(write_still=True)
@@ -80,6 +84,7 @@ p=argparse.ArgumentParser()
 p.add_argument('out',type=Path)
 p.add_argument('stage',choices=['source','glb','original-render','reimport'])
 p.add_argument('--samples',type=int,default=48)
+p.add_argument('--lighting-passes', action='store_true')
 p.add_argument('--glb',type=Path,help='Alternative GLB to read in the clean reimport')
 p.add_argument('--label',default='reimport',help='Name for clean reimport inventory and EXR')
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
@@ -129,7 +134,7 @@ if a.stage in ('source','glb'):
             export_all_vertex_colors=True,export_attributes=True,export_animations=False,
             export_cameras=True,use_renderable=True,export_shared_accessors=True)
 elif a.stage=='original-render':
-    render(scene,root/'original.exr',a.samples)
+    render(scene,root/'original.exr',a.samples,a.lighting_passes)
 else:
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
@@ -173,4 +178,4 @@ else:
     material.node_tree.links.new(scatter.outputs[0],nodes.new('ShaderNodeOutputMaterial').inputs['Volume'])
     volume.data.materials.clear()
     volume.data.materials.append(material)
-    render(scene,root/f'{a.label}.exr',a.samples)
+    render(scene,root/f'{a.label}.exr',a.samples,a.lighting_passes)

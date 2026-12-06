@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "0861f69ab68334ec2a30f89a08bf45b57bcc37e5",
-  "status": "VICE Blender production export, foliage coverage and instanced visibility planning."
+  "revision": "298c527ce7ab0445658c1334404c59fe5acc9ab7",
+  "status": "VICE masked directional shadows and dielectric water reflection corrections."
 }
