@@ -1,0 +1,10 @@
+[
+  {"id":"service","label":"Service road into working farmland","position":[-69.9,1.63,22.4],"target":[-70.5,45]},
+  {"id":"drainage","label":"Culvert, rough verge and neighboring rows","position":[-73.6,1.63,37.8],"target":[-57,59]},
+  {"id":"west-crops","label":"Managed field and western windbreak","position":[-75.0,1.63,-26],"target":[-102,-37]},
+  {"id":"bridge-arrival","label":"Bridge landing and agricultural junction","position":[0.4,1.63,-83],"target":[-12,-112]},
+  {"id":"receiving","label":"Receiving apron and stock staging","position":[18.4,1.63,0.3],"target":[22.5,-5.2]},
+  {"id":"residential","label":"Residential frontage and shelter planting","position":[58,1.63,-115],"target":[88,-122]},
+  {"id":"east-horizon","label":"East agricultural horizon","position":[94,1.63,-127],"target":[126,-118]},
+  {"id":"south-grove","label":"South field horizon","position":[30,1.63,-155],"target":[42,-187]}
+]

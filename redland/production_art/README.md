@@ -73,3 +73,77 @@ python3 -m redland.production_art.review --build production-build.json \
 ```
 
 Reference layout and operation came from documented South Dade wholesale nurseries. The fence and road surface are authored CC0 materials and geometry, and the site placement, grade and sign are specific to the fictional Redland facility. [Redland Nursery](https://www.redlandnursery.com/) · [Redland Farm Life](https://www.redlandfarmlife.com/) · [Poly Haven fence kit](https://polyhaven.com/a/modular_chainlink_fence) · [Poly Haven scanned gravel](https://polyhaven.com/a/gravel_ground_01)
+
+## Working landscape and master site
+
+The metre-based [master site](master-site.json) assigns a use and circulation
+connections to each district. Trucks use the west approach and the south
+field junction. Workers cross the canal between propagation and receiving.
+The public approach terminates at the packing house. The residential street
+and yards have a separate frontage. Beyond the playable boundary, aligned
+production rows and windbreaks give neighboring parcels their own land use.
+Use +X east and +Z as the north/service-gate end of the playable layout when
+staging this fictional site.
+
+The composition adds planted and fallow rows, low berms with feathered soil
+edges, a lined road crossing with paired culvert mouths, utility service and
+sagged distribution lines, and breaks in the grass for sticks and dry verge.
+West working fields and the adjoining nursery receive the production rows.
+The east and south boundaries gain layered shelter planting. The culvert is a
+visual drainage assembly. It sits beyond the retained collision boundary.
+
+Ground cover, branch fragments, receiving stock and utility equipment use
+authored Poly Haven models with the supplied UVs, texture coverage and PBR
+maps. The field rows use a separate farm soil scan with feathered margins.
+Receiving and nursery staging place equipment to the side of the loading
+doors and working aisle. The asset catalog records
+source URLs, CC0 license and SHA-256 per file. The branch and shrub scans use
+compact Blender derivatives with their original texture coordinates. Keep
+the source downloads in the asset cache and use derived, culled 12 m chunks
+for the runtime ground cover. The master plan records the crop and shelter
+spacing directly. Do not bake paid source assets into this public checkout.
+
+```sh
+python3 -m redland.production_art.working_landscape \
+  --source /path/to/northwest-frontage/world-assets \
+  --output redland/world-assets --cache /path/to/art-source-cache
+vice project build redland/redland.viceproj > working-landscape-build.json
+python3 -m redland.production_art.review --build working-landscape-build.json \
+  --world-cooker /path/to/vice_world_cooker --capture /path/to/vice_render_reference \
+  --views redland/production_art/site-survey.json --output working-landscape-review --walk
+```
+
+To rebuild compact scan geometry, run Blender 4.5.2 in background mode using
+`--python redland/production_art/export_site_derivatives.py`. Pass
+`-- --cache /path/to/art-source-cache --output redland/production_art/reference/working-site-meshes.json.gz`.
+The source files in the asset catalog are the high-detail masters.
+
+### Production review
+
+1. Resolve each district in plan and section before adding set dressing. Establish
+   continuous circulation, grading, drainage outlets, view lines, planted edges
+   and how each neighboring parcel meets the road.
+2. Author one complete assembly per building family in Blender. Use metre scale,
+   ground-level pivots, working thresholds and doors, consistent material texel
+   density, explicit collision meshes and visible drainage. Review the complete
+   frontage, service side, rear and interior before repeating the kit.
+3. Add each vegetation family with its species or cultivar, origin, near and far
+   silhouettes, alpha coverage, material slots and collision policy recorded.
+   Keep the artist source alongside a documented runtime derivative. Establish
+   the silhouette at the distant boundary, the working layout in the middle
+   distance, and ground cover at foot level within the same composition.
+4. Cook and review in VICE at player height from both travel directions. Check
+   the bridge landings, loading threshold, shade aisle, residential side
+   elevations and every boundary in day and rain. Reject floating geometry,
+   blocked access, visible tile seams, implausible runoff, and vegetation that
+   loses its coverage in motion.
+
+Two production gates are still open for this revision. Buildings and interiors
+need original architectural work and an end-to-end native walk across those
+spaces. The vegetation palette still needs region-specific mature canopy
+variety and a full review of the playable district in motion. The VICE
+performance benchmark uses its independently pinned, frozen World and route.
+
+Regional references cover the working layout and plant nursery typology.
+[UF/IFAS nursery layout and drainage](https://ask.ifas.ufl.edu/publication/EP034) ·
+[Miami-Dade South Dade historic survey](https://www.miamidade.gov/resources/economy/historic-preservation/documents/south-dade-corridor.pdf#page=58)
