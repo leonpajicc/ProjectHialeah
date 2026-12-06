@@ -22,7 +22,8 @@ METRICS = (
     "render_ms", "gpu_ms", "encode_ms", "prepare_ms", "residency_ms", "submit_ms",
     "geometry_bytes", "texture_bytes", "metal_allocated_bytes", "ray_scene_bytes",
     "resident_instances", "cluster_candidates", "legacy_color_draws", "frustum_survivors",
-    "hiz_survivors", "resident_objects", "frustum_objects", "hiz_objects", "blas_builds", "blas_refits", "tlas_builds", "tlas_refits", "tlas_reuses",
+    "hiz_survivors", "resident_objects", "frustum_objects", "hiz_objects", "blas_builds", "blas_refits",
+    "tlas_builds", "tlas_refits", "tlas_reuses", "shadow_cascades_rendered", "shadow_cascades_reused",
 )
 
 
@@ -110,8 +111,12 @@ def main():
     parser.add_argument("--replay-frames", type=int, default=196)
     parser.add_argument("--replay-ticks-per-frame", type=int, default=30)
     parser.add_argument("--detail", action="store_true", help="Also collect separate instrumented pass samples")
+    parser.add_argument("--screenshots", action="store_true",
+                        help="Save one matched 1280 × 720 PNG per renderer and held view")
     parser.add_argument("--max-regression", type=float, help="Maximum fractional increase in held-view p95")
     parser.add_argument("--max-display-mae", type=float, help="Maximum mean absolute 8-bit channel difference")
+    parser.add_argument("--require-shadow-reuse", action="store_true",
+                        help="Require every warmed candidate hold to reuse its raster shadow cascades")
     args = parser.parse_args()
     if args.frames < 5:
         parser.error("Use at least five measured frames")
@@ -165,8 +170,20 @@ def main():
             result = {"world_sha256": sha256(cooked), "camera": cameras[view]}
             for name, binary in binaries.items():
                 out = args.output / f"{view}-{name}"
-                result[name], _ = capture(binary, manifest, scratch / "content", out, args.frames)
-                capture(binary, manifest, scratch / "content", scratch / f"quality-{name}", 3, images=True)
+                result[name], rows = capture(binary, manifest, scratch / "content", out, args.frames)
+                if name == "candidate" and args.require_shadow_reuse and any(
+                        int(row.get("shadow_cascades_reused", 0)) == 0 or
+                        int(row.get("shadow_cascades_rendered", 0)) != 0 for row in rows):
+                    failures.append(f"{view}: candidate did not reuse all cascades throughout the warmed hold")
+                quality = scratch / f"quality-{name}"
+                capture(binary, manifest, scratch / "content", quality, 3, images=True)
+                if args.screenshots:
+                    from PIL import Image
+
+                    png = args.output / f"{view}-{name}.png"
+                    with Image.open(quality / "2-display.ppm") as display:
+                        display.save(png)
+                    result.setdefault("screenshots", {})[name] = png.name
                 if args.detail:
                     result[f"{name}_detail"], _ = capture(
                         binary, manifest, scratch / "content", args.output / f"{view}-{name}-detail", 5, detail=True)
