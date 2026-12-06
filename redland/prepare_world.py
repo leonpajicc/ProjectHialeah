@@ -24,8 +24,8 @@ def main():
     process_env = {**os.environ, 'PYTHONPATH': str(args.blender_python.resolve())}
     fetch_assets(source / 'canal')
 
-    def run(*argv):
-        subprocess.run(argv, cwd=root, env=process_env, check=True)
+    def run(*argv, env=None):
+        subprocess.run(argv, cwd=root, env=env, check=True)
 
     with TemporaryDirectory(prefix='redland-cook-') as temporary:
         work = Path(temporary)
@@ -38,7 +38,7 @@ def main():
             '--python', script/'bake_preview_probe.py', '--', '--output', probe)
         run(blender, '-b', '--factory-startup', blend, '--python-use-system-env',
             '--python-exit-code', '1', '--python', script/'export_vice.py', '--',
-            '--canal-site', '--vice', engine, '--output', work/'canal', '--probe', probe)
+            '--canal-site', '--vice', engine, '--output', work/'canal', '--probe', probe, env=process_env)
         run(sys.executable, '-m', 'redland.build_nursery', '--engine-source', engine,
             '--source-dir', source/'nursery', '--canal-export', work/'canal'/'assets')
 

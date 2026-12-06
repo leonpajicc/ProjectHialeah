@@ -673,8 +673,11 @@ def export_collisions():
         solid('west-limit', (-11.9, 1, -19), (.2, 4, 50))
         solid('east-limit', (11.9, 1, -19), (.2, 4, 50))
 
+    structures = ('Panel bridge deck', 'Pump house masonry', 'Bridge rail')
+    if not args.canal_site:
+        structures += ('Galvanized rail upright',)
     for obj in scene_objects:
-        if obj.name.startswith(('Panel bridge deck', 'Pump house masonry', 'Bridge rail')):
+        if obj.name.startswith(structures):
             world_bounds = np.array([axis @ (obj.matrix_world @ Vector(corner)) for corner in obj.bound_box])
             low, high = world_bounds.min(axis=0), world_bounds.max(axis=0)
             solid('collision/' + obj.name, (low + high) / 2, high - low)
