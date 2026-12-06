@@ -4,7 +4,7 @@ Development codename for Pajić Studios' modern military FPS, powered by VICE En
 
 ## Status
 
-Phase 0 foundation. The native movement fixture is deliberately invisible and is only for engineering verification. No production models or textures have been acquired or accepted yet. No claim of a playable combat build or visual fidelity is made.
+Redland has a native first-person environment for world and rendering development. The separate Phase 0 fixture covers engine and gameplay integration. Redland's art and frame-time gates remain open.
 
 - First playable forces: U.S. Air Force Security Forces; Luftwaffe airfield protection personnel (proposed opposing exercise force).
 - First map: Redland, an original South Florida-inspired environment, not a real-world installation or replica.
@@ -23,6 +23,6 @@ python tools/check_assets.py
 
 Bootstrap prints the native VICE CLI path. Run `python tools/check_fixture.py --vice <path-to-vice>` to build the engineering fixture, execute its staged module with authored physics, and verify deterministic playback and checkpoint restart. The native CI matrix runs this check on macOS ARM64 and Windows x64. Desktop input, audio, and rendering require separate validation. The production asset gate rejects incomplete inventories.
 
-The [Redland nursery scene](redland/README.md) has a first-person route through the packing yard, shade nursery, irrigation canal, and farm service loop. It runs in separate midday and rain builds. The [gravel material swatch](lab/redland-gravel/README.md) is available separately in Hialeah Lab.
+The [Redland World](redland/README.md) connects the packing yard, nursery, improved canal, and farm service roads in one playable map. Weather changes while the game runs. Hialeah Lab includes a [gravel material swatch](lab/redland-gravel/README.md).
 
 This repository is public. Do not commit private references, restricted material or assets without redistribution rights. Store large approved source assets with an appropriate LFS workflow before committing them; do not publish third-party source files without permission.

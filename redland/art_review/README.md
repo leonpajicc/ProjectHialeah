@@ -1,6 +1,6 @@
 # Redland canal art review
 
-A Blender Cycles study of the existing canal crossing and pump house. The view looks downstream from the service path at walking height. It uses scanned ground cover, branches and shoreline rocks, layered wheel tracks, cast-concrete bridge construction, and a closed dielectric water volume. The path has leaf litter and live ground cover between the worn wheel lines. Meadow and canopy geometry behind the bridge sit inside the established Redland footprint. The existing playable Redland World remains the engineering fixture. The canal study also has a standalone native preview for comparing the art inside VICE.
+A Blender Cycles study of the existing canal crossing and pump house. The view looks downstream from the service path at walking height. It uses scanned ground cover, branches and shoreline rocks, layered wheel tracks, cast-concrete bridge construction, and a closed dielectric water volume. The path has leaf litter and live ground cover between the worn wheel lines. Meadow and canopy geometry behind the bridge sit inside the established Redland footprint. The [playable Redland World](../README.md) imports the bridge, pump house, canal bed, water and planting from this recipe. The standalone export provides a controlled reference for renderer and artwork comparison.
 
 ## Reviews
 

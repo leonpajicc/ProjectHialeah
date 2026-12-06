@@ -13,6 +13,7 @@ from tools.prepare_gravel import acquire
 from .canal import (EAST_LIMIT, NORTH_LIMIT, PROBE_CENTER, WATER_CENTER, WEST_LIMIT,
                     canal_colliders, canal_details, water_normals)
 from .weather import RAIN_BANDS, WEATHER, rain_mesh
+from .site_layout import import_canal, in_canal, site_floor, surrounding_land, prepare_site_textures, runtime_id
 from .worker import worker
 from .geometry import Geometry, fields
 from .nursery import (AWNING_BOX, LANE_ATLAS, LANE_WET_AREAS, PLANTING_ATLAS,
@@ -114,7 +115,7 @@ def install(source,destination):
         shutil.copyfile(source,destination)
 
 
-def prepare(source,engine,asset_root,weather):
+def prepare(source,engine,asset_root,weather,unified=False):
     from PIL import Image
 
     source.mkdir(parents=True,exist_ok=True)
@@ -135,7 +136,8 @@ def prepare(source,engine,asset_root,weather):
         'concrete-orm.png': (.63, .94),
     }
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
-        if name.endswith('.hdr') and name != WEATHER[weather].panorama:
+        active_skies = (WEATHER['day'].panorama, WEATHER['rain'].panorama) if unified else (WEATHER[weather].panorama,)
+        if name.endswith('.hdr') and name not in active_skies:
             # Older asset generators installed every panorama beside the environment.
             (asset_root/'environment'/name).unlink(missing_ok=True)
             continue
@@ -319,7 +321,7 @@ def write_arrival_road(assets, source, raining):
         result.save(assets/'textures'/f'arrival-road-{channel}.png')
 
 
-def write_materials(assets, worker_materials, raining):
+def write_materials(assets, worker_materials, raining, unified=False):
     textures=assets/'textures'
     for name,value in {'white':(255,255,255),'flat':(128,128,255),'data':(255,255,255)}.items():
         (textures/(name+'.ppm')).write_bytes(b'P6\n1 1\n255\n'+bytes(value))
@@ -373,7 +375,7 @@ def write_materials(assets, worker_materials, raining):
         'emissive_color 0 0 0\nemissive_intensity 0\n'
         'sampler linear linear linear repeat repeat repeat 8\n')
 
-    if raining:
+    if raining or unified:
         (assets/'materials'/'rain_streaks.vmat').write_text(
             f'vice-render-material 5\nid {identity("material:rain_streaks")}\n'
             'shader "shaders/vice_surface_v3.hlsl"\nvertex vice_surface_vs\nfragment vice_surface_fs\n'
@@ -386,17 +388,26 @@ def write_materials(assets, worker_materials, raining):
             'sampler linear linear linear repeat repeat repeat 1\n')
 
 
-def write_world(geometry,assets,rng,weather,ambience):
+def write_world(geometry,assets,rng,weather,ambience,canal=None):
     world=['vice-world-source 1','region 1 10 0 0 0 0 0 0 full none']
     for surface in sorted(geometry.vertices):
         world.extend(f'resource {identity(role+":"+surface)}' for role in ('mesh','material'))
     world.extend(f'resource {identity("sound:"+name)}' for name in ambience)
-    world.append(f'resource {identity("canal-probe")}')
+    if canal is None:
+        world.append(f'resource {identity("canal-probe")}')
+    else:
+        world.extend(row for row in canal if row.startswith('resource '))
+        world.extend(f'resource {runtime_id(index)}' for index in (0x38, 0x3a, 0x3b))
 
     def entity(name,position,components,pose=POSE):
         world.append(f'entity {identity(name)} spatial {fields(position)} 1 transform {pose} {components}')
 
     def visible(name,surface,position=(0,0,0),pose=POSE):
+        if canal is not None and name == surface == 'asphalt':
+            world.append(f'entity {runtime_id(0x36)} spatial {fields(position)} 1 transform {pose} '
+                         f'resource render_mesh {identity("mesh:asphalt")} '
+                         f'resource render_material {identity("material:asphalt")}')
+            return
         entity(name,position,f'resource render_mesh {identity("mesh:"+surface)} '
                f'resource render_material {identity("material:"+surface)}',pose)
 
@@ -408,9 +419,12 @@ def write_world(geometry,assets,rng,weather,ambience):
                            'stock_leaves_distant','shrub','fern_0','fern_1','nursery_crate','rain_streaks','canal_water') and not surface.startswith('worker_'):
             visible(surface,surface)
 
-    visible('canal_water','canal_water',WATER_CENTER)
-    entity('canal-reflection',PROBE_CENTER,
-           f'reflection_probe 48 12 8 14 10 enabled resource reflection_environment {identity("canal-probe")}')
+    if canal is None:
+        visible('canal_water','canal_water',WATER_CENTER)
+        entity('canal-reflection',PROBE_CENTER,
+               f'reflection_probe 48 12 8 14 10 enabled resource reflection_environment {identity("canal-probe")}')
+    else:
+        world.extend(row for row in canal if row.startswith('entity '))
     palms=[(-9.6,.01,2.7,1.08),(-11.8,0,-7.5,.90),(-6.28,0,-10.5,.78),
            (8.0,0,7.6,.92),(3.9,0,-20.5,.75),(25,0,-6.9,.73),
            (-25,0,-20,1.15),(-2.51,.132,-13.84,.48),
@@ -418,6 +432,8 @@ def write_world(geometry,assets,rng,weather,ambience):
            (33,0,-110,1.05),(-33,0,-98,.92)]
     for index,(x,y,z,size) in enumerate(palms):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
+        if canal is not None and in_canal(x,z):
+            continue
         for surface in palmsurfaces:
             visible(f'{surface}-{index}',surface,(x,y,z),pose)
 
@@ -442,6 +458,15 @@ def write_world(geometry,assets,rng,weather,ambience):
         (-32,-113,1.67),(-19,-118,1.42),(-13,-111,1.18),(-6,-120,1.43),
         (10,-114,1.28),(16,-120,1.60),(24,-111,1.45),(38,-121,1.58),
     )
+    if canal is not None:
+        horizon = Random(7231)
+        west_windbreak = [(-83 + horizon.uniform(-2,2), z + horizon.uniform(-3,3), horizon.uniform(1.13,1.95))
+                          for z in range(-150,33,8)]
+        field_windbreak = [(x + horizon.uniform(-3,3), -149 + horizon.uniform(-4,4), horizon.uniform(1.14,2.2))
+                           for x in range(-68,98,7)]
+        east_windbreak = [(94 + horizon.uniform(-3,3), z + horizon.uniform(-2,2), horizon.uniform(1.0,1.72))
+                          for z in range(-133,15,9)]
+        windbreaks += tuple(west_windbreak + field_windbreak + east_windbreak)
     windbreak_rng = Random(792)
     coast.extend((x,z,size,windbreak_rng.uniform(-3.14,3.14)) for x,z,size in windbreaks)
     dense_windbreak = {
@@ -451,6 +476,8 @@ def write_world(geometry,assets,rng,weather,ambience):
     for index,(x,z,size,angle) in enumerate(coast):
         pose=fields((*orientation(angle,0),size,size,size))
         variant='near' if index==0 or (x,z) in dense_windbreak else 'distant'
+        if canal is not None and in_canal(x,z):
+            continue
         for part in COAST_PARTS:
             surface=f'coast_{part}_{variant}'
             visible(f'{surface}-{index}',surface,(x,-.02,z),pose)
@@ -468,7 +495,8 @@ def write_world(geometry,assets,rng,weather,ambience):
                 depth = z + 1.21*(item-(count-1)/2) + rows_rng.uniform(-.17,.17)
                 scale = rows_rng.uniform(.27,.43)
                 pose = fields((*orientation(rows_rng.uniform(0,tau),0),scale,scale,scale))
-                visible(f'propagation-{row}-{plot}-{item}','fern_1',(x,.07,depth),pose)
+                if canal is None or not in_canal(x,depth):
+                    visible(f'propagation-{row}-{plot}-{item}','fern_1',(x,.07,depth),pose)
     for index,(x,y,z,angle) in enumerate(((-6.25,.063,-2.03,.13),(-6.25,.313,-2.04,.17),
                                          (-4.91,.68,-4.25,.28))):
         visible(f'nursery-crate-{index}','nursery_crate',(x,y,z),fields((*orientation(angle,0),1,1,1)))
@@ -487,7 +515,8 @@ def write_world(geometry,assets,rng,weather,ambience):
                  (12,-65.4,1.14),(27,-65.2,1.04),(30,-75.8,.91),(38,-76.3,.81),(8,-78,.70)]
     for index,(x,z,size) in enumerate(understorey):
         pose=fields((*orientation(rng.uniform(-3.14,3.14),0),size,size,size))
-        visible(f'shrub-{index}','shrub',(x,0,z),pose)
+        if canal is None or not in_canal(x,z):
+            visible(f'shrub-{index}','shrub',(x,0,z),pose)
 
     # Irregular lower canopy behind the towpaths, with open maintenance access.
     canal_shrubs = (
@@ -504,22 +533,23 @@ def write_world(geometry,assets,rng,weather,ambience):
     for index, (x, z, scale) in enumerate(canal_shrubs):
         yaw = windbreak_rng.uniform(-tau, tau)
         pose = fields((*orientation(yaw, 0), scale, scale, scale))
-        visible(f'canal-shrub-{index}', 'shrub', (x, -.025, z), pose)
+        if canal is None:
+            visible(f'canal-shrub-{index}', 'shrub', (x, -.025, z), pose)
 
     worker_pose=fields((*orientation(-.55,0),1,1,1))
     for surface in sorted(geometry.vertices):
         if surface.startswith('worker_'):
             visible(surface,surface,(-4.76,.005,-2.95),worker_pose)
-    if weather == 'rain':
+    if weather == 'rain' or canal is not None:
         for index, entity_id in enumerate(RAIN_BANDS):
-            world.append(f'entity {entity_id} spatial -8.05 {index*4-4} 2.2 1 transform {POSE} '
+            world.append(f'entity {entity_id} spatial -8.05 {index*4-4 if weather == "rain" else -40} 2.2 1 transform {POSE} '
                          f'resource render_mesh {identity("mesh:rain_streaks")} '
                          f'resource render_material {identity("material:rain_streaks")}')
 
     solid='rigid_box static 0.5 0.5 0.5 0 0 0 0 0 0 1 0 discrete solid'
     for name,pos,dimensions in (
-        ('yard-floor',(0,-.50,-21),(210,1,92)),
-        ('field-floor',(0,-.50,-95),(210,1,40)),
+        *((( 'yard-floor',(0,-.50,-21),(210,1,92)),
+           ('field-floor',(0,-.50,-95),(210,1,40))) if canal is None else site_floor()),
         ('loading-awning',AWNING_BOX[:3],AWNING_BOX[3:]),
         ('receiving-roof',RECEIVING_ROOF[:3],RECEIVING_ROOF[3:]),
         ('west-wall',(5.5,2.6,-13),(.26,5.2,12)),
@@ -540,10 +570,10 @@ def write_world(geometry,assets,rng,weather,ambience):
         ('display-crates',(-6.25,.316,-2.03),(.55,.50,.46)),
         ('pump-cabinet',(5.08,.52,-13.6),(.77,.68,1.02)),
         ('planted-splitter',(-2.58,.066,-13.7),(2.03,.132,6.98)),
-        ('south-boundary',(0,1.7,16),(112,3.4,.40)),
-        ('west-boundary',(WEST_LIMIT,1.7,-46),(.40,3.4,124)),
-        ('east-boundary',(EAST_LIMIT,1.7,-46),(.40,3.4,124)),
-        *canal_colliders(),
+        *((('south-boundary',(0,1.7,16),(112,3.4,.40)),
+           ('west-boundary',(WEST_LIMIT,1.7,-46),(.40,3.4,124)),
+           ('east-boundary',(EAST_LIMIT,1.7,-46),(.40,3.4,124)),
+           *canal_colliders()) if canal is None else surrounding_land()),
     ):
         entity(name,pos,solid,fields((0,0,0,1,*dimensions)))
     for x,width in ((6.8,2.6),(10,4),(13.1,1.55),(19.2,1.55),(26.1,8.8)):
@@ -554,7 +584,8 @@ def write_world(geometry,assets,rng,weather,ambience):
                  'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0')
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
-                 'camera perspective 47 0.05 205 primary')
+                 'camera perspective 47 0.05 205 primary' +
+                 (f' resource sky_environment {runtime_id(0x3a)}' if canal is not None else ''))
     profile = WEATHER[weather]
     if profile.sun_uv:
         u,v = profile.sun_uv
@@ -563,14 +594,24 @@ def write_world(geometry,assets,rng,weather,ambience):
         sun_color=fields(channel/profile.sun_rgb[0] for channel in profile.sun_rgb)
         sun_intensity=profile.sun_rgb[0]*profile.sky_intensity
         sun_pose=fields((*orientation(radians(90-longitude),radians(-elevation)),1,1,1))
-        entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
+        if canal is None:
+            entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
+        else:
+            world.append(f'entity {runtime_id(0x35)} spatial 0 10 0 1 transform {sun_pose} '
+                         f'light directional {sun_color} {sun_intensity:.6g} enabled')
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
     for name,(position,gain,reference_distance,max_distance) in ambience.items():
-        entity(name,position,f'audio_emitter {identity("sound:"+name)} 0 {gain} 1 '
-               f'{reference_distance} {max_distance} 1 1')
-    (assets/'worlds'/'nursery.vworld').write_text('\n'.join(world)+'\n')
+        component = (f'audio_emitter {identity("sound:"+name)} 0 {gain} 1 '
+                     f'{reference_distance} {max_distance} 1')
+        if canal is not None and name == 'rain-concrete':
+            world.append(f'entity {runtime_id(0x34)} spatial {fields(position)} 1 transform {POSE} '
+                         f'audio_emitter {identity("sound:"+name)} 0 0 1 '
+                         f'{reference_distance} {max_distance} 0 1')
+        else:
+            entity(name,position,component+' 1')
+    (assets/'worlds'/('nursery.vworld' if canal is None else 'redland.vworld')).write_text('\n'.join(world)+'\n')
 
 
 def main():
@@ -578,19 +619,28 @@ def main():
     parser.add_argument('--engine-source',type=Path,required=True)
     parser.add_argument('--source-dir',type=Path,default=LAB/'source')
     parser.add_argument('--weather',choices=WEATHER,default='day')
+    parser.add_argument('--canal-export',type=Path,help='Cook the single Redland World using the canal-site export')
     args=parser.parse_args()
+    unified = args.canal_export is not None
+    if unified and args.weather != 'day':
+        parser.error('The unified World starts in daylight and switches weather in game')
     raining = args.weather == 'rain'
-    assets=LAB/('rain-assets' if raining else 'assets')
-    prepare(args.source_dir,args.engine_source,assets,args.weather)
-    ambience = AMBIENCE | ({'rain-concrete': ((0,2,-26),.41,22,100)} if raining else {})
+    assets=LAB/('world-assets' if unified else 'rain-assets' if raining else 'assets')
+    if unified and assets.exists():
+        shutil.rmtree(assets)
+    prepare(args.source_dir,args.engine_source,assets,args.weather,unified)
+    ambience = AMBIENCE | ({'rain-concrete': ((0,2,-26),.41,22,100)} if raining or unified else {})
     for name in ('damp','hedge_bark','hedge_leaves','grove_bark','grove_leaves'):
         (assets/'meshes'/f'{name}.vmesh').unlink(missing_ok=True)
         (assets/'materials'/f'{name}.vmat').unlink(missing_ok=True)
     geometry=Geometry()
     rng=Random(30126)
-    grounds(geometry,rng)
-    canal_details(geometry)
-    if raining:
+    grounds(geometry,rng,unified)
+    if unified:
+        surrounding_land(geometry)
+    else:
+        canal_details(geometry)
+    if raining or unified:
         rain_mesh(geometry)
     packing_house(geometry)
     receiving(geometry,args.source_dir)
@@ -610,17 +660,35 @@ def main():
     write_ambience(assets,ambience)
     write_arrival_road(assets,args.source_dir,raining)
     write_planting_ground(assets,args.source_dir)
-    write_materials(assets,worker_materials,raining)
-    write_world(geometry,assets,rng,args.weather,ambience)
+    write_materials(assets,worker_materials,raining,unified)
+    canal = import_canal(args.canal_export,assets) if unified else None
+    write_world(geometry,assets,rng,args.weather,ambience,canal)
     profile = WEATHER[args.weather]
     sun_disk = f'lighting_sun_disk {fields(profile.sun_uv)} 1.15\n' if profile.sun_uv else ''
+    daylight = runtime_id(0x3a) if unified else identity("daylight")
     (assets/'environment'/'daylight.venv').write_text(
-        f'vice-environment 1\nid {identity("daylight")}\n'
+        f'vice-environment 1\nid {daylight}\n'
         f'image "environment/{profile.panorama}"\ncolor_space linear\nscope global\n'
         f'intensity {profile.sky_intensity}\nbackground_intensity {profile.sky_intensity}\n'
         f'rotation_degrees {profile.rotation}\n{sun_disk}'
         'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
         'brdf_lut_size 96\nsamples 24\n')
+    if unified:
+        rain = WEATHER['rain']
+        (assets/'environment'/'overcast.venv').write_text(
+            f'vice-environment 1\nid {runtime_id(0x3b)}\n'
+            f'image "environment/{rain.panorama}"\ncolor_space linear\nscope global\n'
+            f'intensity {rain.sky_intensity}\nbackground_intensity {rain.sky_intensity}\n'
+            f'rotation_degrees {rain.rotation}\nirradiance_size 48 24\nspecular_size 1024 512\n'
+            'specular_mips 9\nbrdf_lut_size 96\nsamples 24\n')
+        dry_road = (assets/'materials/asphalt.vmat').read_text()
+        (assets/'materials/wet-road.vmat').write_text(
+            dry_road.replace(str(identity('material:asphalt')), runtime_id(0x38))
+            .replace('base_color 1 1 1 1', 'base_color .77 .80 .83 1')
+            .replace('roughness 0.99', 'roughness 0.64'))
+        prepare_site_textures(assets)
+        print(LAB/'redland.viceproj')
+        return
     reflection = assets/'environment'/'canal-probe.hdr'
     reflection.write_bytes(gzip.decompress((LAB/'art'/f'canal-probe-{args.weather}.hdr.gz').read_bytes()))
     reflection.with_suffix('.venv').write_text(

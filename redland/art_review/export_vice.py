@@ -23,6 +23,7 @@ parser.add_argument('--vice', required=True, type=Path)
 parser.add_argument('--hialeah', default=Path(__file__).resolve().parents[2], type=Path)
 parser.add_argument('--view', default='crossing', choices=('crossing', 'towpath'))
 parser.add_argument('--probe', type=Path)
+parser.add_argument('--canal-site', action='store_true', help='Export resources for the shared Redland World')
 parser.add_argument('--geometry', choices=('preview', 'source'), default='preview',
                     help='Preserve source triangles and placements for a geometry audit')
 parser.add_argument('--foliage', choices=('blend', 'coverage'), default='blend',
@@ -53,6 +54,7 @@ world_pose = '0 0 0 1 1 1 1'
 sys.path.insert(0, str(args.hialeah.resolve()))
 from redland.art_review.opacity import pack_foliage_opacity
 from redland.canal import water_normals
+from redland.site_layout import BRIDGE_STATION, CANAL_CENTER, GROUND_ELEVATION, runtime_id
 sys.path.insert(0, str(args.vice.resolve() / 'tools/blender_export'))
 from texture_channels import to_vice_tangent_normal
 
@@ -66,6 +68,13 @@ def fields(values):
 
 
 def entity(name, fields_, loc=(0, 0, 0), rotation=world_pose, explicit_id=None):
+    if args.canal_site:
+        x, y, z = loc
+        loc = (-z - BRIDGE_STATION, y - GROUND_ELEVATION, x + CANAL_CENTER)
+        rx, ry, rz, rw, sx, sy, sz = map(float, rotation.split())
+        # Premultiply the local rotation by -90 degrees about Y.
+        c = 2 ** -.5
+        rotation = fields((c*(rx-rz), c*(ry-rw), c*(rz+rx), c*(rw+ry), sx, sy, sz))
     entities.append(f'entity {explicit_id or uid(name)} spatial {fields(loc)} 1 transform {rotation} {fields_}')
 
 
@@ -85,7 +94,7 @@ def ppm(name, image, space='linear'):
 
 
 def swatch(name, rgb, space='linear'):
-    return ppm(name, np.array([[rgb]], dtype='B'), space)
+    return ppm("canal-" + name if args.canal_site else name, np.array([[rgb]], dtype='B'), space)
 
 
 white = swatch('white', (255, 255, 255), 'srgb')
@@ -288,8 +297,9 @@ def write_material(mat):
         rgba.save(assets / 'textures' / filename, compress_level=2)
         base_tex = texture_source(name + '-rgba', filename, 'srgb', coverage=masked)
     if mat.name == water_name:
-        water_normals(assets / 'textures/water-normal.png')
-        normal_tex = texture_source('water-normal', 'water-normal.png', 'linear')
+        normal_name = 'canal-site-water-normal' if args.canal_site else 'water-normal'
+        water_normals(assets / 'textures' / (normal_name + '.png'))
+        normal_tex = texture_source(normal_name, normal_name + '.png', 'linear')
         base, rough, strength = (.045, .041, .021), .036, .46
     version, shader_file, vertex, fragment, alpha = (
         (5, 'vice_surface_v3.hlsl', 'vice_surface_vs', 'vice_water_surface_fs', '.62') if mat.name == water_name
@@ -304,6 +314,14 @@ def write_material(mat):
         f'normal_texture {normal_tex}\norm_texture {orm}\nemissive_texture {white}\n'
         f'normal_scale {strength:.5g}\nemissive_color 0 0 0\nemissive_intensity 0\n'
         f'sampler linear linear linear {address} 6\n')
+    if args.canal_site and mat.name == water_name:
+        rain = runtime_id(0x39)
+        material_source = (assets / 'materials' / (name + '.vmat')).read_text()
+        (assets / 'materials' / (rain + '.vmat')).write_text(
+            material_source.replace(f'id {name}', f'id {rain}')
+            .replace('vice_water_surface_fs', 'vice_rain_water_surface_fs')
+            .replace(f'roughness {rough:.5g}', 'roughness .14'))
+        resources.update((name, rain))
     alpha_map = None
     if alpha_node:
         channel = 0 if alpha_node != base_node else 3
@@ -505,7 +523,10 @@ def write_mesh(name, vertices, triangles, path_mode='dense'):
 
 def visible(name, mesh_id, material, position=(0, 0, 0), pose=world_pose):
     resources.add(material)
-    entity('draw/' + name, f'resource render_mesh {mesh_id} resource render_material {material}', position, pose)
+    is_site_water = args.canal_site and material == uid('material/' + water_name)
+    explicit_id = runtime_id(0x37) if is_site_water else None
+    entity('draw/' + name, f'resource render_mesh {mesh_id} resource render_material {material}',
+           position, pose, explicit_id=explicit_id)
 
 
 def transform_vertices(vertices, matrix=None):
@@ -526,6 +547,9 @@ def transform_vertices(vertices, matrix=None):
 
 scene_objects = [obj for obj in scene.objects if obj.type == 'MESH' and not obj.hide_render
                  and obj.name != 'Canal atmosphere domain']
+if args.canal_site:
+    scene_objects = [obj for obj in scene_objects
+                     if abs(obj.matrix_world.translation.x) <= 22 and obj.matrix_world.translation.y <= 53]
 groups = defaultdict(list)
 for obj in scene_objects:
     groups[obj.data.name if not obj.modifiers else obj.name + '/evaluated'].append(obj)
@@ -568,7 +592,7 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
                 suffix = f'{i}/{chunk}' if preserve_geometry else str(i)
                 # Keep foliage and water on matching dense paths. Limit this first
                 # streamed comparison to moderate meshes with meaningful proxy counts.
-                streamed = (args.mesh_path == 'streamed-opaque' and material in opaque_materials
+                streamed = ((args.mesh_path == 'streamed-opaque' or args.canal_site) and material in opaque_materials
                             and 512 <= len(chunk_triangles) <= 24_000)
                 mesh_id = write_mesh(f'{key}/{suffix}', chunk_vertices, chunk_triangles,
                                      'streamed' if streamed else 'dense')
@@ -595,7 +619,10 @@ for (material, tile), batch in batches.items():
         triangles.append(t + offset)
         offset += len(v)
     name = f'batch/{material}/{tile}'
-    mesh_id = write_mesh(name, np.concatenate(vertices), np.concatenate(triangles))
+    count = sum(len(indices) for indices in triangles)
+    is_ground = tile == 'Continuous cut bank and towpath'
+    mode = 'streamed' if args.canal_site and is_ground and count >= 512 else 'dense'
+    mesh_id = write_mesh(name, np.concatenate(vertices), np.concatenate(triangles), mode)
     visible(name, mesh_id, material)
 
 for filename in ('vice_gpu_pbr_surface.hlsl', 'vice_surface_v3.hlsl'):
@@ -614,12 +641,43 @@ def review_camera(name):
 
 # Preserve both authored eye positions. The walkable corridor uses low, overlapping
 # collider strips for the towpath and a separate slab at the crossing deck.
-pos, pose, fov, near, far = review_camera(args.view)
-entity('camera', f'camera perspective {fov:.8g} {near:.8g} {far:.8g} primary', pos, pose,
-       'a9ea1ea0-4b51-4dbd-91c8-000000000004')
-actor = (pos[0], pos[1] - 1.6, pos[2])
-entity('player', 'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0', actor,
-       explicit_id='a9ea1ea0-4b51-4dbd-91c8-000000000003')
+def export_collisions():
+    ground = scene.objects['Continuous cut bank and towpath']
+    terrain = BVHTree.FromObject(ground, depsgraph)
+
+    def height_at(x, y):
+        hit, _, _, _ = terrain.ray_cast(Vector((x, y, 5)), Vector((0, 0, -1)), 10)
+        return None if hit is None else hit.z
+
+    if args.canal_site:
+        # Walkable cross-sections cover the entire art patch, including the banks.
+        # Tighter strips resolve the towpaths and bridge approaches.
+        edges = [-22,-17,-13,-10,-8,-7,-6,-5,-4.8,-4,-3,-2,0,2,3,4,4.8,5,6,7,8,10,13,17,22]
+        for y in np.arange(-6.5, 53, 1):
+            for low, high in zip(edges, edges[1:]):
+                x = (low + high) * .5
+                height = height_at(x, y)
+                if height is not None:
+                    solid(f'walk/{low}/{y}', (x, height-.25, -y), (high-low+.02, .5, 1.02))
+    else:
+        for y in np.arange(-5.5, 44, 1):
+            for x in (-10.5, -8.5, -6.5, -4.85, 4.85, 6.5, 8.5, 10.5):
+                height = height_at(x, y)
+                if height is not None:
+                    if abs(y + actor[2]) < 1 and abs(x - actor[0]) <= 1:
+                        height = actor[1]
+                    solid(f'walk/{x}/{y}', (x, height-.25, -y), (1.72 if abs(x) < 5 else 2.03, .5, 1.03))
+        solid('canal-floor', (0, -1.47, -20), (8.7, .5, 52))
+        solid('south-limit', (0, 1, 5.5), (26, 4, .2))
+        solid('north-limit', (0, 1, -44), (26, 4, .2))
+        solid('west-limit', (-11.9, 1, -19), (.2, 4, 50))
+        solid('east-limit', (11.9, 1, -19), (.2, 4, 50))
+
+    for obj in scene_objects:
+        if obj.name.startswith(('Panel bridge deck', 'Pump house masonry', 'Bridge rail')):
+            world_bounds = np.array([axis @ (obj.matrix_world @ Vector(corner)) for corner in obj.bound_box])
+            low, high = world_bounds.min(axis=0), world_bounds.max(axis=0)
+            solid('collision/' + obj.name, (low + high) / 2, high - low)
 
 
 def solid(name, location, dimensions):
@@ -627,24 +685,31 @@ def solid(name, location, dimensions):
            location, fields((0, 0, 0, 1, *dimensions)))
 
 
-ground = scene.objects['Continuous cut bank and towpath']
-terrain = BVHTree.FromObject(ground, depsgraph)
-for y in np.arange(-5.5, 44, 1):
-    for x in (-10.5, -8.5, -6.5, -4.85, 4.85, 6.5, 8.5, 10.5):
-        hit, _, _, _ = terrain.ray_cast(Vector((x, y, 5)), Vector((0, 0, -1)), 10)
-        if hit is not None:
-            height = actor[1] if abs(y + actor[2]) < 1 and abs(x - actor[0]) <= 1.0 else hit.z
-            solid(f'walk/{x}/{y}', (x, height - .25, -y), (1.72 if abs(x) < 5 else 2.03, .5, 1.03))
-for obj in scene_objects:
-    if obj.name.startswith(('Panel bridge deck', 'Pump house masonry', 'Galvanized rail upright', 'Bridge rail')):
-        world_bounds = np.array([axis @ (obj.matrix_world @ Vector(corner)) for corner in obj.bound_box])
-        low, high = world_bounds.min(axis=0), world_bounds.max(axis=0)
-        solid('collision/' + obj.name, (low + high) / 2, high - low)
-solid('canal-floor', (0, -1.47, -20), (8.7, .5, 52))
-solid('south-limit', (0, 1, 5.5), (26, 4, .2))
-solid('north-limit', (0, 1, -44), (26, 4, .2))
-solid('west-limit', (-11.9, 1, -19), (.2, 4, 50))
-solid('east-limit', (11.9, 1, -19), (.2, 4, 50))
+if not args.canal_site:
+    pos, pose, fov, near, far = review_camera(args.view)
+    entity('camera', f'camera perspective {fov:.8g} {near:.8g} {far:.8g} primary', pos, pose,
+           'a9ea1ea0-4b51-4dbd-91c8-000000000004')
+    actor = (pos[0], pos[1] - 1.6, pos[2])
+    entity('player', 'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0', actor,
+           explicit_id='a9ea1ea0-4b51-4dbd-91c8-000000000003')
+
+export_collisions()
+if args.canal_site:
+    if args.probe:
+        probe = uid('canal-probe')
+        resources.add(probe)
+        shutil.copyfile(args.probe, assets / 'environment/site-probe.hdr')
+        (assets / 'environment/site-probe.venv').write_text(
+            f'vice-environment 1\nid {probe}\nimage "environment/site-probe.hdr"\n'
+            'color_space linear\nscope local_probe\nintensity 1\nrotation_degrees -90\n'
+            'irradiance_size 32 16\nspecular_size 768 384\nspecular_mips 9\n'
+            'brdf_lut_size 96\nsamples 24\n')
+        entity('canal-probe', f'reflection_probe 4.2 4.5 25 1 8 enabled resource reflection_environment {probe}',
+               (-.2, .30, -10.5))
+    (assets / 'worlds/canal.vworld').write_text(
+        '\n'.join([f'resource {res}' for res in sorted(resources)] + entities) + '\n')
+    print(f'Mapped {len(mesh_triangles)} canal meshes and {len(entities)} draw and collision entities', flush=True)
+    sys.exit(0)
 
 world = scene.world.node_tree
 sky = next(node.image for node in world.nodes if node.type == 'TEX_ENVIRONMENT')
