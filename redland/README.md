@@ -138,3 +138,17 @@ For a comparison sheet, install the Python `OpenEXR` and `Pillow` packages and r
 python -m redland.review_cycles_reference --before before.png --after after.png \
   --reference redland-reference.exr --output redland-comparison.png
 ```
+
+## VICE renderer regression run
+
+Run the [VICE Rendering Reference and Validation Suite](https://github.com/Pajic-LLC/VICE/tree/main/tools/render_reference) at the revision in `vice.lock.json` before reviewing Redland. The standardized fixtures live in VICE. The nursery is the production integration test.
+
+On macOS, build the `vice_render_reference` target in the pinned VICE build and install the suite's Python requirements. Run the capture against the staged nursery build and a Cycles EXR from the same generated assets and authored camera.
+
+```sh
+python -m redland.check_rendering --engine-source /path/to/pinned/VICE \
+  --capture /path/to/build/tools/render_reference/vice_render_reference \
+  --build nursery-build.json --reference redland-reference.exr --output redland-render-check
+```
+
+The report contains scene-linear error, camera-hold drift, frame times and memory measurements. The offscreen check holds the authored camera and scene clock fixed with exposure 1.0. It disables bloom and vignette for the display comparison. For the interactive game module and authored physics, also run `redland.check_nursery`. Use the original Blender artwork for final art review.
