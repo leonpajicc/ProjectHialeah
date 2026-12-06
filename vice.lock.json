@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "bf58af175195f3916908f58956fc995d50b8086b",
-  "status": "VICE rendering reference suite, corrected ray-history projection and temporally stable reconstruction."
+  "revision": "17199eefaa566fa867a862426024e962a0472c1e",
+  "status": "Native light, sky and surface control, Metal frame and residency profiling, and gameplay capture."
 }

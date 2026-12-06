@@ -13,13 +13,16 @@ from mathutils.noise import noise
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--assets', type=Path, required=True)
-parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--output', type=Path)
+parser.add_argument('--canal-site', action='store_true', help='Build the canal for the shared Redland World')
 parser.add_argument('--blend', type=Path)
 parser.add_argument('--size', type=int, default=1440)
 parser.add_argument('--samples', type=int, default=96)
 parser.add_argument('--cpu', action='store_true')
 parser.add_argument('--view', choices=('crossing', 'towpath'), default='crossing')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
+if args.output is None and args.blend is None:
+    parser.error('Provide --blend, --output, or both')
 assets = args.assets.resolve()
 rng = Random(95)
 scene = bpy.context.scene
@@ -215,7 +218,12 @@ def surface(x,y):
     # supplies real occlusion behind the tree trunks from both review cameras.
     far=ease(48,75,y)
     meadow=.58+.49*n(x,y,.045)+.26*n(x,y,.10)+.18*n(x,y,.24)
-    return bank+(meadow-bank)*far
+    height = bank+(meadow-bank)*far
+    if args.canal_site:
+        edge = ease(17,22,abs(x))
+        end = max(1-ease(-7,-2,y), ease(44,53,y))
+        height += (.625-height)*max(edge,end)
+    return height
 
 
 def wheelline(x,y):
@@ -230,18 +238,27 @@ def make_ground():
                -2.75,-2.5,-2.2,-1.7,-1.1,0,1.1,1.7,2.2,2.5,2.75,3,3.25,3.5,3.75,4,
                4.25,4.5,4.75,5,5.4,6,7,8.5,10,15,22)
     length=[-7+i*.35 for i in range(171)]+[53.3+i*1.05 for i in range(40)]
+    if args.canal_site:
+        length = [-7 + i * .3 for i in range(201)]
     verts,faces,weights=[],[],[]
     for y in length:
         for distance in distances:
             side=-1 if distance<0 else 1
             x=center(y)+distance+(bank_position(y,side)-center(y)-3.45*side)*min(1,abs(distance)/3.45)
-            x *= 1+.031*max(0,y-50)
+            if args.canal_site:
+                x = distance + (x-distance)*(1-ease(13,22,abs(distance)))
+            else:
+                x *= 1+.031*max(0,y-50)
             z=surface(x,y)
             soil = 1-ease(.22,.74,z+.22*n(x,y,1.1))
             path = 0
             if distance<0 and y<47:
                 verge=ease(.87,1.44,abs(x-lane(y))+.24*n(x,y,.81)+.12*n(x,y,1.87))
                 path=(1-verge)*(.29+.70*wheelline(x,y))
+            if args.canal_site:
+                # The nursery driveway crosses both banks at the bridge station.
+                approach = (1-ease(1.15,1.53,abs(y-28)))*ease(3.9,4.85,abs(x))
+                path=max(path, approach)
             litter=ease(-.21,.30,n(x,y,.46)+.67*n(x,y,.14))
             verts.append((x,y,z))
             weights.append((soil,path,1-ease(.025,.43,z),litter))
@@ -722,7 +739,8 @@ scene.render.resolution_x=args.size
 scene.render.resolution_y=round(args.size*9/16)
 scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
-scene.render.filepath=str(args.output.resolve())
+if args.output:
+    scene.render.filepath=str(args.output.resolve())
 if args.blend:
     credits=bpy.data.texts.new('Asset credits')
     credits.write(
@@ -734,4 +752,5 @@ if args.blend:
     )
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()),compress=True)
-bpy.ops.render.render(write_still=True)
+if args.output:
+    bpy.ops.render.render(write_still=True)

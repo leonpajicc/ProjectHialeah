@@ -1,8 +1,42 @@
-# Redland Nursery
+# Redland
+
+The playable 200 × 200 m map starts at the nursery. The service road leads to the concrete canal bridge and pump house. Across the bridge, the gravel road reaches the farm shelters, houses and windbreaks. The canal terrain and architecture come from the editable canal study. Both sides use the nursery's metre coordinates, player and World clock.
+
+Use **WASD** and the mouse. Press **1** for clear weather or **2** for rain. The storm changes direct sunlight, the sky, the service road surface, the water, and spatial audio within the same World. The loading awning and warehouse ceiling shelter the player from rain. Sun direction advances with World time. The HDR conditions and wet materials switch at the midpoint of a three-second transition.
+
+## Build the playable world
+
+Use the VICE checkout at `vice.lock.json` and its Release CLI. Install Pillow from `redland/requirements.txt` in the Python that runs Hialeah. Install the same Pillow version for Blender 4.5.2's bundled Python into a separate directory. The cooker checks downloads against `redland/sources.json` and `redland/art_review/sources.json`. Give `--source-dir` an external cache. Its `nursery` and `canal` subdirectories can be reused across builds.
+
+```sh
+python -m redland.prepare_world --blender /path/to/Blender \
+  --blender-python /path/to/blender-pillow --engine-source /path/to/VICE \
+  --source-dir /path/to/source-cache
+/path/to/vice project build redland/redland.viceproj > redland-build.json
+/path/to/vice project run redland/redland.viceproj
+```
+
+The generated production inputs live in `redland/world-assets`. The standalone canal and Phase 0 maps remain diagnostic scenes. See the [canal sources and credits](art_review/README.md#sources) and the nursery sources below. Cypress Tree by David W CG uses CC BY 4.0. The runtime derivative crops and adapts the original geometry and materials for the canal. [Original asset](https://opengameart.org/content/cypress-tree), [license](https://creativecommons.org/licenses/by/4.0/).
+
+## Native traversal validation
+
+Run the VICE reference capture against the staged manifest, content and game module paths returned by `project build`. The input tape drives the standard first-person controller and physics at 120 Hz, including the in-game rain and clear keys. Ten 1280 × 720 rendered frames per simulated second are enough to inspect continuity through the crossing.
+
+```sh
+python redland/validation/walk_route.py redland-walk.input
+mkdir redland-walk
+/path/to/vice_render_reference /path/to/staged/vice.runtime.viceproj \
+  /path/to/staged/content redland-walk 1280 720 24 490 0 1 0 \
+  --gameplay redland-walk.input 12
+```
+
+Read `frames.csv` for camera coordinates, World ticks, CPU times, completed Metal GPU time, geometry and texture residency, acceleration-structure memory and process RSS. The capture disables bloom and vignette for consistency with reference runs.
+
+## Legacy fixed-condition nursery fixtures
 
 A fictional South Miami-Dade nursery and packing yard developed at first-person scale. The arrival follows a damp service lane past the plant display, shade house, and open loading bay. WASD moves the character and mouse motion changes the view. The camera starts at 1.6 m and reads the camera's saved heading and pitch at startup. Follow the service lane north to the vehicular crossing. Across the canal, the gravel track west leads to a second foot crossing and back to the nursery side. The irrigated field, intake headwall, banks, crossings, and service roads sit inside the expanded 90 × 124 m gameplay bounds.
 
-## Build
+### Cook the fixed conditions
 
 Use the VICE revision in `vice.lock.json` with DXC and, on macOS, Metal Shader Converter. Create a Python environment with `redland/requirements.txt`, then run these commands from the Hialeah repository root.
 

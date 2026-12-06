@@ -308,9 +308,9 @@ def pot(g,x,y,z,r,size,rng,surface):
     rosette(g,x,y+h-.02,z,size,rng)
 
 
-def field_ground(g, z_start, z_end):
+def field_ground(g, z_start, z_end, left=-132, right=132):
     """Feather broad soil and vigor variation under the tiled grass scan."""
-    xs = list(range(-132, 133, 4))
+    xs = sorted(set(range(left, right, 4)) | {right})
     zs = sorted(set(range(z_start, z_end, 4)) | {z_start, z_end})
 
     def color(x, z):
@@ -330,9 +330,19 @@ def field_ground(g, z_start, z_end):
                 vertices[index] = (x, y, z, *color(x,z), nx, ny, nz, u, v)
 
 
-def grounds(g,rng):
-    field_ground(g, -67, 25)
-    field_ground(g, -148, -75)
+def grounds(g,rng,unified=False):
+    if unified:
+        from .site_layout import BOUNDS, CANAL_X, CANAL_Z
+        x0, z0, x1, z1 = BOUNDS
+        c0, c1 = CANAL_X
+        a, b = CANAL_Z
+        field_ground(g,z0,a,x0,x1)
+        field_ground(g,b,z1,x0,x1)
+        field_ground(g,a,b,x0,c0)
+        field_ground(g,a,b,c1,x1)
+    else:
+        field_ground(g, -67, 25)
+        field_ground(g, -148, -75)
     x1,z1,x2,z2=PLANTING_ATLAS
     g.face('planting_ground',[(x1,-.009,z1),(x1,-.009,z2),(x2,-.009,z2),(x2,-.009,z1)],
            (.78,.87,.74),[(0,0),(0,1),(1,1),(1,0)])
@@ -342,6 +352,8 @@ def grounds(g,rng):
     left=[-5.65,-5.70,-5.48,-5.59,-5.34,-5.13,-5.04,-4.91,-4.72,-4.54]
     right=[4.55,4.59,4.39,4.45,4.37,4.20,4.10,4.06,3.91,3.78]
     spans=[20,13,6,1,-6,-13,-23,-34,-49,-64]
+    if unified:
+        spans = spans[:-2] + [-44, -49]
     for i,(znear,zfar) in enumerate(zip(spans,spans[1:])):
         quad=[(left[i],.003,znear),(right[i],.003,znear),
               (right[i+1],.003,zfar),(left[i+1],.003,zfar)]
