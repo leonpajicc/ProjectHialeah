@@ -51,7 +51,7 @@ def check_walk(path):
             'camera_extent':[(min(axis),max(axis)) for axis in zip(*points)]}
 
 
-def review(build, world_cooker, capture, output, walk):
+def review(build, world_cooker, capture, output, walk, views_path):
     report = json.loads(build.read_text())
     if report.get('command') != 'project.build' or not report.get('ok'):
         raise ValueError('Use a successful project build JSON file')
@@ -60,7 +60,7 @@ def review(build, world_cooker, capture, output, walk):
         raise ValueError('Use the unified Redland production-art stage')
     authored = Path(project['startup_world']).read_text()
     output.mkdir(parents=True)
-    views = json.loads((ROOT/'survey.json').read_text())
+    views = json.loads(views_path.read_text())
     with TemporaryDirectory(prefix='redland-review-',dir=output) as temporary:
         scratch = Path(temporary)
         content = scratch/'content'
@@ -98,8 +98,10 @@ def main():
     for name in ('build','world-cooker','capture','output'):
         parser.add_argument(f'--{name}',type=Path,required=True)
     parser.add_argument('--walk',action='store_true',help='Retain 140 native frames for video encoding')
+    parser.add_argument('--views',type=Path,default=ROOT/'survey.json',
+                        help='Camera pose manifest for this part of the production World')
     args = parser.parse_args()
-    review(args.build,args.world_cooker.resolve(),args.capture.resolve(),args.output,args.walk)
+    review(args.build,args.world_cooker.resolve(),args.capture.resolve(),args.output,args.walk,args.views)
 
 
 if __name__ == '__main__':

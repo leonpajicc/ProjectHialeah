@@ -52,3 +52,24 @@ The ortho SHA-256 is `7cb8ad2e30fec4af307852305fe7ea9b8294585dfdafc6833171ae8726
 These items require licensed source assets or original modelling. Dimensions must come from site reference materials and circulation needs. Use editable source meshes, UVs and materials, documented license/provenance, collision and native LOD review. The terrain continuation does not accept the current buildings, interiors, foliage library or lighting as production quality.
 
 Native review means walking the whole playable map in day and rain. Include both bridge directions, unload access, side and rear building elevations, interior thresholds, the full west service route, propagation, the residential approach and views outward at every boundary. Use offscreen native captures and repeatable input tapes for comparisons. Supporting photography and Blender work may explain asset intent.
+
+## Northwest service entrance
+
+The northbound west road terminates at a working nursery property line. The frontage uses the authored Poly Haven chain-link panels, posts and latch with their original PBR and wire coverage maps. A signed service gate, returning fence bays and grouped planting place it in the landscape. The visible gate sits on the front plane of the existing boundary collider. Its vehicle approach uses a compacted gravel scan with a pale aggregate grade, a low crown, a widened approach and blended shoulders. The old straight west gravel strip is removed independently of the east and south service roads.
+
+Mature Jacaranda clusters sit on both sides of the approach. Ferns and nursery stock occupy the shaded shoulders and quiet gaps along the fence, clear of the vehicle approach. The Jacarandas' trunks and branches come from the authored Poly Haven model. The production recipe reuses the existing canal canopy mesh and material textures and instantiates the complete trees as aligned parts. To regenerate the compressed opaque mesh derivatives, run `export_windbreak.py` with Blender 4.5.2, the original 1K glTF package, and `--output redland/production_art/reference`. [Poly Haven Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree)
+
+Use a separate output directory for the frontage work. The command verifies the original model and texture downloads against `service-entrance-sources.json`. It takes the World produced by the previous landscape step.
+
+```sh
+python3 -m unittest redland.production_art.test_landscape redland.production_art.test_service_entrance
+python3 -m redland.production_art.service_entrance \
+  --source /path/to/production-landscape/world-assets \
+  --output redland/world-assets --cache /path/to/art-source-cache
+vice project build redland/redland.viceproj > production-build.json
+python3 -m redland.production_art.review --build production-build.json \
+  --world-cooker /path/to/vice_world_cooker --capture /path/to/vice_render_reference \
+  --views redland/production_art/service-survey.json --output northwest-review --walk
+```
+
+Reference layout and operation came from documented South Dade wholesale nurseries. The fence and road surface are authored CC0 materials and geometry, and the site placement, grade and sign are specific to the fictional Redland facility. [Redland Nursery](https://www.redlandnursery.com/) · [Redland Farm Life](https://www.redlandfarmlife.com/) · [Poly Haven fence kit](https://polyhaven.com/a/modular_chainlink_fence) · [Poly Haven scanned gravel](https://polyhaven.com/a/gravel_ground_01)
