@@ -4,7 +4,6 @@ import gzip
 import hashlib
 import json
 from math import ceil, floor, sin, tau
-import os
 from pathlib import Path
 from random import Random
 import shutil
@@ -354,8 +353,6 @@ class Site:
             raise ValueError('The working landscape is already present')
         start = next(i for i,row in enumerate(rows) if row.startswith('entity '))
         rows[start:start] = sorted(resources.difference(rows))
-        # Replace the hard link before writing the production World.
-        world.unlink()
         world.write_text('\n'.join((*rows,*placements))+'\n')
 
 
@@ -375,7 +372,7 @@ def prepare(source, output, cache):
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(prefix='.working-site-',dir=output.parent) as work:
         staging = Path(work)/'assets'
-        shutil.copytree(source, staging, copy_function=os.link)
+        shutil.copytree(source, staging)
         with Image.open(REFERENCE/'redland-3dep.tif') as relief:
             library,variants = scan_models(cache,staging)
             feathered_soil(staging,cache)
