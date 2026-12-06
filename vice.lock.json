@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "908c94a9880c11b0cb6ee7dc512c40b9b166e6c9",
+  "revision": "bf58af175195f3916908f58956fc995d50b8086b",
   "status": "VICE rendering reference suite, corrected ray-history projection and temporally stable reconstruction."
 }
