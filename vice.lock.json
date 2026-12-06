@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "17199eefaa566fa867a862426024e962a0472c1e",
-  "status": "Native light, sky and surface control, Metal frame and residency profiling, and gameplay capture."
+  "revision": "2063251f3751b0134c9c039e7d2e137c73e25ca1",
+  "status": "Merged renderer profiling, bounded Metal geometry submission, and streamed Hi-Z history."
 }
