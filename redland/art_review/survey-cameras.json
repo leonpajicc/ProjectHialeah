@@ -1,0 +1,161 @@
+{
+  "source_world_sha256": "a58a463a4478d071cddced4ba4033b678927d530bda52bb1bb7e81ccd16ab7db",
+  "views": [
+    {
+      "name": "north-arrival",
+      "label": "North entrance facing the site",
+      "position": [
+        1,
+        1.6,
+        33
+      ],
+      "look_at_ground": [
+        1,
+        -14
+      ]
+    },
+    {
+      "name": "shade-house",
+      "label": "Shade house aisle",
+      "position": [
+        -13.2,
+        1.6,
+        -11.4
+      ],
+      "look_at_ground": [
+        -13.2,
+        -25
+      ]
+    },
+    {
+      "name": "receiving",
+      "label": "Receiving bay interior",
+      "position": [
+        16.2,
+        1.82,
+        -7.95
+      ],
+      "look_at_ground": [
+        16.2,
+        -12.3
+      ]
+    },
+    {
+      "name": "western-service",
+      "label": "Western service strip facing canal",
+      "position": [
+        -68,
+        1.6,
+        -27
+      ],
+      "look_at_ground": [
+        -36,
+        -72
+      ]
+    },
+    {
+      "name": "bridge-north",
+      "label": "Far approach facing back to nursery",
+      "position": [
+        0.9,
+        1.62,
+        -80.5
+      ],
+      "look_at_ground": [
+        0.0,
+        -64
+      ]
+    },
+    {
+      "name": "towpath-west",
+      "label": "Canal-facing west towpath",
+      "position": [
+        -21.6,
+        1.6,
+        -79.0
+      ],
+      "look_at_ground": [
+        3,
+        -65
+      ]
+    },
+    {
+      "name": "propagation",
+      "label": "Far-side propagation and service path",
+      "position": [
+        29,
+        1.6,
+        -103
+      ],
+      "look_at_ground": [
+        11,
+        -99
+      ]
+    },
+    {
+      "name": "residential",
+      "label": "Residential frontage and approach",
+      "position": [
+        53,
+        1.6,
+        -122
+      ],
+      "look_at_ground": [
+        68,
+        -127
+      ]
+    },
+    {
+      "name": "south-boundary",
+      "label": "Southern survey facing out",
+      "position": [
+        33,
+        1.6,
+        -151
+      ],
+      "look_at_ground": [
+        32,
+        -166
+      ]
+    },
+    {
+      "name": "east-boundary",
+      "label": "Eastern perimeter facing out",
+      "position": [
+        92,
+        1.6,
+        -102
+      ],
+      "look_at_ground": [
+        103,
+        -102
+      ]
+    },
+    {
+      "name": "west-boundary",
+      "label": "Western perimeter facing out",
+      "position": [
+        -92,
+        1.6,
+        -97
+      ],
+      "look_at_ground": [
+        -103,
+        -97
+      ]
+    },
+    {
+      "name": "north-boundary",
+      "label": "Northern perimeter facing out",
+      "position": [
+        3,
+        1.6,
+        32
+      ],
+      "look_at_ground": [
+        3,
+        43
+      ]
+    }
+  ]
+}
