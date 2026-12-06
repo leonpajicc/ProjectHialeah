@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "4534eee806529836541d120c79bb6d299dba7f14",
-  "status": "Native World weather and profiling with CPU frustum culling for legacy foliage draws."
+  "revision": "2063251f3751b0134c9c039e7d2e137c73e25ca1",
+  "status": "Merged renderer profiling, bounded Metal geometry submission, and streamed Hi-Z history."
 }
