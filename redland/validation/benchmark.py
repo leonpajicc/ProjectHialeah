@@ -10,6 +10,8 @@ import statistics
 import subprocess
 from tempfile import TemporaryDirectory
 
+from .check_walk import validate as validate_walk
+
 SIZE = (1280, 720)
 WARMUP = 24
 VIEWS = ("crossing", "towpath")
@@ -20,7 +22,7 @@ METRICS = (
     "render_ms", "gpu_ms", "encode_ms", "prepare_ms", "residency_ms", "submit_ms",
     "geometry_bytes", "texture_bytes", "metal_allocated_bytes", "ray_scene_bytes",
     "resident_instances", "cluster_candidates", "legacy_color_draws", "frustum_survivors",
-    "hiz_survivors", "blas_builds", "blas_refits", "tlas_builds", "tlas_refits", "tlas_reuses",
+    "hiz_survivors", "resident_objects", "frustum_objects", "hiz_objects", "blas_builds", "blas_refits", "tlas_builds", "tlas_refits", "tlas_reuses",
 )
 
 
@@ -69,7 +71,7 @@ def summarize(path, frames):
     return summary, rows
 
 
-def capture(binary, manifest, content, destination, frames, *, tape=None, detail=False, images=False):
+def capture(binary, manifest, content, destination, frames, *, tape=None, ticks_per_frame=30, detail=False, images=False):
     destination.mkdir()
     env = os.environ.copy()
     env.pop("VICE_METAL_PASS_PROFILE", None)
@@ -77,7 +79,7 @@ def capture(binary, manifest, content, destination, frames, *, tape=None, detail
         env["VICE_METAL_PASS_PROFILE"] = "1"
     command = [binary, manifest, content, destination, *map(str, SIZE), str(WARMUP), str(frames), "0", "1", "0"]
     if tape:
-        command += ["--gameplay", tape, "12"]
+        command += ["--gameplay", tape, str(ticks_per_frame)]
     if not images:
         command.append("--timing-only")
     with (destination.parent / f"{destination.name}.log").open("w") as log:
@@ -104,13 +106,17 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--cameras", type=Path, default=Path(__file__).with_name("canal-cameras.json"))
     parser.add_argument("--frames", type=int, default=60)
-    parser.add_argument("--tape", type=Path, help="Run both renderers with this fixed gameplay input tape")
+    parser.add_argument("--tape", type=Path, help="Run both renderers with the full Redland walk input tape")
+    parser.add_argument("--replay-frames", type=int, default=196)
+    parser.add_argument("--replay-ticks-per-frame", type=int, default=30)
     parser.add_argument("--detail", action="store_true", help="Also collect separate instrumented pass samples")
     parser.add_argument("--max-regression", type=float, help="Maximum fractional increase in held-view p95")
     parser.add_argument("--max-display-mae", type=float, help="Maximum mean absolute 8-bit channel difference")
     args = parser.parse_args()
     if args.frames < 5:
         parser.error("Use at least five measured frames")
+    if args.replay_frames < 2 or not 1 <= args.replay_ticks_per_frame <= 120:
+        parser.error("Use at least two replay frames and 1 to 120 ticks per frame")
     if any(limit is not None and limit < 0 for limit in (args.max_regression, args.max_display_mae)):
         parser.error("Regression limits must be non-negative")
     build = json.loads(args.build.read_text())
@@ -180,15 +186,23 @@ def main():
     if args.tape:
         tape = args.tape.resolve(strict=True)
         report["tape_sha256"] = sha256(tape)
+        report["settings"]["replay_frames"] = args.replay_frames
+        report["settings"]["replay_ticks_per_frame"] = args.replay_ticks_per_frame
         report["traversal"] = {}
         poses = {}
         for name, binary in binaries.items():
-            summary, rows = capture(binary, manifest, content, args.output / f"traversal-{name}", args.frames, tape=tape)
+            output = args.output / f"traversal-{name}"
+            summary, rows = capture(binary, manifest, content, output, args.replay_frames,
+                                    tape=tape, ticks_per_frame=args.replay_ticks_per_frame)
+            try:
+                validate_walk(output / "frames.csv")
+            except ValueError as error:
+                failures.append(f"{name} traversal: {error}")
             poses[name] = [(row["world_ticks"], row["camera_x"], row["camera_y"], row["camera_z"]) for row in rows]
             update = sorted(float(row["game_update_ms"]) for row in rows)
             summary["game_update_median_ms"] = statistics.median(update)
             report["traversal"][name] = summary
-        if poses["baseline"] != poses["candidate"] or poses["candidate"][0] == poses["candidate"][-1]:
+        if poses["baseline"] != poses["candidate"]:
             failures.append("The input tape did not advance the same fixed-tick trajectory in both captures")
     if any(sha256(path) != report["capture_sha256"][name] for name, path in binaries.items()):
         failures.append("A capture executable changed during the run")
