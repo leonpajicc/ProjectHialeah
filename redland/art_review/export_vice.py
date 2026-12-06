@@ -31,7 +31,8 @@ parser.add_argument('--foliage', choices=('blend', 'coverage'), default='blend',
 parser.add_argument('--mesh-path', choices=('dense', 'streamed-opaque'), default='dense',
                     help='Cook static opaque meshes for view-dependent selection')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-preserve_geometry = args.geometry == 'source'
+source_audit = args.geometry == 'source'
+preserve_geometry = source_audit or args.canal_site
 if not preserve_geometry and (args.foliage != 'blend' or args.mesh_path != 'dense'):
     parser.error('--foliage and --mesh-path controls require --geometry source')
 root = args.output.resolve()
@@ -46,6 +47,7 @@ axis_rotation = Quaternion((1, 0, 0), -pi / 2)
 rng = np.random.default_rng(921)
 resources = set()
 mesh_triangles = {}
+foliage_materials = set()
 entities = []
 materials = {}
 material_audit = {}
@@ -244,7 +246,7 @@ def write_material(mat):
     if mat.name == 'canopy' and base_node and base_node.outputs['Alpha'].is_linked:
         alpha_node = base_node
     blended = preserve_geometry and alpha_node is not None
-    masked = blended and args.foliage == 'coverage'
+    masked = blended and (args.canal_site or args.foliage == 'coverage')
     base_tex, normal_tex, orm = white, flat, data
     uv_scale = (1, 1)
     uv_layer = None
@@ -270,9 +272,15 @@ def write_material(mat):
             if preserve_geometry and normal_map.type == 'NORMAL_MAP':
                 strength = normal_map.inputs['Strength'].default_value
         if rough_node:
-            roughmap = pixels(rough_node.image)[:, :, 0]
+            rough_input = shader.inputs['Roughness']
+            channel = 0
+            if args.canal_site and rough_input.is_linked:
+                source = rough_input.links[0]
+                if source.from_node.type == 'SEPARATE_COLOR':
+                    channel = {'Red': 0, 'Green': 1, 'Blue': 2}[source.from_socket.name]
+            roughmap = pixels(rough_node.image)[:, :, channel]
             ry, rx = roughmap.shape
-            step = 1 if preserve_geometry else max(1, min(rx, ry) // 512)
+            step = 1 if source_audit else max(1, min(rx, ry) // 512)
             roughmap = roughmap[::step, ::step]
             channels = np.stack((np.ones_like(roughmap), roughmap, np.ones_like(roughmap)), axis=-1)
             orm = ppm(name + '-orm', byte(channels[::-1]))
@@ -286,6 +294,7 @@ def write_material(mat):
         if coordinates and coordinates.type == 'UVMAP':
             uv_layer = coordinates.uv_map
     if blended:
+        foliage_materials.add(name)
         filename = name + '-rgba.png'
         # Copy the unmodified color pixels and retain the authored opacity
         # channel. VICE's existing v5 path consumes straight-alpha RGBA.
@@ -323,7 +332,7 @@ def write_material(mat):
             .replace(f'roughness {rough:.5g}', 'roughness .14'))
         resources.update((name, rain))
     alpha_map = None
-    if alpha_node:
+    if alpha_node and not preserve_geometry:
         channel = 0 if alpha_node != base_node else 3
         alpha_map = np.ascontiguousarray(pixels(alpha_node.image)[:, :, channel])
     material_audit[mat.name] = {
@@ -402,10 +411,41 @@ def clip_cards(vertices, tris, coverage, refine=False):
     return np.concatenate((vertices, shapes)), np.concatenate((tris[solid], added))
 
 
-def get_parts(obj):
+# Triangle targets for the exceptionally dense imported scans. Blender's
+# collapse modifier generates shared, UV-preserving derivatives. All other
+# meshes keep their evaluated geometry, with the author's original placement.
+scan_lod_targets = {
+    'jacaranda_tree_branches': 300_000,
+    'tree_small_02_trunk': 200_000,
+    'coast_rocks_05': 64_000,
+    'root_cluster_01': 32_000,
+    'shrub_04': 12_000,
+}
+
+
+def evaluate_canal_mesh(obj):
     evaluated = obj.evaluated_get(depsgraph) if obj.modifiers else obj
     mesh = evaluated.data
     mesh.calc_loop_triangles()
+    targets = [scan_lod_targets[mat.name] for mat in mesh.materials
+               if mat and mat.name in scan_lod_targets]
+    if not args.canal_site or not targets or len(mesh.loop_triangles) <= min(targets):
+        return mesh, None
+    count = len(mesh.loop_triangles)
+    derivative = bpy.data.objects.new('Canal runtime scan LOD', mesh)
+    scene.collection.objects.link(derivative)
+    modifier = derivative.modifiers.new('Runtime scan derivative', 'DECIMATE')
+    modifier.ratio = min(targets) / count
+    modifier.use_collapse_triangulate = True
+    bpy.context.view_layer.update()
+    result = derivative.evaluated_get(depsgraph).data
+    result.calc_loop_triangles()
+    print(f'{mesh.name}: Blender collapse {count:,} → {len(result.loop_triangles):,}', flush=True)
+    return result, derivative
+
+
+def get_parts(obj):
+    mesh, derivative = evaluate_canal_mesh(obj)
     positions = read_array(mesh.vertices, 'co', 3)
     indices = read_array(mesh.loops, 'vertex_index', 1, 'i')[:, 0]
     face_loops = read_array(mesh.loop_triangles, 'loops', 3, 'i')
@@ -547,9 +587,6 @@ def transform_vertices(vertices, matrix=None):
 
 scene_objects = [obj for obj in scene.objects if obj.type == 'MESH' and not obj.hide_render
                  and obj.name != 'Canal atmosphere domain']
-if args.canal_site:
-    scene_objects = [obj for obj in scene_objects
-                     if abs(obj.matrix_world.translation.x) <= 22 and obj.matrix_world.translation.y <= 53]
 groups = defaultdict(list)
 for obj in scene_objects:
     groups[obj.data.name if not obj.modifiers else obj.name + '/evaluated'].append(obj)
@@ -581,7 +618,13 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
                 selected.append(obj)
         objects = selected
     geometry_audit[key]['exported_placements'] = len(objects)
-    if preserve_geometry or (len(objects) > 1 and ntris >= 550):
+    # Retain individual trees and scans as instances. Nearby ground cover is
+    # grouped into small, independently culled tiles to avoid a draw per tuft.
+    shared_scan = args.canal_site and len(objects) > 1 and (
+        ntris >= 9_000 or ntris * len(objects) > 300_000
+    )
+    preview_instances = not preserve_geometry and len(objects) > 1 and ntris >= 550
+    if source_audit or shared_scan or preview_instances:
         opaque_materials = {entry['id'] for entry in material_audit.values()
                             if entry['render_material_version'] == 4}
         print(f'{key}: {ntris:,} triangles × {len(objects)} placements', flush=True)
@@ -605,7 +648,8 @@ for key, objects in sorted(groups.items(), key=lambda entry: len(entry[1][0].dat
     for obj in objects:
         x, y, _ = obj.matrix_world.translation
         for material, vertices, tris in parts:
-            tile = (int(x // 8), int(y // 8))
+            cell = 4 if args.canal_site and material in foliage_materials else 8
+            tile = (int(x // cell), int(y // cell))
             if original.name in ('Closed canal water body', 'Continuous cut bank and towpath'):
                 tile = original.name
             batches[(material, tile)].append((transform_vertices(vertices, obj.matrix_world), tris))
@@ -619,11 +663,18 @@ for (material, tile), batch in batches.items():
         triangles.append(t + offset)
         offset += len(v)
     name = f'batch/{material}/{tile}'
-    count = sum(len(indices) for indices in triangles)
-    is_ground = tile == 'Continuous cut bank and towpath'
-    mode = 'streamed' if args.canal_site and is_ground and count >= 512 else 'dense'
-    mesh_id = write_mesh(name, np.concatenate(vertices), np.concatenate(triangles), mode)
-    visible(name, mesh_id, material)
+    vertices, triangles = np.concatenate(vertices), np.concatenate(triangles)
+    if args.canal_site and material in foliage_materials:
+        # Store tile geometry relative to the tile centre so sorting and
+        # distance-dependent environment selection have the correct anchor.
+        anchor = np.mean(vertices[:, :3], axis=0)
+        vertices[:, :3] -= anchor
+        for index, (v, t) in enumerate(attribute_indexed_parts(vertices, triangles)):
+            mesh_id = write_mesh(f'{name}/{index}', v, t)
+            visible(f'{name}/{index}', mesh_id, material, anchor)
+    else:
+        mesh_id = write_mesh(name, vertices, triangles)
+        visible(name, mesh_id, material)
 
 for filename in ('vice_gpu_pbr_surface.hlsl', 'vice_surface_v3.hlsl'):
     shutil.copyfile(args.vice / 'assets/shaders' / filename, assets / 'shaders' / filename)
@@ -711,6 +762,19 @@ if args.canal_site:
                (-.2, .30, -10.5))
     (assets / 'worlds/canal.vworld').write_text(
         '\n'.join([f'resource {res}' for res in sorted(resources)] + entities) + '\n')
+    reference = {}
+    for view in ('crossing', 'towpath'):
+        pos, pose, fov, near, far = review_camera(view)
+        entity('reference-camera', f'camera perspective {fov:.8g} {near:.8g} {far:.8g} primary',
+               pos, pose, runtime_id(4))
+        reference[view] = entities.pop()
+    (root / 'review-cameras.json').write_text(json.dumps(reference, indent=2) + '\n')
+    (root / 'geometry-audit.json').write_text(json.dumps({
+        'meshes': geometry_audit, 'materials': material_audit,
+        'unique_runtime_triangles': sum(mesh_triangles.values()),
+        'source_placements': sum(record['source_placements'] for record in geometry_audit.values()),
+        'exported_placements': sum(record['exported_placements'] for record in geometry_audit.values()),
+    }, indent=2) + '\n')
     print(f'Mapped {len(mesh_triangles)} canal meshes and {len(entities)} draw and collision entities', flush=True)
     sys.exit(0)
 

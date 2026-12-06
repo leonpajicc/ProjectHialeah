@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "17199eefaa566fa867a862426024e962a0472c1e",
-  "status": "Native light, sky and surface control, Metal frame and residency profiling, and gameplay capture."
+  "revision": "4534eee806529836541d120c79bb6d299dba7f14",
+  "status": "Native World weather and profiling with CPU frustum culling for legacy foliage draws."
 }
