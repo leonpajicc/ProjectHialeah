@@ -22,6 +22,13 @@ CENTER_Z = -60
 STITCH_Y = -.025
 APRON = 36
 CAMERA = 'a9ea1ea0-4b51-4dbd-91c8-000000000004'
+ROYAL_PALM_MATERIALS = {
+    '80743c19-19c6-50a5-b211-b943c78ea514',  # leaflets
+    'e82bb36c-44ee-5e9b-a388-c738894fd7bb',  # trunk
+    'a5657f52-554d-5422-972b-a2db4a8602f7',  # trunk rings
+    '565c6482-80fc-5008-9650-8ed2843c579d',  # rachises
+    '497b2b95-7e83-5a1c-9c01-f2770f39d2c0',  # crownshaft
+}
 
 
 def uv(x, z):
@@ -161,7 +168,56 @@ def place(source, terrain):
     return '\n'.join((*rows,*entities))+'\n',len(grounded)
 
 
-def write_art_assets(source, output, world):
+def palm_draws(rows):
+    draws = {}
+    for row in rows:
+        if not row.startswith('entity ') or ' resource render_material ' not in row:
+            continue
+        head, material = row.rsplit(' resource render_material ',1)
+        if material in ROYAL_PALM_MATERIALS:
+            draws[row] = head.rsplit(' resource render_mesh ',1)[1]
+    return draws
+
+
+def replace_canal_palms(text, canal, output):
+    original = text.splitlines()
+    variant = (canal/'worlds/canal.vworld').read_text().splitlines()
+    old = palm_draws(original)
+    revised = palm_draws(variant)
+    if not old or not revised:
+        raise ValueError('Expected royal-palm assemblies in the World and the canal export')
+    old_leaves = {row.split()[1]:tuple(map(float,row.split()[3:6]))
+                  for row in old if row.endswith('80743c19-19c6-50a5-b211-b943c78ea514')}
+    revised_leaves = {row.split()[1]:tuple(map(float,row.split()[3:6]))
+                      for row in revised if row.endswith('80743c19-19c6-50a5-b211-b943c78ea514')}
+    changed = [key for key,pose in old_leaves.items() if revised_leaves.get(key) != pose]
+    if old_leaves.keys() != revised_leaves.keys() or len(changed) != 1:
+        raise ValueError('The production canal export must retain all palms and move only the landing assembly')
+    before, after = old_leaves[changed[0]], revised_leaves[changed[0]]
+    if not (abs(before[0]) < 1.5 and after[0] > 4.0 and abs(before[2]-after[2]) < .1):
+        raise ValueError('The changed palm must leave the bridge service path clear')
+
+    current_meshes = set(revised.values())
+    untouched = [row for row in original if row not in old]
+    other_meshes = {row.split(' resource render_mesh ',1)[1].split()[0]
+                    for row in untouched if ' resource render_mesh ' in row}
+    if current_meshes & other_meshes:
+        raise ValueError('The palm overlay would change mesh data shared by an unrelated draw')
+    for mesh in current_meshes:
+        source = canal/'meshes'/f'{mesh}.vmesh'
+        target = output/'meshes'/source.name
+        target.unlink(missing_ok=True)
+        shutil.copy2(source,target)
+    obsolete = set(old.values()) - current_meshes - other_meshes
+    for mesh in obsolete:
+        (output/'meshes'/f'{mesh}.vmesh').unlink()
+    untouched = [row for row in untouched if not row.startswith('resource ') or row[9:] not in obsolete]
+    insertion = next(i for i,row in enumerate(untouched) if row.startswith('entity '))
+    untouched[insertion:insertion] = sorted({f'resource {mesh}' for mesh in current_meshes}.difference(untouched))
+    return '\n'.join((*untouched,*revised))+'\n', {'before':before,'after':after}
+
+
+def write_art_assets(source, output, world, canal):
     def link_or_copy(a,b):
         try:
             os.link(a,b)
@@ -177,6 +233,9 @@ def write_art_assets(source, output, world):
         target = output/'worlds/redland.vworld'
         target.unlink()
         original = world.read_text()
+        palm = None
+        if canal is not None:
+            original,palm = replace_canal_palms(original,canal,output)
         text,count = place(original,terrain)
         target.write_text(text)
     with Image.open(REFERENCE/'redland-naip.jpg') as ortho, Image.open(source/'textures/grass-color.png') as grass:
@@ -197,10 +256,11 @@ def write_art_assets(source, output, world):
     return {'benchmark_world_sha256':hashlib.sha256(world.read_bytes()).hexdigest(),
             'art_world_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
             'grounded_original_trees':count,'authored_grove_placements':len(WEST_GROVE),
+            'bridge_landing_royal_palm':palm,
             'terrain_triangles':{name:len(mesh.triangles[name]) for name in ART_MESHES}}
 
 
-def prepare(source, output):
+def prepare(source, output, canal=None):
     if source.resolve() == output.resolve() or source.resolve() in output.resolve().parents:
         raise ValueError('The production output needs a separate directory outside the benchmark source')
     world = source/'worlds/redland.vworld'
@@ -216,7 +276,7 @@ def prepare(source, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.redland-art-', dir=output.parent) as work:
         staged = Path(work)/'assets'
-        result = write_art_assets(source, staged, world)
+        result = write_art_assets(source, staged, world, canal)
         if output.exists():
             raise FileExistsError(output)
         staged.rename(output)
@@ -227,8 +287,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--canal-export',type=Path,
+                        help='Canal export assets from Blender with --production-layout enabled')
     args = parser.parse_args()
-    print(json.dumps(prepare(args.source,args.output),indent=2))
+    print(json.dumps(prepare(args.source,args.output,args.canal_export),indent=2))
 
 
 if __name__ == '__main__':

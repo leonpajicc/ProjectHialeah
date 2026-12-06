@@ -8,16 +8,20 @@ The work here extends visible terrain beyond all four edges while preserving the
 
 The western service access continues into a narrowing maintenance track with separate shoulders. Three original tree locations beyond the collision perimeter are grounded on the same terrain sampler used to write the mesh. Twelve authored middle-distance placements form an irregular west-side grove using the current tree library. Repetition and sparse canopy remain visible because the stock is limited.
 
+The south bridge landing has a separate authored placement for the existing royal palm. Blender moves the complete assembly 5.6 m east, then samples the bank height at the new location. The isolated canal overlay installs the palm's leaflets, trunk, rings, rachises and crownshaft together and rejects exports that move additional palms.
+
 Generate the immutable World with the existing Redland preparation workflow. From this branch, populate a fresh production source using the generated `world-assets` directory from that separate checkout.
 
 ```sh
 python3 -m unittest redland.production_art.test_landscape
 python3 -m redland.production_art.landscape /path/to/frozen/redland/world-assets redland/world-assets
-vice project build redland/redland.viceproj
+vice project build redland/redland.viceproj > production-build.json
 python3 -m redland.production_art.review --build production-build.json \
   --world-cooker /path/to/vice_world_cooker --capture /path/to/vice_render_reference \
   --output production-review --walk
 ```
+
+To include the palm move when preparing source from Blender, use `redland.prepare_world --production-layout` with the usual asset and engine arguments in a source checkout. Then pass that generated source through the landscape command above. To apply only the palm change to an already verified frozen cook source, pass `--canal-export /path/to/canal/assets` to the landscape command. This takes the VICE canal asset export generated from `redland/art_review/build.py --canal-site --production-layout`, through `redland/art_review/export_vice.py --canal-site`.
 
 Keep the frozen source available while cooking. Assets are hard-linked where the filesystem permits and copied otherwise. The tool explicitly rejects reusing an already prepared production source or an existing output. To edit inherited art after forking, replace each file or copy it off the link first. The script builds the production output in a temporary directory and only publishes it after terrain, textures and World placement edits succeed.
 
@@ -42,7 +46,7 @@ The ortho SHA-256 is `7cb8ad2e30fec4af307852305fe7ea9b8294585dfdafc6833171ae8726
 | Residential frontages | Two original single-story South Dade house models with different setbacks, entries, roof and eave construction, gutters, shaded porches, utilities, foundations and yard transitions. Provide complete elevations and at least one furnished accessible interior. | Approach each house from the service loop, walk around both side elevations, and enter the furnished interior from street height. |
 | Interior stock | A receiving set with adjustable racking, pallet jack or dolly, stacked commercial horticultural containers, packing tables, wiring, emergency lighting, skirting, doors and frames. Supply model pivots and collision. | Walk at eye height from outside through receiving in daylight and rain. Check authoring detail at arms' length and the lighting transition at the threshold. |
 | Vegetation | Commission regionally correct young and mature sabal palm and live oak variants, slash pine windbreak trees, and lower cover for wet swales versus dry road edges. Include full roots and trunk foot, bark and leaf PBR, scale reference and silhouette-preserving distance variants. | Review ground contact and shared silhouettes from all four boundaries, both canal banks and a moving route. Verify orchard spacing reads as managed land and edge plantings read as naturally grouped. |
-| Road, canal and drainage | Author a continuous west-side service loop, roadway crown and shoulders, shallow swales, bridge abutments, culvert ends and transitions to the propagation rows. Move the palm assembly clear of the southbound bridge approach in the canal source. | Walk both bridge directions, the far field junction, and each connected side route. Review passable slopes and rainwater transitions at foot level. |
+| Road, canal and drainage | Author a continuous west-side service loop, roadway crown and shoulders, shallow swales, bridge abutments, culvert ends and transitions to the propagation rows. | Walk both bridge directions, the far field junction, and each connected side route. Review passable slopes, drainage and bridge clearance at foot level. |
 | Working boundary | Model a 5–6 m double-leaf service gate and fence returns that make the retained collision boundary legible as a property edge. Build posts, hinges, latch and footing. The CC0 [Poly Haven chain-link kit](https://polyhaven.com/a/modular_chainlink_fence) supplies reference geometry and materials for the panels and posts. | Approach from the service road with a vehicle-width view and follow both fence returns. Confirm that visual circulation, collision and the land visible beyond agree. |
 
 These items require licensed source assets or original modelling. Dimensions must come from site reference materials and circulation needs. Use editable source meshes, UVs and materials, documented license/provenance, collision and native LOD review. The terrain continuation does not accept the current buildings, interiors, foliage library or lighting as production quality.

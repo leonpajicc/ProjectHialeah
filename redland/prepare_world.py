@@ -17,6 +17,8 @@ def main():
     parser.add_argument('--engine-source', type=Path, required=True)
     parser.add_argument('--source-dir', type=Path, required=True,
                         help='Content cache for the nursery and canal source downloads')
+    parser.add_argument('--production-layout', action='store_true',
+                        help='Prepare the production-art canal layout in this checkout')
     args = parser.parse_args()
     blender, engine = args.blender.resolve(), args.engine_source.resolve()
     source = args.source_dir.resolve()
@@ -31,9 +33,10 @@ def main():
         work = Path(temporary)
         blend, probe = work/'canal.blend', work/'canal-probe.hdr'
         script = root/'redland'/'art_review'
+        layout = ['--production-layout'] if args.production_layout else []
         run(blender, '-b', '--factory-startup', '--python-exit-code', '1',
             '--python', script/'build.py', '--', '--canal-site', '--cpu',
-            '--assets', source/'canal', '--blend', blend)
+            '--assets', source/'canal', '--blend', blend, *layout)
         run(blender, '-b', '--factory-startup', blend, '--python-exit-code', '1',
             '--python', script/'bake_preview_probe.py', '--', '--output', probe)
         run(blender, '-b', '--factory-startup', blend, '--python-use-system-env',

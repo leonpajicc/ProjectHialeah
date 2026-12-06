@@ -5,7 +5,9 @@ import unittest
 
 from PIL import Image
 
-from .landscape import CAMERA, STITCH_Y, BOUNDS, COAST_PARTS, Survey, identity, outside, place, prepare
+from .landscape import (
+    BOUNDS, CAMERA, COAST_PARTS, STITCH_Y, Survey, identity, outside, place, prepare, replace_canal_palms,
+)
 
 
 class LandscapeTests(unittest.TestCase):
@@ -43,6 +45,37 @@ class LandscapeTests(unittest.TestCase):
                 prepare(source,root/'output')
             self.assertFalse((root/'output').exists())
             self.assertEqual((source/'meshes/field-apron.vmesh').read_text(),'existing art')
+
+    def test_palm_overlay_moves_one_assembly_and_keeps_other_draws(self):
+        leaf = '80743c19-19c6-50a5-b211-b943c78ea514'
+        trunk = 'e82bb36c-44ee-5e9b-a388-c738894fd7bb'
+
+        def draw(entity, x, mesh, material):
+            return (f'entity {entity} spatial {x} 0 -81 1 transform 0 0 0 1 1 1 1 '
+                    f'resource render_mesh {mesh} resource render_material {material}')
+
+        original = '\n'.join((
+            'vice-world-source 1', 'resource leaves', 'resource old-trunk',
+            draw('palm',-.4,'leaves',leaf), draw('trunk',-28,'old-trunk',trunk),
+            draw('unrelated',2,'street','different-material'),
+        ))
+        with TemporaryDirectory() as directory:
+            base = Path(directory)
+            source, output = base/'canal', base/'output'
+            (source/'worlds').mkdir(parents=True)
+            (source/'meshes').mkdir()
+            (output/'meshes').mkdir(parents=True)
+            variant = '\n'.join((draw('palm',5.2,'leaves',leaf),draw('trunk',-28,'new-trunk',trunk)))
+            (source/'worlds/canal.vworld').write_text(variant)
+            for part in ('leaves','new-trunk'):
+                (source/'meshes'/f'{part}.vmesh').write_text(part)
+            (output/'meshes/old-trunk.vmesh').write_text('old trunk')
+            result,translated = replace_canal_palms(original,source,output)
+            self.assertEqual(translated,{'before':(-.4,0.,-81.),'after':(5.2,0.,-81.)})
+            self.assertIn(draw('unrelated',2,'street','different-material'),result)
+            self.assertIn('resource new-trunk',result)
+            self.assertNotIn('resource old-trunk',result)
+            self.assertFalse((output/'meshes/old-trunk.vmesh').exists())
 
 
 if __name__ == '__main__':
