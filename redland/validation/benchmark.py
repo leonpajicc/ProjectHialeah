@@ -1,5 +1,6 @@
 """Benchmark the same cooked Redland World with two VICE renderers."""
 import argparse
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -72,12 +73,16 @@ def summarize(path, frames):
     return summary, rows
 
 
-def capture(binary, manifest, content, destination, frames, *, tape=None, ticks_per_frame=30, detail=False, images=False):
+def capture(binary, manifest, content, destination, frames, *, tape=None, ticks_per_frame=30,
+            detail=False, images=False, legacy_forward=False):
     destination.mkdir()
     env = os.environ.copy()
     env.pop("VICE_METAL_PASS_PROFILE", None)
+    env.pop("VICE_LEGACY_FORWARD_PROFILE", None)
     if detail:
         env["VICE_METAL_PASS_PROFILE"] = "1"
+    if legacy_forward:
+        env["VICE_LEGACY_FORWARD_PROFILE"] = "1"
     command = [binary, manifest, content, destination, *map(str, SIZE), str(WARMUP), str(frames), "0", "1", "0"]
     if tape:
         command += ["--gameplay", tape, str(ticks_per_frame)]
@@ -86,6 +91,46 @@ def capture(binary, manifest, content, destination, frames, *, tape=None, ticks_
     with (destination.parent / f"{destination.name}.log").open("w") as log:
         subprocess.run(command, check=True, env=env, stderr=log)
     return summarize(destination / "frames.csv", frames)
+
+
+def validate_legacy_forward(path, frames):
+    expected_counts = {int(row["frame"]): int(row["legacy_color_draws"]) for row in frames}
+    counts = Counter()
+    masked_draws = masked_triangles = masked_runs = total_triangles = 0
+    masked_materials = set()
+    masked_meshes = set()
+    with path.open(newline="") as stream:
+        previous = None
+        for row in csv.DictReader(stream):
+            frame = int(row["frame"])
+            index_count = int(row["index_count"])
+            masked = int(row["masked"])
+            starts_run = int(row["starts_masked_run"])
+            key = (frame, row["mesh"], row["material"])
+            if frame not in expected_counts or index_count < 3 or index_count % 3:
+                raise ValueError(f"Invalid legacy forward submission in frame {frame}")
+            if (masked, starts_run) not in ((0, 0), (1, 0), (1, 1)):
+                raise ValueError(f"Invalid masked foliage run in frame {frame}")
+            if masked and (int(row["material_version"]) != 5 or (not starts_run and previous != key)):
+                raise ValueError(f"Invalid masked foliage material or run boundary in frame {frame}")
+            previous = key if masked else None
+            counts[frame] += 1
+            total_triangles += index_count // 3
+            if masked:
+                masked_draws += 1
+                masked_triangles += index_count // 3
+                masked_runs += starts_run
+                masked_meshes.add(row["mesh"])
+                masked_materials.add(row["material"])
+    if any(counts[frame] != expected for frame, expected in expected_counts.items()):
+        raise ValueError("Legacy attribution does not account for every submitted direct draw")
+    if not masked_draws:
+        raise ValueError("The fixed production workload did not exercise legacy masked foliage")
+    return {
+        "draws": sum(counts.values()), "triangles": total_triangles, "masked_draws": masked_draws,
+        "masked_triangles": masked_triangles, "masked_runs": masked_runs,
+        "masked_materials": len(masked_materials), "masked_meshes": len(masked_meshes),
+    }
 
 
 def compare_image(first, second):
@@ -114,16 +159,23 @@ def main():
     parser.add_argument("--screenshots", action="store_true",
                         help="Save one matched 1280 × 720 PNG per renderer and held view")
     parser.add_argument("--max-regression", type=float, help="Maximum fractional increase in held-view p95")
+    parser.add_argument("--max-replay-p95-regression", type=float,
+                        help="Maximum fractional increase in native traversal render p95")
     parser.add_argument("--max-display-mae", type=float, help="Maximum mean absolute 8-bit channel difference")
     parser.add_argument("--require-shadow-reuse", action="store_true",
                         help="Require every warmed candidate hold to reuse its raster shadow cascades")
+    parser.add_argument("--verify-legacy-forward", action="store_true",
+                        help="Run separate candidate attribution captures and validate the masked foliage path")
     args = parser.parse_args()
     if args.frames < 5:
         parser.error("Use at least five measured frames")
     if args.replay_frames < 2 or not 1 <= args.replay_ticks_per_frame <= 120:
         parser.error("Use at least two replay frames and 1 to 120 ticks per frame")
-    if any(limit is not None and limit < 0 for limit in (args.max_regression, args.max_display_mae)):
+    if any(limit is not None and limit < 0 for limit in
+           (args.max_regression, args.max_display_mae, args.max_replay_p95_regression)):
         parser.error("Regression limits must be non-negative")
+    if args.max_replay_p95_regression is not None and not args.tape:
+        parser.error("--max-replay-p95-regression requires --tape")
     build = json.loads(args.build.read_text())
     if build.get("command") != "project.build" or not build.get("ok"):
         parser.error("Pass a successful unified Redland project build JSON")
@@ -187,6 +239,10 @@ def main():
                 if args.detail:
                     result[f"{name}_detail"], _ = capture(
                         binary, manifest, scratch / "content", args.output / f"{view}-{name}-detail", 5, detail=True)
+            if args.verify_legacy_forward:
+                path = args.output / f"{view}-candidate-attribution"
+                _, rows = capture(binaries["candidate"], manifest, scratch / "content", path, 3, legacy_forward=True)
+                result["legacy_forward"] = validate_legacy_forward(path / "legacy-forward.csv", rows)
             result["display"] = [compare_image(scratch / f"quality-baseline/{frame}-display.ppm",
                                                scratch / f"quality-candidate/{frame}-display.ppm")
                                  for frame in range(3)]
@@ -221,6 +277,19 @@ def main():
             report["traversal"][name] = summary
         if poses["baseline"] != poses["candidate"]:
             failures.append("The input tape did not advance the same fixed-tick trajectory in both captures")
+        p95 = report["traversal"]["candidate"]["render_ms"]["p95"]
+        baseline_p95 = report["traversal"]["baseline"]["render_ms"]["p95"]
+        report["traversal"]["candidate"]["p95_targets"] = {str(fps): p95 <= 1000 / fps for fps in (15, 30, 60)}
+        if args.max_replay_p95_regression is not None and p95 > baseline_p95 * (1 + args.max_replay_p95_regression):
+            failures.append("Traversal: render p95 exceeded the allowed regression")
+        if args.verify_legacy_forward:
+            path = args.output / "traversal-candidate-attribution"
+            _, rows = capture(binaries["candidate"], manifest, content, path, args.replay_frames,
+                              tape=tape, ticks_per_frame=args.replay_ticks_per_frame, legacy_forward=True)
+            measured_poses = [(row["world_ticks"], row["camera_x"], row["camera_y"], row["camera_z"]) for row in rows]
+            if measured_poses != poses["candidate"]:
+                failures.append("Legacy attribution did not follow the measured candidate trajectory")
+            report["traversal"]["legacy_forward"] = validate_legacy_forward(path / "legacy-forward.csv", rows)
     if any(sha256(path) != report["capture_sha256"][name] for name, path in binaries.items()):
         failures.append("A capture executable changed during the run")
     report["failures"] = failures

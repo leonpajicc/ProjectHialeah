@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "83c70377731ab3928555c49ce68479bb806c419d",
-  "status": "Merged directional shadow reuse, cache invalidation, and native capture telemetry."
+  "revision": "3a28809e30c8c61b864e7cab9bc0eb6df60bda87",
+  "status": "Merged direct scene constant pages, Metal binding reuse, and production foliage attribution."
 }
