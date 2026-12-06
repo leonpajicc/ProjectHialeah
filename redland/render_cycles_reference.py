@@ -362,6 +362,7 @@ def main():
     parser.add_argument('--scale', type=int, default=100)
     parser.add_argument('--device', choices=('CPU', 'METAL'), default='CPU')
     parser.add_argument('--blend', type=Path)
+    parser.add_argument('--lighting-passes', action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     if args.cooked_meshes:
         if not args.vice:
@@ -393,6 +394,9 @@ def main():
     layer.use_pass_diffuse_direct = layer.use_pass_diffuse_indirect = layer.use_pass_diffuse_color = True
     layer.use_pass_glossy_direct = layer.use_pass_glossy_indirect = True
     layer.use_pass_normal = layer.use_pass_z = True
+    if args.lighting_passes:
+        from redland.art_review.cycles_passes import enable_lighting_passes
+        enable_lighting_passes(scene)
     scene.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'
     scene.render.image_settings.color_depth = '32'
     scene.render.filepath = str(args.output.resolve())

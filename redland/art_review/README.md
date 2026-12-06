@@ -158,3 +158,24 @@ material bindings before the control loads the corresponding sources.
 - Added Poly Haven sources are [Shrub 04](https://polyhaven.com/a/shrub_04), [Weed Plant 02](https://polyhaven.com/a/weed_plant_02), [Tree Small 02](https://polyhaven.com/a/tree_small_02) and [Leafy Grass](https://polyhaven.com/a/leafy_grass). Tree Small 02 supplies secondary canopy shape in the art study.
 - The palm uses Innerscene's [Royal palm, 20 m](https://www.innerscene.com/tools/library/3d-parts/royal-palm-20-m-aa0dd74b) under CC0. Crownshaft, rachises and leaflets remain separate parts. See the [UF/IFAS palm morphology guide](https://edis.ifas.ufl.edu/publication/EP473).
 - [Cypress Tree](https://opengameart.org/content/cypress-tree) by David W CG is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The cypress was imported, scaled, rotated and placed at the wetter edge behind the crossing.
+
+## Fixed-scene lighting review
+
+Use the same packed Blender file for the original and the native export.
+Choose source geometry, the same foliage mode, and the same local probe in
+both native runs. Record hashes of the mesh, World and texture inputs.
+Capture the authored crossing pose with its original clipping planes.
+
+Pass `--lighting-passes` to `audit_blender.py` for the original or
+interchange Cycles render and to `render_cycles_reference.py` for the
+cooked-mesh control. The layered EXRs carry diffuse and glossy direct
+and indirect passes, transmission, ambient occlusion, normals, and
+Principled base color, roughness and metallic inputs. The Principled
+values represent the visible input where the material has a single such
+node, including layered materials that combine that closure with others.
+Inspect them separately from the diffuse and glossy color passes.
+
+The artistic reference includes the original volume and world shader.
+The cooked control uses the native HDR and direct-light split. Treat the
+runtime water and thin-leaf closure as approximations when interpreting
+differences between the controls.
