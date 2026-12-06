@@ -1,0 +1,4 @@
+{
+  "crossing": "entity a9ea1ea0-4b51-4dbd-91c8-000000000004 spatial -28.85 1.46 -76.26 1 transform -0.003053408 -0.7992981 -0.004061487 0.6009132 1 1 1 camera perspective 32.268802 0.1 1000 primary",
+  "towpath": "entity a9ea1ea0-4b51-4dbd-91c8-000000000004 spatial -25.1 1.51 -75.92 1 transform -0.001093458 -0.7995506 -0.001455668 0.6005961 1 1 1 camera perspective 30.608487 0.1 1000 primary"
+}
