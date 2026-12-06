@@ -1,4 +1,5 @@
 """Shared metre coordinates for the nursery and the imported canal."""
+import json
 from pathlib import Path
 import shutil
 
@@ -18,6 +19,14 @@ def runtime_id(number):
 
 def import_canal(source: Path, assets: Path):
     """Install the generated canal resources and return the authored World rows."""
+    audit_path = source.parent / 'geometry-audit.json'
+    if not audit_path.is_file():
+        raise ValueError('Export the canal with --canal-site to produce its fidelity audit')
+    audit = json.loads(audit_path.read_text())
+    if (not audit.get('source_placements') or
+            audit['source_placements'] != audit.get('exported_placements') or
+            any(row['opacity_path'] == 'geometric-cutout' for row in audit['materials'].values())):
+        raise ValueError('Redland requires the authored canal placements and texture opacity')
     for folder in ('environment', 'textures', 'materials', 'meshes'):
         for path in sorted((source / folder).iterdir()):
             target = assets / folder / path.name

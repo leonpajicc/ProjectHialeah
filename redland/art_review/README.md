@@ -23,6 +23,23 @@ blender -b --factory-startup --python-exit-code 1 --python redland/art_review/bu
 
 Add `--view towpath` for the second review camera. Add `--blend /path/to/redland-art-review.blend` for an editable scene with both cameras and packed source images. The build uses one metric coordinate system and a fixed seed for the art layout. The Cycles review uses AgX at +0.27 stops. The HDR environment supplies sky and direct sunlight from the solar disk. It is sampled from the world ray direction and rotated 1.58 radians about the vertical axis. A low-density scattering volume gives distance separation. These are art review settings and are recorded for any later matched rendering comparison.
 
+## Playable canal export
+
+The shared Redland World uses `--canal-site`. The production exporter retains
+the Blender placements, the authored texture alpha, and the geometry of the
+bridge, pump house, terrain, palms, and smaller scans. Exceptionally dense scans
+use shared Blender Collapse derivatives with explicit triangle targets. The
+export records the input and output placement counts and material treatment in
+`geometry-audit.json`. The Redland cook rejects stripped placements and
+triangle-based opacity approximations. The packed Blender scene remains the
+art reference. The map uses the packed study HDR and its calibrated sun
+orientation as the clear-weather starting condition.
+
+`review-cameras.json` records both authoring cameras in Redland coordinates,
+including their lenses. Use those poses for matched coverage and material
+reviews. Native water and aerial perspective still approximate the Cycles
+transport. The art and frame-time gates remain open.
+
 ## Native preview
 
 The standalone preview uses the packed scene, the two authored camera positions,
