@@ -12,7 +12,7 @@ from uuid import UUID, uuid5
 from tools.prepare_gravel import acquire
 from .canal import (EAST_LIMIT, NORTH_LIMIT, PROBE_CENTER, WATER_CENTER, WEST_LIMIT,
                     canal_colliders, canal_details, water_normals)
-from .weather import RAIN_BANDS, WEATHER, rain_mesh
+from .weather import RAIN_BANDS, SITE_DAYLIGHT, WEATHER, rain_mesh
 from .site_layout import import_canal, in_canal, site_floor, surrounding_land, prepare_site_textures, runtime_id
 from .worker import worker
 from .geometry import Geometry, fields
@@ -136,7 +136,7 @@ def prepare(source,engine,asset_root,weather,unified=False):
         'concrete-orm.png': (.63, .94),
     }
     for name,record in json.loads((LAB/'sources.json').read_text()).items():
-        active_skies = (WEATHER['day'].panorama, WEATHER['rain'].panorama) if unified else (WEATHER[weather].panorama,)
+        active_skies = (WEATHER['rain'].panorama if unified else WEATHER[weather].panorama,)
         if name.endswith('.hdr') and name not in active_skies:
             # Older asset generators installed every panorama beside the environment.
             (asset_root/'environment'/name).unlink(missing_ok=True)
@@ -586,7 +586,7 @@ def write_world(geometry,assets,rng,weather,ambience,canal=None):
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
                  'camera perspective 47 0.05 205 primary' +
                  (f' resource sky_environment {runtime_id(0x3a)}' if canal is not None else ''))
-    profile = WEATHER[weather]
+    profile = SITE_DAYLIGHT if canal is not None else WEATHER[weather]
     if profile.sun_uv:
         u,v = profile.sun_uv
         longitude=(u-.5)*360-profile.rotation
@@ -663,7 +663,7 @@ def main():
     write_materials(assets,worker_materials,raining,unified)
     canal = import_canal(args.canal_export,assets) if unified else None
     write_world(geometry,assets,rng,args.weather,ambience,canal)
-    profile = WEATHER[args.weather]
+    profile = SITE_DAYLIGHT if unified else WEATHER[args.weather]
     sun_disk = f'lighting_sun_disk {fields(profile.sun_uv)} 1.15\n' if profile.sun_uv else ''
     daylight = runtime_id(0x3a) if unified else identity("daylight")
     (assets/'environment'/'daylight.venv').write_text(
@@ -671,8 +671,8 @@ def main():
         f'image "environment/{profile.panorama}"\ncolor_space linear\nscope global\n'
         f'intensity {profile.sky_intensity}\nbackground_intensity {profile.sky_intensity}\n'
         f'rotation_degrees {profile.rotation}\n{sun_disk}'
-        'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
-        'brdf_lut_size 96\nsamples 24\n')
+        f'irradiance_size 48 24\nspecular_size {"1024 512" if unified else "2048 1024"}\n'
+        'specular_mips 10\nbrdf_lut_size 96\nsamples 24\n')
     if unified:
         rain = WEATHER['rain']
         (assets/'environment'/'overcast.venv').write_text(

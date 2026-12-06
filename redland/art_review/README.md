@@ -32,7 +32,8 @@ use shared Blender Collapse derivatives with explicit triangle targets. The
 export records the input and output placement counts and material treatment in
 `geometry-audit.json`. The Redland cook rejects stripped placements and
 triangle-based opacity approximations. The packed Blender scene remains the
-art reference.
+art reference. The map uses the packed study HDR and its calibrated sun
+orientation as the clear-weather starting condition.
 
 `review-cameras.json` records both authoring cameras in Redland coordinates,
 including their lenses. Use those poses for matched coverage and material

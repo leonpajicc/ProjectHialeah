@@ -749,6 +749,8 @@ if not args.canal_site:
 
 export_collisions()
 if args.canal_site:
+    sky = next(node.image for node in scene.world.node_tree.nodes if node.type == 'TEX_ENVIRONMENT')
+    (assets / 'environment/site-clear.hdr').write_bytes(packed(sky))
     if args.probe:
         probe = uid('canal-probe')
         resources.add(probe)
