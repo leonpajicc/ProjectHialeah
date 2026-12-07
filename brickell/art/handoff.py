@@ -28,17 +28,22 @@ def surface(name):
     base = shader.inputs["Base Color"]
     normal = shader.inputs["Normal"]
     channels = {}
+    normal_strength = 0
+    roughness = shader.inputs["Roughness"]
     if base.is_linked:
         channels["base_color"] = {"image": base.links[0].from_node.image.name}
     if normal.is_linked:
         node = normal.links[0].from_node
         channels["normal"] = {"image": node.inputs["Color"].links[0].from_node.image.name}
+        normal_strength = node.inputs["Strength"].default_value
+    if roughness.is_linked:
+        channels["roughness"] = {"image": roughness.links[0].from_node.image.name}
     return {"id": str(uuid5(DISTRICT,"surface/"+name)), "uv": "UVMap", "texcoord": 0,
             "surface": mat.get("vice_surface","opaque"),
             "base_factor": [*((1,1,1) if base.is_linked else base.default_value[:3]),
                             mat.get("vice_blend_alpha",1)],
-            "normal_scale": .74 if normal.is_linked else 0,
-            "roughness": shader.inputs["Roughness"].default_value,
+            "normal_scale": normal_strength,
+            "roughness": 1.0 if roughness.is_linked else roughness.default_value,
             "metallic": shader.inputs["Metallic"].default_value,
             "emissive_factor": list(shader.inputs["Emission Color"].default_value[:3]),
             "emissive_intensity": shader.inputs["Emission Strength"].default_value,

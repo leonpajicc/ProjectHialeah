@@ -41,36 +41,39 @@ def boxes(objects, identity, region, origin=(0,0,0)):
                      "rigid_box static .5 .5 .5 0 0 0 0 0 0 1 0 discrete solid",region,origin)
 
 
-def sky(folder, name, identifier):
+def sky(folder, name, identifier, photographic=None):
     folder.mkdir(exist_ok=True)
-    top,glow,ground,_ = LOOKS[name]
-    w,h = 512,256
-    y,x = np.mgrid[:h,:w]
-    altitude = np.cos(np.pi*(y+.5)/h)
-    upper = np.clip(altitude,0,1)
-    horizon = np.exp(-12*np.abs(altitude))
-    color = np.zeros((h,w,3))
-    for i,(zenith,low,land) in enumerate(zip(top,glow,ground,strict=True)):
-        scatter = zenith*.13*(.5+.5*np.cos((x/w-.38)*2*np.pi))*upper
-        color[:,:,i] = np.where(altitude>0,zenith+(low-zenith)*horizon+scatter,
-                                land+(low-land)*horizon)
-    maximum = color.max(axis=2)
-    exponent = np.frexp(maximum)[1]
-    encoded = np.empty((h,w,4),dtype="uint8")
-    encoded[:,:,:3] = (color*np.exp2(8-exponent[:,:,None])).astype("uint8")
-    encoded[:,:,3] = exponent+128
-    with (folder/f"{name}.hdr").open("wb") as image:
-        image.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {h} +X {w}\n".encode("ascii"))
-        for scan in encoded:
-            image.write(bytes([2,2,w>>8,w&255]))
-            for channel in scan.T:
-                for start in range(0,w,128):
-                    part = channel[start:start+128]
-                    image.write(bytes([len(part)]) + part.tobytes())
+    if photographic:
+        shutil.copyfile(photographic,folder/f"{name}.hdr")
+    else:
+        top,glow,ground,_ = LOOKS[name]
+        w,h = 512,256
+        y,x = np.mgrid[:h,:w]
+        altitude = np.cos(np.pi*(y+.5)/h)
+        upper = np.clip(altitude,0,1)
+        horizon = np.exp(-12*np.abs(altitude))
+        color = np.zeros((h,w,3))
+        for i,(zenith,low,land) in enumerate(zip(top,glow,ground,strict=True)):
+            scatter = zenith*.13*(.5+.5*np.cos((x/w-.38)*2*np.pi))*upper
+            color[:,:,i] = np.where(altitude>0,zenith+(low-zenith)*horizon+scatter,
+                                    land+(low-land)*horizon)
+        maximum = color.max(axis=2)
+        exponent = np.frexp(maximum)[1]
+        encoded = np.empty((h,w,4),dtype="uint8")
+        encoded[:,:,:3] = (color*np.exp2(8-exponent[:,:,None])).astype("uint8")
+        encoded[:,:,3] = exponent+128
+        with (folder/f"{name}.hdr").open("wb") as image:
+            image.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {h} +X {w}\n".encode("ascii"))
+            for scan in encoded:
+                image.write(bytes([2,2,w>>8,w&255]))
+                for channel in scan.T:
+                    for start in range(0,w,128):
+                        part = channel[start:start+128]
+                        image.write(bytes([len(part)]) + part.tobytes())
     (folder/f"{name}.venv").write_text(
         f'vice-environment 1\nid {identifier}\nimage "environment/{name}.hdr"\n'
         'color_space linear\nscope global\nintensity 1\nbackground_intensity 1\n'
-        'rotation_degrees 0\nirradiance_size 48 24\nspecular_size 512 256\n'
+        f'rotation_degrees 0\nirradiance_size 48 24\nspecular_size {1024 if photographic else 512} {512 if photographic else 256}\n'
         'specular_mips 8\nbrdf_lut_size 96\nsamples 24\n',encoding="utf-8")
 
 
@@ -156,8 +159,12 @@ def district(bundle, target, tools):
         records.append({"id": str(identity("light/"+name)), "pose": pose,
                         "kind": kind, "components": components})
     skies = {look: str(identity("sky/"+look)) for look in LOOKS}
+    metadata = read(bundle/"scene.vice.json")
+    world = metadata["scene"].get("world") or {}
+    reference = world.get("vice",{}).get("daylight_image")
+    photo = bundle/metadata["images"][reference]["files"][0]["path"] if reference else None
     for name,identifier in skies.items():
-        sky(target/"environment",name,identifier)
+        sky(target/"environment",name,identifier,photo if name=="clear" else None)
     neutral = {"schema": "vice.district", "version": 1, "id": str(namespace),
                "units": "metres", "basis": "right-handed Y-up, north -Z",
                "resources": sorted(resources), "entities": records, "colliders": layout["colliders"],
