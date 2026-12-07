@@ -1,5 +1,8 @@
 # Redland native quality benchmarks
 
+This revision failed artistic acceptance. Use the [standalone production terrain
+benchmark](../redland-production-terrain/README.md) for the next visual review.
+
 Use this lab with the reconstructed production asset cook and the VICE revision
 pinned in [production art](../../redland/production_art/vice.lock.json).
 The frozen engineering replay uses its own root engine pin, existing cook,
