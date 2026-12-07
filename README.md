@@ -27,4 +27,6 @@ The [unified Redland benchmark](redland/validation/README.md) validates the prod
 
 The [Redland World](redland/README.md) connects the packing yard, nursery, improved canal, and farm service roads in one playable map. Weather changes while the game runs. Hialeah Lab includes a [gravel material swatch](lab/redland-gravel/README.md).
 
+The [Brickell Arcade study](brickell/README.md) is available as a separate native first-person map.
+
 This repository is public. Do not commit private references, restricted material or assets without redistribution rights. Store large approved source assets with an appropriate LFS workflow before committing them; do not publish third-party source files without permission.

@@ -1,0 +1,195 @@
+{
+  "revision": 1,
+  "reviewed": "2026-12-07",
+  "sources": [
+    {
+      "id": "architect",
+      "kind": "architect project narrative, photography",
+      "publisher": "Arquitectonica",
+      "url": "https://arquitectonica.com/architecture/project/brickell-city-centre/",
+      "use": "Reference only. No photography or drawings redistributed.",
+      "verified": [
+        "Open-air retail connects directly to surrounding streets",
+        "Mixed-use transit-oriented planning",
+        "Elevated steel, fabric and glass canopy"
+      ],
+      "uncertain": "The architect's seven-block phased master plan and the original three-block shopping centre describe different scopes."
+    },
+    {
+      "id": "hda",
+      "kind": "canopy design, photos",
+      "publisher": "Hugh Dutton Associés",
+      "url": "https://www.hda-paris.com/project/climate-ribbon-tm-miami-usa/",
+      "use": "Reference only. No artwork, fabrication drawings or photographs redistributed.",
+      "verified": [
+        "Faceted glass skin",
+        "Separate deep fabric blades",
+        "Variable canopy section and open edges"
+      ],
+      "uncertain": "11,000 m² glass is a different quantity from the architect's 13,940 m² overall feature area."
+    },
+    {
+      "id": "contractor",
+      "kind": "construction and material documentation",
+      "publisher": "Permasteelisa Group",
+      "url": "https://www.permasteelisagroup.com/project/climate-ribbon-at-brickell-city-centre/",
+      "use": "Reference only. Photography credited to Mike Kelley.",
+      "verified": [
+        "Steel, glass and glass-fibre reinforced textile are separate systems",
+        "Canopy panelization is faceted"
+      ],
+      "uncertain": "Reported 7,000 m² covers the contractor scope. It should not size the overall canopy."
+    },
+    {
+      "id": "landscape",
+      "kind": "public landscape case study and architectural photography",
+      "publisher": "ArquitectonicaGEO via ArchDaily",
+      "url": "https://www.archdaily.com/899814/brickell-city-centre-arquitectonicageo",
+      "use": "Reference only. Images, renderings and drawings retain their individual rights.",
+      "verified": [
+        "Planting occupies multiple levels",
+        "Tropical planting is combined with stone, concrete, glass and steel"
+      ],
+      "uncertain": "Plant IDs and dimensions inferred from photographs require independent verification before exact species labeling."
+    },
+    {
+      "id": "developer",
+      "kind": "developer factsheet, June 2024",
+      "publisher": "Swire Properties",
+      "url": "https://www.swireproperties.com/-/media/images/swireproperties/media/media-library/factsheets/brickell-city-centre/brickell-city-centre-factsheet_202406_en.ashx",
+      "use": "Facts only. Branding, images and documents excluded from assets.",
+      "verified": [
+        "Opened 2016",
+        "Four public retail levels across three blocks",
+        "Two office buildings, two residential towers and a hotel",
+        "Metromover connection is elevated"
+      ],
+      "uncertain": "Retail brand mix is a June 2024 snapshot."
+    },
+    {
+      "id": "heights",
+      "kind": "public skyline measurements",
+      "publisher": "CTBUH",
+      "url": "https://www.skyscrapercenter.com/complex/538",
+      "use": "Published measurements only.",
+      "verified": [
+        "Rise 159 m",
+        "EAST 157 m",
+        "Reach 153 m"
+      ],
+      "uncertain": "List includes proposed towers. They cannot be treated as existing skyline."
+    },
+    {
+      "id": "aerial-2023",
+      "kind": "observed RGB orthoimagery crop and dataset metadata",
+      "publisher": "NOAA National Geodetic Survey",
+      "url": "https://www.fisheries.noaa.gov/inport/item/71599",
+      "use": "CC0 1.0 under published dataset metadata. Credit NOAA NGS on any derived reference.",
+      "verified": [
+        "Acquired 21 October 2023",
+        "GeoTIFF source mosaic available",
+        "The sampled area shows the canopy turning across the development, irregular tower setbacks, planted roofs and its relationship to the adjacent street grid and river."
+      ],
+      "uncertain": "The crop establishes plan relationships. Tower shadows obscure low-level details. The playable footprint is independently authored and is not registered to the orthoimage.",
+      "crop": "579000e2853000n.tif, EPSG:6346, nominal bounds E580645–581145 / N2850001–2850365. NOAA National Geodetic Survey."
+    },
+    {
+      "id": "aerial-2014",
+      "kind": "historical orthophoto metadata",
+      "publisher": "NOAA National Geodetic Survey",
+      "url": "https://www.fisheries.noaa.gov/inport/item/48662",
+      "use": "Research only. NOAA requests attribution. Dataset includes explicit use conditions.",
+      "verified": [
+        "Acquired 18 January 2014, prior to public opening"
+      ],
+      "uncertain": "Actual project-area crop and visible construction phase pending inspection."
+    },
+    {
+      "id": "municipal",
+      "kind": "city and county GIS portals",
+      "publisher": "City of Miami and Miami-Dade County",
+      "url": "https://gis.miami.gov/gisapps/",
+      "related": "https://gisweb.miamidade.gov/eMaps/",
+      "use": "Viewer reference only until the specific layer and its attribution terms are documented.",
+      "verified": [
+        "Aerial, parcel, street and transit layers are available"
+      ],
+      "uncertain": "No surveyed coordinates, building footprints or as-built elevations have been ingested."
+    },
+    {
+      "id": "street-photo",
+      "kind": "architectural street and atrium photography",
+      "publisher": "Christian Santiago",
+      "url": "https://www.csantiagophoto.com/blog/miami-los-angeles-architectural-photographer-blog/2023/1/3/architectural-photography-at-brickell-city-centre-miami-fl",
+      "use": "Reference only. Photographer retains rights.",
+      "verified": [
+        "Canopy fins hang below a finer structural grid",
+        "White fins catch warm bounced light"
+      ],
+      "uncertain": "Photographic perspective is unsuitable for surveying bay width or blade curvature."
+    },
+    {
+      "id": "walks",
+      "kind": "street-level and public retail walking tours",
+      "publisher": "Independent creators on YouTube",
+      "url": "https://www.youtube.com/watch?v=moG-PBd_U1A",
+      "related": "https://www.youtube.com/watch?v=p36fFTg4d_s",
+      "use": "Viewing only under platform terms. No frames or audio included.",
+      "verified": [
+        "Public sources include both district and retail coverage"
+      ],
+      "uncertain": "Indexed descriptions reviewed. Full timestamped walkthrough comparison is pending."
+    },
+    {
+      "id": "build-doc",
+      "kind": "2016 construction documentary",
+      "publisher": "Chibi Moku and Americaribe",
+      "url": "https://www.youtube.com/watch?v=4YaCWy9Mc18",
+      "use": "Viewing only under platform terms. No frames or audio included.",
+      "verified": [
+        "Contemporaneous source for fabrication and assembly chronology"
+      ],
+      "uncertain": "Construction footage predates completed retail finishes."
+    },
+    {
+      "id": "retail",
+      "kind": "published interior photography and store reporting",
+      "publisher": "Axios Miami",
+      "url": "https://www.axios.com/local/miami/2025/02/24/nespresso-boutique-miami-brickell-city-centre-open",
+      "use": "Atmosphere reference only. Fictional interiors and artwork are original.",
+      "verified": [
+        "Food, service and shopping are adjacent at pedestrian level"
+      ],
+      "uncertain": "Individual tenant fit-outs are transient."
+    },
+    {
+      "id": "plants",
+      "kind": "regional plant identification and cultivation",
+      "publisher": "University of Florida IFAS Extension",
+      "url": "https://sfyl.ifas.ufl.edu/miami-dade/landscapes--gardening/palms-cycads--palm-like-plants-g-z/",
+      "use": "Reference facts only. No photographs redistributed.",
+      "verified": [
+        "South Florida palm candidates vary by leaf morphology, stature and exposure"
+      ],
+      "uncertain": "Pinnate palm study uses generalized local morphology. On-site species composition has not been surveyed."
+    },
+    {
+      "id": "dated-photos",
+      "kind": "dated street and arcade photos",
+      "publisher": "Phillip Pessar via Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Climate_Ribbon_Brickell_City_Centre,_Miami_FL_2023.jpg",
+      "related": "https://commons.wikimedia.org/wiki/File:Intermix_Brickell_City_Centre.jpg",
+      "use": "CC BY 2.0. Linked references only. Attribute Phillip Pessar and link https://creativecommons.org/licenses/by/2.0/ if reusing.",
+      "verified": [
+        "2023 streetscape and storefront references have known capture dates."
+      ],
+      "uncertain": "View-specific appearance and tenant finishes should not be treated as as-built survey information."
+    }
+  ],
+  "original_design": [
+    "Arcade footprint, site grading, curb ramp, glass grid and fabric profiles",
+    "All interiors, signage, room contents and access paths",
+    "Landscape arrangements and original palm geometry",
+    "All generated textures and retail fittings"
+  ]
+}
