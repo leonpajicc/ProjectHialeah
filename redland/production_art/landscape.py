@@ -50,7 +50,7 @@ class Survey:
         self.map = elevation
         self.zero = elevation.getpixel((elevation.width//2, elevation.height//2))
 
-    def height(self, x, z):
+    def elevation(self, x, z):
         u, v = uv(x, z)
         px = max(0., min(self.map.width-1., u*(self.map.width-1)))
         pz = max(0., min(self.map.height-1., v*(self.map.height-1)))
@@ -60,7 +60,10 @@ class Survey:
         sample = self.map.getpixel
         row0 = (1-a)*sample((ix,iz)) + a*sample((ex,iz))
         row1 = (1-a)*sample((ix,ez)) + a*sample((ex,ez))
-        return STITCH_Y + smooth(0.,52.,outside(x,z))*((1-b)*row0+b*row1-self.zero)
+        return (1-b)*row0+b*row1-self.zero
+
+    def height(self, x, z):
+        return STITCH_Y + smooth(0.,52.,outside(x,z))*self.elevation(x,z)
 
     def normal(self, x, z):
         return unit((self.height(x-2,z)-self.height(x+2,z),4.,

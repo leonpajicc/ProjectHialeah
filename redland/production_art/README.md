@@ -147,3 +147,53 @@ performance benchmark uses its independently pinned, frozen World and route.
 Regional references cover the working layout and plant nursery typology.
 [UF/IFAS nursery layout and drainage](https://ask.ifas.ufl.edu/publication/EP034) ·
 [Miami-Dade South Dade historic survey](https://www.miamidade.gov/resources/economy/historic-preservation/documents/south-dade-corridor.pdf#page=58)
+
+## Reconstructed playable grade and tree library
+
+Run the reconstruction on the completed working-landscape source. The
+production engine revision is pinned in this directory. The root engine pin
+continues to serve the frozen engineering workload and its build instructions.
+
+```sh
+python3 -m unittest redland.production_art.test_landscape \
+  redland.production_art.test_service_entrance redland.production_art.test_reconstruction
+python3 -m redland.production_art.reconstruct_terrain \
+  --source /path/to/completed-working-landscape/world-assets \
+  --output redland/world-assets --engine /path/to/pinned/VICE \
+  --crown-source-cache /path/to/art-source-cache
+vice project build redland/redland.viceproj > reconstruction-build.json
+python3 -m redland.production_art.review --build reconstruction-build.json \
+  --world-cooker /path/to/vice_world_cooker --capture /path/to/vice_render_reference \
+  --views redland/production_art/reconstruction-survey.json --output reconstruction-review
+```
+
+The elevation lattice covers the 200 × 200 m playable footprint at 0.5 m
+spacing and reserves the authored canal. It combines relative 3DEP relief with
+local grade, raised crop rows, a crowned service lane, ruts, swales and
+foundation tie-ins. VICE uses the source mesh for static collision and its
+virtual geometry hierarchy for rendering. Each 20 m tile has grass, cultivated
+soil, gravel and damp swale material weights baked into its PBR channels, with
+a shared gutter and extra resolution in the west-lane sample tile. The new
+grass and existing scatter sample the same triangles used for collision.
+The 20 × 20 m review tile occupies X −80 to −60 and Z 0 to 20.
+
+The old coastal derivatives retained 27,000 near and 5,000 distant source
+triangles before an opaque geometry cutout. The export duplicated accepted
+triangles for backfaces and did not carry the opacity image into the cook.
+Matched native views with restored opacity on the old distant geometry left
+its crown sparse. The full-geometry source and the new 59,562-triangle near
+export retain all 29,781 leaves. The far export uses a spatially distributed
+sample with area compensation, reserved for coastal placements at least 52 m
+beyond the playable boundary. Both use the two-sided VICE foliage shader,
+coverage-preserving mips and masked directional shadows.
+
+Field and yard live-oak models use original branch, root and spray recipes.
+The west windbreak and the east and south edges mix these with the restored
+coastal scan. The inherited Jacaranda, canal small tree and royal palm keep
+their separate authored geometry and materials. This pass does not replace
+every ornamental and nursery species or add runtime distance switching for
+the masked crowns. Physics keeps the authoritative terrain collision resident.
+The art palette and production frame budget remain review gates.
+
+[Southern live oak reference, UF/IFAS](https://ask.ifas.ufl.edu/publication/EH157) ·
+[Island Tree 02 source, CC0](https://polyhaven.com/a/island_tree_02)

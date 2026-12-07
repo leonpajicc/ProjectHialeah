@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "repository": "https://github.com/Pajic-LLC/VICE.git",
+  "revision": "4e7496616f977ffdf7f1d4bfe3e45b187d3c89b7",
+  "status": "Terrain tile authoring and authored static mesh collision for the Redland production cook."
+}
