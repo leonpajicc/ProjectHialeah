@@ -11,6 +11,7 @@ from uuid import UUID, uuid5
 import numpy as np
 
 from .looks import LOOKS, sun_pose
+from . import weather
 
 
 HERE = Path(__file__).resolve().parent
@@ -73,6 +74,48 @@ def sky(folder, name, identifier):
         'specular_mips 8\nbrdf_lut_size 96\nsamples 24\n',encoding="utf-8")
 
 
+def matrix(position, rotation, scale):
+    x,y,z,w = np.asarray(rotation)/np.linalg.norm(rotation)
+    basis = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+                      [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+                      [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+    result = np.eye(4)
+    result[:3,:3] = basis*scale
+    result[:3,3] = position
+    return result
+
+
+def mesh_placements(bindings, authored):
+    placements = {}
+    nodes = bindings["nodes"]
+
+    def visit(index, parent):
+        node = nodes[index]
+        if "matrix" in node:
+            local = np.asarray(node["matrix"]).reshape(4,4).T
+        else:
+            local = matrix(node.get("translation",(0,0,0)),
+                           node.get("rotation",IDENTITY),node.get("scale",UNIT))
+        world = parent @ local
+        if "mesh" in node:
+            name = node["name"]
+            if name in placements or name not in authored:
+                raise ValueError(f"Duplicate or unknown GLB mesh node: {name}")
+            pose = authored[name]
+            documented = matrix(pose["position"],pose["rotation"],pose["scale"])
+            if not np.allclose(world,documented,rtol=1e-6,atol=1e-5):
+                raise ValueError(f"GLB/Blender transform mismatch for {name}")
+            placements[name] = bindings["meshes"][node["mesh"]]["primitives"]
+        for child in node.get("children",()):
+            visit(child,world)
+
+    for root in bindings["scenes"][bindings["active_scene"]]["nodes"]:
+        visit(root,np.eye(4))
+    if set(placements) != set(authored):
+        raise ValueError(f"GLB/Blender placement mismatch: {set(placements)^set(authored)}")
+    return placements
+
+
 def district(bundle, target, tools):
     layout = read(bundle/"layout.json")
     mapping = read(bundle/"material-map.json")
@@ -81,21 +124,14 @@ def district(bundle, target, tools):
     namespace = UUID(layout["id"])
     identity = lambda name: uuid5(namespace,name)
     binding_file = bundle/"static-bindings.json"
-    subprocess.run([sys.executable, tools/"package_audit.py", bundle,"--require-triangle-parity"],check=True)
+    subprocess.run([sys.executable, tools/"package_audit.py",bundle,"--require-triangle-parity",
+                    "--report",bundle/"package-audit.json"],check=True)
     subprocess.run([sys.executable, tools/"stage_material.py",bundle,target,bundle/"material-map.json"],check=True)
     subprocess.run([sys.executable, tools/"stage_meshes.py",bundle,target,bundle/"material-map.json",
                     "--namespace",str(namespace),"--bindings",binding_file],check=True)
     bindings = read(binding_file)
     resources = {entry["id"] for entry in mapping.values()}
-    placement = {}
-    for node in bindings["nodes"]:
-        if "mesh" in node:
-            name = node["name"]
-            if name in placement:
-                raise ValueError(f"Duplicate mesh node: {name}")
-            placement[name] = bindings["meshes"][node["mesh"]]["primitives"]
-    if set(placement) != set(layout["meshes"]):
-        raise ValueError(f"GLB/Blender placement mismatch: {set(placement)^set(layout['meshes'])}")
+    placement = mesh_placements(bindings,layout["meshes"])
 
     records = []
     for name, parts in sorted(placement.items()):
@@ -126,6 +162,7 @@ def district(bundle, target, tools):
                "units": "metres", "basis": "right-handed Y-up, north -Z",
                "resources": sorted(resources), "entities": records, "colliders": layout["colliders"],
                "asset_root": target.name, "sky_profiles": skies,
+               "named_materials": {name: item["id"] for name,item in mapping.items()},
                "review_cameras": layout["cameras"],
                "source": read(bundle/"scene.vice.json")["source"],
                "triangle_counts": {
@@ -165,12 +202,15 @@ def hialeah_world(data, assets, selected, look):
     camera = data["review_cameras"][selected]
     x,y,z = camera["position"]
     base_pose = {"position":[x,y-1.6,z],"rotation":IDENTITY,"scale":UNIT}
-    world = ["vice-world-source 1","region 1 10 0 0 0 0 0 0 full none",f"resource {environment}",
+    world = ["vice-world-source 1","region 1 10 0 0 0 0 0 0 full none",
+             *weather.rows(data,entity),
              *district_rows(data,1,include_sun=True,look=look),
              entity(PLAYER,base_pose,"character 1.8 .30 70 100 .872664626 .35 .48 0 0 0 0 0 0 0"),
              entity(CAMERA,camera,f'camera perspective {camera["field_of_view"]:.7g} '
                                   f'{camera["near"]:.7g} {camera["far"]:.7g} primary '
                                   f'resource sky_environment {environment}')]
+    if look not in ("clear","rain"):
+        world.insert(2,f"resource {environment}")
     extents = {
         "west": ([-20.52,1.4,-5],[.20,2.80,43]),
         "east": ([20.52,1.4,-5],[.20,2.80,43]),
@@ -191,7 +231,7 @@ def main():
     parser.add_argument("--engine-source",type=Path)
     parser.add_argument("--blender",type=Path)
     parser.add_argument("--prepared",action="store_true",help="Compose Hialeah from a previously audited bundle")
-    parser.add_argument("--look",choices=LOOKS,default="clear")
+    parser.add_argument("--look",choices=tuple(look for look in LOOKS if look != "rain"),default="clear")
     parser.add_argument("--bundle",type=Path,required=True,help="Directory for verified GLB interchange and neutral runtime inputs")
     parser.add_argument("--blend",type=Path,default=HERE/"art"/"arcade.blend")
     parser.add_argument("--camera",default="Arrival",choices=["Arrival","Canopy from bridge","Caliza café"])
@@ -214,6 +254,7 @@ def main():
     with TemporaryDirectory(prefix=".brickell-stage-",dir=HERE) as folder:
         target = Path(folder)/"assets"
         shutil.copytree(neutral_assets,target)
+        weather.install(target,neutral)
         hialeah_world(neutral,target,args.camera,args.look)
         shutil.move(target,assets)
 

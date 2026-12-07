@@ -14,7 +14,7 @@ python -m brickell.package --blender /path/to/Blender --engine-source /path/to/p
 /path/to/vice project run brickell/brickell.viceproj
 ```
 
-Use **WASD** and the mouse. The café entrance is on the right. Continue north to the left-hand stairs for the bridge. Brickell uses the existing native capsule controller and loads as its own map manifest. The first-person arrival preset starts in clear daylight. Use `--look sunrise`, `sunset`, `overcast`, or `night` when composing a review build.
+Use **WASD** and the mouse. The café entrance is on the right. Continue north to the left-hand stairs for the bridge. Brickell uses the existing native capsule controller and loads as its own map manifest. The first-person arrival starts in clear daylight. Press **6** to bring in rain and **1** to return to clear. The rain study reuses Redland’s camera-local rain mesh and reactively darkens exposed asphalt. Use `--look sunrise`, `sunset`, `overcast`, or `night` when composing a review build.
 
 The packager creates an ignored `brickell/assets` directory. Move that generated directory aside before composing a different preset. Use `--prepared --bundle /path/to/brickell-bundle` to reuse the verified interchange and mesh sources. Project cooks write to the ignored `brickell/.vice` directory. Keep the bundle and render scratch outside the checkout.
 
@@ -39,7 +39,7 @@ On the tested Hialeah pin, VICE exposes the production Blender exporter, static 
 
 The external bundle holds `scene.glb`, `scene.vice.json`, original material maps, the versioned `district.json` and `runtime-assets/`. The asset sources in `runtime-assets/` have no game module, player spawn or Hialeah bounds. `district_rows` emits VICE World records into a consumer's region and applies an origin translation in metres. Consumer-owned camera, World region, directional light and outdoor sky can remain in place. Choose a region and origin that fit the larger map, then include those rows and stage the referenced assets through the consuming project. Keep source geometry, materials, IDs, placement and collision in this package. A floorplan, portals, multilevel navmesh and streaming-cell splits still need authoring before open-world integration.
 
-CRASHOUT's main branch uses a separate first-block world, a different VICE revision, an explicit build-input list and its own character, vehicle and persistence logic. It will need a compatible VICE pin and a district placement in its authored region layout. The neutral handoff is prepared, and direct consumption by CRASHOUT remains unverified.
+CRASHOUT's main branch uses a separate first-block world, a different VICE revision, an explicit build-input list and its own character, vehicle and persistence logic. It will need a compatible VICE pin and a district placement in its authored region layout. A temporary composition of its first-block World and the translated district rows cooked successfully under Hialeah’s VICE revision. CRASHOUT’s own executable and its current engine pin remain unverified for this package.
 
 ## Native review
 

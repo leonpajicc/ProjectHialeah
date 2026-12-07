@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 from .looks import LOOKS
 from .package import hialeah_world, read
@@ -19,7 +19,8 @@ from .package import hialeah_world, read
 
 SIZE = (1280,720)
 WARMUP = 24
-A, D, W = 16, 19, 38
+A, D, S, W = 16, 19, 34, 38
+CLEAR, RAIN = 43, 48
 MEASUREMENTS = (
     "render_ms","gpu_ms","process_peak_rss_bytes","metal_allocated_bytes","geometry_bytes",
     "texture_bytes","ray_scene_bytes","geometry_resources","texture_resources",
@@ -90,10 +91,13 @@ def captures_under_other_skies(binary, cooker, build, bundle, scratch, output):
             target.mkdir(parents=True,exist_ok=True)
         elif path.relative_to(original_content) != relative_world:
             target.parent.mkdir(parents=True,exist_ok=True)
-            os.link(path,target)
+            try:
+                os.link(path,target)
+            except OSError:
+                shutil.copy2(path,target)
     named = {}
     for look in LOOKS:
-        if look == "clear":
+        if look in ("clear","rain"):
             continue
         hialeah_world(data,scratch,"Arrival",look)
         cooked = content/relative_world
@@ -151,6 +155,21 @@ def main():
                                       "samples": len(rows),"metrics": metrics(rows)}
             if any(not start <= value <= stop for value,(start,stop) in zip(position,route["destination"])):
                 failures.append(f"{name} stopped at {position}, expected {route['destination']}")
+        weather_tape = args.output/"weather.input"
+        weather_tape.write_text(controls([(0,205,S),(240,241,RAIN),(765,766,CLEAR)]),encoding="utf-8")
+        weather_folder = scratch/"weather"
+        weather_rows = capture(args.capture,build,weather_folder,10,tape=weather_tape)
+        weather_frames = {"rain": 5,"restored": 9}
+        sky_values = {}
+        for name,index in weather_frames.items():
+            view(weather_folder,index,args.output/f"native-{name}.jpg")
+            with Image.open(weather_folder/f"{index}-display.ppm") as image:
+                sky_values[name] = ImageStat.Stat(image.crop((581,280,613,303)).convert("L")).mean[0]
+        if sky_values["restored"] < sky_values["rain"]+8:
+            failures.append(f"Rain-to-clear replay did not restore a brighter sky region: {sky_values}")
+        report["weather"] = {"frame_index": weather_frames,"sky_sample_luminance": sky_values,
+                             "sky_sample_box": [581,280,613,303]}
+        shutil.copyfile(weather_folder/"frames.csv",args.output/"weather-frames.csv")
         if args.bundle:
             report["fixed_lighting_views"] = captures_under_other_skies(
                 args.capture,args.world_cooker,build,args.bundle,scratch,args.output)
