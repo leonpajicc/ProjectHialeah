@@ -14,8 +14,8 @@ Author an original 32 × 48 m South Florida agricultural service lane after rain
 | Priority | Source | Intended use and approval |
 | --- | --- | --- |
 | Inspect first | [Quixel Limestone Rubble](https://www.fab.com/listings/6a6bfa70-8307-4b76-b55f-7fad9cbfcdea) and [Limestone Rocks](https://www.fab.com/listings/3174558d-c46d-4556-9728-958364fe4a9b) | Open rubble patch and separately placed rocks. Rubble advertises FBX/glTF, roughly 5,600 px/m and a free listing. Confirm the actual account entitlement includes source exports for a custom engine under the [Fab Standard License](https://www.fab.com/eula). |
-| Approve first purchase | [Wild Grass Pack](https://superhivemarket.com/products/wild-grass-pack) | $12.99 list price for individually modeled blades in close views. Inspect the source meshes for several short, irregular growth silhouettes and validate Blender export and commercial terms at checkout. Use [Poly Haven Bermuda](https://polyhaven.com/a/grass_bermuda_01) as a color and growth reference for the short verge. |
-| Approve first purchase | [Gravel 299](https://www.artstation.com/marketplace/p/Gk32P/gravel-299-photogrammetry-based-environment-material) | $4.99 advertised extended commercial tier, 4K photogrammetry PBR maps and float EXR height. Use as the road fines and gravel material sample alongside scanned mesh aggregate. |
+| Purchase pending | [Wild Grass Pack](https://superhivemarket.com/products/wild-grass-pack) | $12.99 list price for individually modeled blades in close views. Inspect the source meshes for several short, irregular growth silhouettes and validate Blender export and commercial terms at checkout. Use [Poly Haven Bermuda](https://polyhaven.com/a/grass_bermuda_01) as a color and growth reference for the short verge. |
+| Purchase pending | [Gravel 299](https://www.artstation.com/marketplace/p/Gk32P/gravel-299-photogrammetry-based-environment-material) | $4.99 advertised extended commercial tier, 4K photogrammetry PBR maps and float EXR height. Use as the road fines and gravel material sample alongside scanned mesh aggregate. |
 | Reserve | [ScansLibrary](https://www.scanslibrary.com/library) | 4K–8K surface scans, 3D rock/pebble scans and vegetation or debris sources. Select exact scans and confirm an eligible [4K/8K commercial tier](https://www.scanslibrary.com/pricing) and [terms](https://www.scanslibrary.com/content/terms) before approving a subscription. |
 
 Test dry and damp soil, leaf litter and grass undertones with CC0 sources such
@@ -24,7 +24,13 @@ as [Leaf Scattered Gravel](https://polyhaven.com/a/leaf_scattered_gravel) and
 three-dimensional roots, loose leaves and gravel in the foreground.
 [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) is a CC0 source for an exposed root system. Record
 vendor, source ID, acquired tier, dimensions, map conventions and source hashes.
-Keep vendor source files in an authorized private asset store.
+Keep vendor source files in an authorized private asset store. The three
+Poly Haven sources above have a local 4K cache with verified vendor checksums.
+
+The free [Suzanne Studio grass](https://www.blendkit.com/asset-gallery-detail/917e8591-0ced-4992-83a2-43aa14dae935/)
+is a candidate for an export review. Its listing describes PBR blade meshes
+and a Blender scatter setup. It still needs source access and close-up VICE
+validation for species, blade shape and texture quality.
 
 ## Authoring and capture
 
