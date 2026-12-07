@@ -49,9 +49,8 @@ The asset has no runtime switch between these two meshes. The near crown has
 The same nine texture resources occupied 37,748,724 bytes across both shader
 variants and all five distances on Metal. The RGBA atlas preserves roughly 25%
 coverage at the 0.5 threshold through the 2 × 2 cooked level. Its 1 × 1 level has
-alpha 65 and cannot represent nonzero thresholded coverage. Those atlas-wide
-counts do not guarantee coverage after interpolation across mips or at each
-leaf UV island. The material requests linear mip filtering and 6× anisotropy.
+alpha 65 and cannot represent nonzero thresholded coverage. Those atlas-wide counts describe the stored texels. Coverage also depends
+on interpolation across mips and on the position of each leaf UV island. The material requests linear mip filtering and 6× anisotropy.
 
 The baseline soft cutout effectively re-thresholds minified alpha. The lab
 candidate progressively uses the filtered alpha over a screen-pixel footprint
@@ -61,7 +60,7 @@ still falls short of the Blender original at distance.
 
 VICE flips foliage shading normals on back faces and uses the thin-leaf
 transmission model. Its directional shadow pass applies a separate mask.
-The candidate does not change that mask. Blended foliage still leaves opaque
+The candidate uses the same directional shadow mask. Blended foliage still leaves opaque
 camera depth and motion in the temporal history. The 12-frame lateral sample
 exercises subpixel motion. The front and reverse native views also expose
 world normals, direct light, and directional shadow visibility. Full canopy
@@ -95,8 +94,7 @@ aggregate and grass detail.
 
 The 720p and 1080p runs use the same world, lens, exposure 1, 12 warmup frames,
 and disabled bloom and vignette. The raw and resolved HDR targets match the
-display size at both resolutions. The capture does not apply a sharpening
-pass. Diagnose the post-process using the raw and resolved outputs, then
+display size at both resolutions. The capture uses zero post-process sharpening. Diagnose the post-process using the raw and resolved outputs, then
 review the display frame. Additional passes such as ray effects can have
 independent internal resolutions.
 
@@ -127,6 +125,7 @@ versions. The two shadow variants apply VICE PR #458 on top of PR #459.
 | PR #458 at 1.25 texels | 204.58 ms | 290.88 ms | 156.13 ms |
 | Trial at 0.90 texels | 211.37 ms | 296.39 ms | 163.51 ms |
 
-The narrower threshold still saves 6.4% of median render time. Existing
-shadow-detail candidates stay in draft while visible shadow differences are
-evaluated. [VICE PR #458](https://github.com/Pajic-LLC/VICE/pull/458)
+The narrower threshold saves 6.4% of baseline median render time. Across
+49 matched visual samples, p95 per-frame mean absolute channel error drops
+from 0.175 to 0.058 of one 8-bit level. The draft retains the 0.90-texel setting
+for further shadow validation. [VICE PR #458](https://github.com/Pajic-LLC/VICE/pull/458)
