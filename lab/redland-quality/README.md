@@ -75,8 +75,9 @@ relative grade, road crown, ruts and drainage from the production source.
 The 0.125 m lattice contains 51,200 render/collision triangles. Its sampled
 elevation ranges from −0.650 to +0.242 m. The terrain layers use separate
 4,096² base-color, tangent-space normal and ORM maps with periodic scan
-prefiltering. Small stones, exposed roots and grouped weeds sit on the same
-triangulated grade. This section is a separate project.
+prefiltering. The isolation cook uses 256 MiB of resident terrain textures at
+this resolution. Small stones, exposed roots and grouped weeds sit on the
+same triangulated grade. This section is a separate project.
 
 The optional `check_collision.cpp` probe loads the cooked standalone stage
 with VICE's authored physics, then exports 625 downward ray hits. Build it
