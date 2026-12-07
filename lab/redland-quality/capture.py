@@ -144,6 +144,13 @@ def capture(build, tools, output, subjects, terrain_parts=None, tree_label="nati
                     for view, name in ((2, 'normals'), (4, 'direct-light'), (6, 'shadow-visibility')):
                         render(f'{tree_label}-tree-{label}-{name}', tree_parts, position,
                                (0, 1.7, 0), 720, 1, 0, view)
+        if 'receiver' in subjects:
+            names = ('coast_bark_near', 'coast_branches_near', 'coastal-crown-near',
+                     'quality-tree-receiver')
+            parts = [(name, name, (0, 0, 0), False) for name in names]
+            for view, name in ((0, 'beauty'), (6, 'shadow-visibility')):
+                render(f'{tree_label}-tree-receiver-{name}', parts, (3, 2.4, 9),
+                       (0, .65, 0), 720, 1, 0, view)
         if 'terrain' in subjects:
             name = 'ground--80_0'
             parts = [(name, name, (-80, 0, 0), True),
@@ -167,7 +174,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('build', 'tools', 'output'):
         parser.add_argument(name, type=Path)
-    parser.add_argument('--subjects', nargs='+', choices=('tree', 'terrain', 'scene'),
+    parser.add_argument('--subjects', nargs='+', choices=('tree', 'terrain', 'scene', 'receiver'),
                         default=('tree', 'terrain', 'scene'))
     parser.add_argument('--terrain-parts', type=Path)
     parser.add_argument('--tree-label', choices=('native', 'candidate'), default='native')

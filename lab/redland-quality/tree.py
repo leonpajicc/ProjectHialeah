@@ -5,6 +5,7 @@ import shutil
 
 from capture import assembly, camera_pose, lighting
 from redland.build_nursery import identity
+from redland.geometry import Geometry
 
 
 PARTS = ('coast_bark_near', 'coast_branches_near', 'coastal-crown-near', 'coastal-crown-distant')
@@ -16,6 +17,26 @@ FILTERED_ALPHA = '''const float cutout = smoothstep(0.5 - edge, 0.5 + edge, colo
     const float footprint = min(length(ddx(input.uv) * extent), length(ddy(input.uv) * extent));
     const float minification = smoothstep(12.0, 32.0, footprint);
     color.a = lerp(cutout, color.a, minification);'''
+
+
+def receiver(source, root):
+    name = 'quality-tree-receiver'
+    mesh = Geometry()
+    mesh.ground(name, -10, -10, 10, 10, -.02, 20)
+    mesh.write(root / 'meshes', identity)
+    white = (source / 'textures/white.vtex').read_text().splitlines()[1].split()[1]
+    for file in ('white.vtex', 'white.ppm'):
+        shutil.copyfile(source / 'textures' / file, root / 'textures' / file)
+    template = (source / 'materials/grass.vmat').read_text()
+    settings = {'id': str(identity('material:' + name)), 'base_color': '.25 .25 .25 1',
+                'base_color_texture': white, 'normal_texture': white, 'orm_texture': white,
+                'emissive_texture': white, 'normal_scale': '0'}
+    rows = []
+    for row in template.splitlines():
+        key = row.split()[0]
+        rows.append(f'{key} {settings[key]}' if key in settings else row)
+    (root / 'materials' / f'{name}.vmat').write_text('\n'.join(rows) + '\n')
+    return name
 
 
 def build(source, output):
@@ -51,8 +72,9 @@ def build(source, output):
     if text.count(OLD_ALPHA) != 1:
         raise ValueError('The VICE foliage shader does not contain the expected cutout expression')
     shader.write_text(text.replace(OLD_ALPHA, FILTERED_ALPHA))
+    ground = receiver(source, root)
     header, sun, camera = lighting((source / 'worlds/redland.vworld').read_text())
-    resources, entities = assembly([(name, name, (0, 0, 0), False) for name in PARTS[:3]])
+    resources, entities = assembly([(name, name, (0, 0, 0), False) for name in (*PARTS[:3], ground)])
     sky = camera.split()[-1]
     rows = [*header, f'resource {sky}', *(f'resource {key}' for key in sorted(map(str, resources))),
             *sun, *entities, camera_pose(camera, (0, 1.65, 10), (0, 1.7, 0))]

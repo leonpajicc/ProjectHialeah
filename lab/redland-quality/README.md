@@ -25,7 +25,7 @@ python lab/redland-quality/capture.py section-build.json "$TOOLS" terrain-candid
 python lab/redland-quality/tree.py "$ASSETS" tree
 "$TOOLS/vice_cli/vice" project build tree/tree.viceproj > tree-build.json
 python lab/redland-quality/capture.py tree-build.json "$TOOLS" tree-candidate \
-  --subjects tree --tree-label candidate
+  --subjects tree receiver --tree-label candidate --diagnostics
 
 blender -b /path/to/island_tree_02.blend --python-exit-code 1 \
   --python lab/redland-quality/blender_reference.py -- blender-reference
@@ -63,9 +63,10 @@ transmission model. Its directional shadow pass applies a separate mask.
 The candidate uses the same directional shadow mask. Blended foliage still leaves opaque
 camera depth and motion in the temporal history. The 12-frame lateral sample
 exercises subpixel motion. The front and reverse native views also expose
-world normals, direct light, and directional shadow visibility. Full canopy
-continuity, independently matched lighting, receiver shadows and an
-animated foliage motion check remain open.
+world normals, direct light, and directional shadow visibility. In the
+separate neutral receiver shot the trunk and crown both cast shadows. Full
+canopy continuity, independently matched lighting, shadow coverage in
+motion, and an animated foliage motion check remain open.
 
 ## B · Production terrain
 
