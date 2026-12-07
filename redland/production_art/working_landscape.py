@@ -58,11 +58,11 @@ def rotate(point, quaternion):
     return add(point,add(mul(twice_cross,w),cross((x,y,z),twice_cross)))
 
 
-def scan_models(cache, root):
+def scan_models(cache, root, assets=ASSETS, *, duplicate_backfaces=True):
     library = Geometry()
     variants = {}
     derivatives = json.loads(gzip.decompress((REFERENCE/'working-site-meshes.json.gz').read_bytes()))
-    for name in ASSETS:
+    for name in assets:
         source = json.loads((cache/f'{name}_1k.gltf').read_text())
         mesh_data = accessor_reader(source, (cache/f'{name}.bin').read_bytes())
         variants[name] = []
@@ -101,7 +101,7 @@ def scan_models(cache, root):
                 material_row = source['materials'][primitive['material']]
                 # Two-sided PBR uses the same coverage map on both faces. The
                 # reverse has its own normal for the ground-level lighting.
-                for side in (1, -1) if material_row.get('doubleSided') else (1,):
+                for side in (1, -1) if duplicate_backfaces and material_row.get('doubleSided') else (1,):
                     start = len(library.vertices[label])
                     library.vertices[label].extend(
                         (*p, 1., 1., 1., *(side*d for d in n), *uv)

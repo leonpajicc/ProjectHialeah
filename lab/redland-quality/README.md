@@ -17,7 +17,8 @@ Use the tool executables from a native VICE Release build. Set `TOOLS` to its
 ```sh
 python lab/redland-quality/capture.py "$PRODUCTION_BUILD" "$TOOLS" baseline --keep-hdr
 
-python lab/redland-quality/terrain.py "$ASSETS" "$ENGINE" section
+python lab/redland-quality/terrain.py "$ASSETS" "$ENGINE" section \
+  --scan-cache /path/to/working-landscape-scan-cache
 "$TOOLS/vice_cli/vice" project build section/section.viceproj > section-build.json
 python lab/redland-quality/capture.py section-build.json "$TOOLS" terrain-candidate \
   --subjects terrain --terrain-parts section/parts.json
@@ -73,7 +74,7 @@ motion, and an animated foliage motion check remain open.
 The isolated section is X −80 to −60 and Z 0 to 20. It uses the surveyed
 relative grade, road crown, ruts and drainage from the production source.
 The 0.125 m lattice contains 51,200 render/collision triangles. Its sampled
-elevation ranges from −0.650 to +0.242 m. The terrain layers use separate
+elevation ranges from −0.645 to +0.242 m. The terrain layers use separate
 4,096² base-color, tangent-space normal and ORM maps with periodic scan
 prefiltering. The isolation cook uses 256 MiB of resident terrain textures at
 this resolution. Small stones, exposed roots and grouped weeds sit on the
@@ -84,13 +85,19 @@ with VICE's authored physics, then exports 625 downward ray hits. Build it
 against the same VICE runtime, authored rigid body and jobs libraries as
 `vice_render_reference`. Supply the staged runtime manifest and content root
 from the section build report. The largest observed difference from the
-authored triangle interpolation was 0.0064 mm. Loose scatter is decorative.
+authored triangle interpolation was 0.0058 mm. Loose scatter is decorative.
 
-The dense section restores surface and grade definition and reduces dark
-blade speckles in its isolated test. Native albedo and world-normal captures
-show texture detail and the change in shading across the swale. The section still needs a
-production art pass for ground-cover transitions and close-range root,
-aggregate and grass detail.
+Wheel tracks, exposed fines and a damp swale bed follow the local grade.
+Short Bermuda and taller meadow scans grow in separate bands, aligned
+to the same triangles as the road. Each vegetation batch spans four metres.
+The cook rescales the original 16-bit opacity channels before generating
+coverage-preserving mips. Both grass materials use the
+two-sided masked foliage shader.
+
+In a matched 1080p close crop with the same geometry and camera, pixels
+below display luma 24 fell from 13,219 to 1,385 after correcting opacity.
+The test still shows sparse cover between colonies and simple aggregate
+at close range. [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01)
 
 ## C · Native image quality
 
@@ -131,3 +138,17 @@ The narrower threshold saves 6.4% of baseline median render time. Across
 49 matched visual samples, p95 per-frame mean absolute channel error drops
 from 0.175 to 0.058 of one 8-bit level. The draft retains the 0.90-texel setting
 for further shadow validation. [VICE PR #458](https://github.com/Pajic-LLC/VICE/pull/458)
+
+
+### Transparent fragment trial
+
+On top of the 0.90-texel shadow draft, an isolated shader trial discarded
+masked foliage fragments only when their final alpha was zero. It replaced
+nine fragment packages in a separate copy of the frozen content and held
+the World, input tape and camera path fixed. The native 720p timings used
+49 samples from the full route in each of four ABBA runs. Median render time
+was 215.45 ms before and 215.10 ms in the trial. P95 was 296.88 and 298.20 ms.
+A separate 49-frame image comparison had p95 per-frame mean absolute error
+of 0.010 of one 8-bit level. The trial was rejected on performance. The
+instrumented pass capture showed directional shadow cascades, raw
+reflections and raw diffuse GI among the largest GPU spans.

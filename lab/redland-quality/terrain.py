@@ -1,39 +1,113 @@
 """Generate a freestanding 20 m terrain benchmark from the Redland scans."""
 import argparse
+import hashlib
 import json
-from math import cos, sin, tau
+from math import cos, exp, sin, tau
 from pathlib import Path
 from random import Random
 import shutil
+from urllib.request import urlopen
 
 from PIL import Image
 
 from capture import assembly, camera_pose, lighting
 from redland.build_nursery import identity
 from redland.geometry import Geometry
-from redland.production_art.landscape import REFERENCE, Survey
+from redland.production_art.landscape import REFERENCE, Survey, smooth
 from redland.production_art.reconstruct_terrain import (
     BORDER, HERE, Grade, Surfaces, road_coordinates, terrain_tools,
 )
+
+from redland.production_art.service_entrance import material, vtex
+from redland.production_art.working_landscape import BERMUDA, MEADOW, scan_models, source_cache
 
 NAME = 'quality-terrain'
 ORIGIN = (-80, 0)
 SIZE = 20
 SPACING = .125
 RESOLUTION = 4096
+BERMUDA_ALPHA = 'grass_bermuda_01_alpha_1k.png'
+BERMUDA_ALPHA_SHA256 = 'e58b3052aad2f107cdd763e437f80ed8fb5a31bcc43b44023f7f767cb3d9888e'
+BERMUDA_ALPHA_URL = ('https://dl.polyhaven.org/file/ph-assets/Models/png/1k/'
+                     'grass_bermuda_01/' + BERMUDA_ALPHA)
+
+
+def cache_bermuda_alpha(cache):
+    path = cache / 'textures' / BERMUDA_ALPHA
+    if path.is_file():
+        data = path.read_bytes()
+    else:
+        with urlopen(BERMUDA_ALPHA_URL, timeout=40) as response:
+            data = response.read()
+    if hashlib.sha256(data).hexdigest() != BERMUDA_ALPHA_SHA256:
+        raise ValueError(f'Unexpected source checksum for {path.name}')
+    if not path.exists():
+        path.write_bytes(data)
+
+
+def mask_grass(root, cache, name):
+    label = f'{name}-base'
+    base = root / 'textures' / f'{label}.png'
+    with Image.open(cache / 'textures' / f'{name}_alpha_1k.png') as alpha:
+        if alpha.mode != 'I;16':
+            raise ValueError(f'Expected the authored 16-bit opacity for {name}')
+        mask = Image.frombytes('L', alpha.size, bytes((value + 128) // 257 for value in alpha.getdata()))
+    with Image.open(base) as color:
+        if color.size != mask.size:
+            raise ValueError(f'Color and opacity atlas dimensions differ for {name}')
+        foliage = color.convert('RGBA')
+    foliage.putalpha(mask)
+    foliage.save(base)
+    material(root, name, vtex(root, label, coverage=True),
+             vtex(root, f'{name}-normal', 'linear'), vtex(root, f'{name}-orm', 'linear'), blend=True)
+    path = root / 'materials' / f'{name}.vmat'
+    path.write_text(path.read_text().replace('fragment vice_surface_fs', 'fragment vice_masked_foliage_fs'))
 
 
 class Section(Grade):
+    @staticmethod
+    def tracks(x, z):
+        lateral, width, _ = road_coordinates(x, z)
+        drift = .08 * sin(z * .43) + .038 * sin(z * 1.56)
+        lane = (abs(lateral + drift) - min(1.03, width * .42)) / .26
+        return exp(-lane * lane) * (.73 + .16 * sin(z * .45) + .11 * sin(z * 1.9))
+
+    @staticmethod
+    def cover(x, z):
+        lateral, width, _ = road_coordinates(x, z)
+        verge = abs(lateral) - width
+        colonies = .5 + .21 * sin(x * 3.1 + z * .83) + .18 * sin(z * 1.37 - x * .7)
+        bank = smooth(.34, .95, verge) * (1 - smooth(3.9, 5.9, verge))
+        bed = 1 - .84 * exp(-((verge - 2.0) / .57) ** 2)
+        return bank * bed * smooth(.29, .78, colonies)
+
+    def weights(self, x, z):
+        soil, mud, gravel, apron = super().weights(x, z)
+        lateral, width, _ = road_coordinates(x, z)
+        verge = abs(lateral) - width
+        tracks = self.tracks(x, z)
+        # Compact gravel in wheel paths and expose damp fines along the swale bed.
+        gravel *= 1 - .31 * tracks
+        fines = .62 * tracks * (1 - smooth(-.35, .1, verge))
+        exposed_bank = smooth(.15, .82, verge) * (1 - smooth(3.8, 5.4, verge))
+        soil = max(soil, fines, .59 * exposed_bank * (1 - self.cover(x, z)))
+        mud = max(mud, .23 * tracks, .69 * exp(-((verge - 2.0) / .42) ** 2))
+        return soil, mud, gravel, apron
+
     def sample(self, x, z):
         y = super().sample(x, z)
         _, _, gravel, _ = self.weights(x, z)
-        return y + (.019 - .014 * gravel) * sin(x * 17.9 + z * 3.2) * cos(z * 14.9)
+        lateral, width, _ = road_coordinates(x, z)
+        verge = abs(lateral) - width
+        bank = exp(-((verge - 1.16) / .53) ** 2) + exp(-((verge - 3.15) / .48) ** 2)
+        return (y - .043 * self.tracks(x, z) + .092 * bank * (.65 + .35 * sin(z * 1.33))
+                + (.019 - .014 * gravel) * sin(x * 17.9 + z * 3.2) * cos(z * 14.9))
 
     def height(self, x, z):
         return self.tools.triangle_height(self.sample, x, z, SPACING, ORIGIN)
 
 
-def scatter(root, source, grade):
+def scatter(root, source, grade, cache):
     rng = Random(20261207)
     geometry = Geometry()
     stones, roots, weeds = (NAME + suffix for suffix in ('-stones', '-roots', '-weeds'))
@@ -62,7 +136,7 @@ def scatter(root, source, grade):
             geometry.face(stones, [base[j], base[i], top[i], top[j]], color)
             geometry.face(stones, [top[j], top[i], (x, ground + height, z)], color)
 
-    for _ in range(1100):
+    for _ in range(360):
         x, z = ORIGIN[0] + rng.uniform(.4, 19.6), rng.uniform(.4, 19.6)
         lateral, width, _ = road_coordinates(x, z)
         verge = abs(lateral) - width
@@ -95,11 +169,36 @@ def scatter(root, source, grade):
                           (b[0], grade.height(*b) + .005, b[1]),
                           radius, radius * .81, (.16, .091, .038), sides=6, cap=True)
 
+    # Use source blade geometry on the banks, with taller grass only in
+    # colonies on the moist outer edge of the swale.
+    plant_materials = (BERMUDA, MEADOW)
+    library, variants = scan_models(cache, root, plant_materials, duplicate_backfaces=False)
+    for name in plant_materials:
+        mask_grass(root, cache, name)
+    bermuda = [name for name in variants[BERMUDA] if '_medium_' in name]
+    plant_meshes = {}
+    for _ in range(9900):
+        x, z = ORIGIN[0] + rng.uniform(.45, 19.55), rng.uniform(.45, 19.55)
+        cover = grade.cover(x, z)
+        if rng.random() > .84 * cover:
+            continue
+        lateral, width, _ = road_coordinates(x, z)
+        verge = abs(lateral) - width
+        colonies = smooth(.43, .73, .5 + .22 * sin(z * 1.83) + .20 * cos(x * 2.4 + z * .83))
+        tall = 2.52 < verge < 4.35 and rng.random() < .79 * cover * colonies
+        plant_material = MEADOW if tall else BERMUDA
+        mesh = f'{NAME}-{plant_material}-{int((x - ORIGIN[0]) // 4)}-{int(z // 4)}'
+        plant_meshes[mesh] = plant_material
+        choices = variants[MEADOW] if tall else bermuda
+        scale = rng.uniform(.58, 1.08) if tall else rng.uniform(.80, 1.62)
+        geometry.stamp(library, rng.choice(choices), mesh,
+                       (x, grade.height(x, z) - .004, z), rng.uniform(0, tau), scale)
+
     geometry.write(root / 'meshes', identity)
     template = (source / 'materials/terrain-blades.vmat').read_text()
-    material = NAME + '-detail'
+    solid_material = NAME + '-detail'
     white = (source / 'textures/white.vtex').read_text().splitlines()[1].split()[1]
-    overrides = {'id': str(identity('material:' + material)), 'base_color_texture': white,
+    overrides = {'id': str(identity('material:' + solid_material)), 'base_color_texture': white,
                  'emissive_texture': white, 'normal_texture': white, 'orm_texture': white,
                  'normal_scale': '0'}
     rows = []
@@ -107,11 +206,12 @@ def scatter(root, source, grade):
         key = row.split()[0]
         rows.append(f'{key} {overrides[key]}' if key in overrides else row)
     text = '\n'.join(rows) + '\n'
-    (root / 'materials' / f'{material}.vmat').write_text(text)
-    return [(name, material, (0, 0, 0), False) for name in sorted(geometry.triangles)]
+    (root / 'materials' / f'{solid_material}.vmat').write_text(text)
+    return [(name, plant_meshes.get(name, solid_material), (0, 0, 0), False)
+            for name in sorted(geometry.triangles)]
 
 
-def build(root, source, engine):
+def build(root, source, engine, cache):
     for directory in ('meshes', 'textures', 'materials'):
         (root / directory).mkdir(parents=True)
     tools = terrain_tools(engine)
@@ -125,7 +225,7 @@ def build(root, source, engine):
                          geometry='dense')
         Surfaces(root, source=source, scan_resolution=1024, prefilter=True).write(
             grade, *ORIGIN, NAME, RESOLUTION)
-        details = scatter(root, source, grade)
+        details = scatter(root, source, grade, cache)
     return [(NAME, NAME, (ORIGIN[0], 0, ORIGIN[1]), True), *details]
 
 
@@ -133,12 +233,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('production_assets', 'engine', 'output'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--scan-cache', type=Path, required=True)
     args = parser.parse_args()
     source, engine, output = (getattr(args, name).resolve()
                               for name in ('production_assets', 'engine', 'output'))
+    cache = args.scan_cache.resolve()
+    source_cache(cache)
+    cache_bermuda_alpha(cache)
     output.mkdir()
     root = output / 'assets'
-    parts = build(root, source, engine)
+    parts = build(root, source, engine, cache)
     for name in ('environment', 'shaders'):
         shutil.copytree(source / name, root / name)
     for name in ('white.vtex', 'white.ppm'):
