@@ -1,0 +1,12 @@
+[
+  {"id":"section-road","position":[-69.6,1.60,0.8],"target":[-69.4,17]},
+  {"id":"section-shoulder","position":[-73.6,1.60,0.4],"target":[-74.9,15]},
+  {"id":"section-swale","position":[-62.9,1.52,10.6],"target":[-72,19]},
+  {"id":"section-grass-close","position":[-74.6,0.68,7.15],"target":[-74.15,13]},
+  {"id":"west-crops","position":[-75.0,1.63,-26],"target":[-102,-37]},
+  {"id":"east-horizon","position":[94,1.63,-127],"target":[126,-118]},
+  {"id":"south-grove","position":[30,1.63,-155],"target":[42,-187]},
+  {"id":"bridge-arrival","position":[0.4,1.63,-83],"target":[-12,-112]},
+  {"id":"receiving","position":[18.4,1.63,0.3],"target":[22.5,-5.2]},
+  {"id":"residential","position":[58,1.63,-115],"target":[88,-122]}
+]

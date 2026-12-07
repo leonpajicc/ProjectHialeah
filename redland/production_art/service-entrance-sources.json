@@ -1,0 +1,75 @@
+{
+  "source": "https://polyhaven.com/a/modular_chainlink_fence",
+  "license": "CC0-1.0",
+  "creators": [
+    "James Ray Cock",
+    "Amal Kumar"
+  ],
+  "files": [
+    {
+      "path": "modular_chainlink_fence_1k.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_chainlink_fence/modular_chainlink_fence_1k.gltf",
+      "sha256": "4204f151f809b4abd41ea0b18b1b6a5d9c23e6bcc0b6a81e44d03690f26604e9"
+    },
+    {
+      "path": "modular_chainlink_fence.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_chainlink_fence/modular_chainlink_fence.bin",
+      "sha256": "be9ea1817089fd35b0927a8271358f6abd2ec80b306a085de435613d936fcb9a"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_posts_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_posts_nor_gl_1k.jpg",
+      "sha256": "b43b8214c90a55bb84222d2a27430b31080d68dc14879632b86dbd316cb5f060"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_wire_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_wire_arm_1k.jpg",
+      "sha256": "88af8364890b0645cd730eca11b30e6cd1c7578ad3aa1f012bb84915b9be5a03"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_wire_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_wire_nor_gl_1k.jpg",
+      "sha256": "5cbf280f80e948de2422f0bb2fe2223a3b6f8e6fc75f54b00cd8d3e070938230"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_wire_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_wire_diff_1k.jpg",
+      "sha256": "79253847a00b67a616148d753df8f4e44ba4615f848b82310426618b5a8dd79b"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_posts_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_posts_arm_1k.jpg",
+      "sha256": "1694ecc2746ddaa93951ea5d2f2b830f544adf929f7ac9fae855f8b8fdfbad50"
+    },
+    {
+      "path": "textures/modular_chainlink_fence_posts_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_chainlink_fence/modular_chainlink_fence_posts_diff_1k.jpg",
+      "sha256": "ec273fedef04fbcac26460b996beeeceeff3f91c1bea73ed2c6db1d0fdb30b73"
+    },
+    {
+      "path": "textures/wire-opacity.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/modular_chainlink_fence/modular_chainlink_fence_wire_opacity_1k.png",
+      "sha256": "92ea700345a61f78fdbc3d4ff2ba4ea580f7fdfa167b3963b1167e9aaba88255"
+    },
+    {
+      "path": "textures/road-nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_ground_01/gravel_ground_01_nor_gl_2k.jpg",
+      "sha256": "571eb16b158eb8581ab5348579a26f42c3c711536941f347074795e79afe6329"
+    },
+    {
+      "path": "textures/road-arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_ground_01/gravel_ground_01_arm_2k.jpg",
+      "sha256": "cb339e77a48fd0929e75daa8085e567a999fead74a851b9b1d4ab74392b56c2f"
+    },
+    {
+      "path": "textures/road-diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_ground_01/gravel_ground_01_diff_2k.jpg",
+      "sha256": "b626c16301208b67eba976ad71860d98fd6fe82ae1c87d9d27692e70c1089cd2"
+    }
+  ],
+  "ground": {
+    "source": "https://polyhaven.com/a/gravel_ground_01",
+    "creator": "Rob Tuytel",
+    "license": "CC0-1.0"
+  }
+}

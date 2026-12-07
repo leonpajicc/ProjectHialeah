@@ -1,0 +1,7 @@
+[
+  {"id":"arrival","label":"West road approach","position":[-69.5,1.6,21],"target":[-70,40]},
+  {"id":"gate","label":"Service gate","position":[-70.3,1.6,34.3],"target":[-69.6,39.8]},
+  {"id":"west-angle","label":"Looking along the fence","position":[-78.6,1.6,31.1],"target":[-68,42]},
+  {"id":"east-angle","label":"Public and service side","position":[-60.7,1.6,30.2],"target":[-70,41]},
+  {"id":"site","label":"Frontage from the western field","position":[-87.5,1.6,21],"target":[-71,39.5]}
+]

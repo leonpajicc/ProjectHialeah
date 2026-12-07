@@ -1,0 +1,33 @@
+{
+  "play_bounds": [-100, -160, 100, 40],
+  "districts": {
+    "west_service": {"bounds": [-97, -114, -53, 54], "use": "Working nursery service entrance and maintenance lane", "connections": ["south_field_road", "west_production", "north_headland"]},
+    "north_headland": {"bounds": [-104, 40, 104, 66], "use": "Roadside drainage, irrigation access, and field turnaround", "connections": ["west_service", "adjoining_nursery"]},
+    "adjoining_nursery": {"bounds": [-67, 63, -10, 117], "use": "Neighboring field production and wind shelter", "connections": ["north_headland"]},
+    "west_production": {"bounds": [-95, -107, -77, 18], "use": "Fallow rows, managed margins, and windbreak", "connections": ["west_service", "south_field_road"]},
+    "receiving": {"bounds": [5, -20, 33, -1], "use": "Packing, unloading and dispatch", "connections": ["shade_house", "canal_crossing"]},
+    "shade_house": {"bounds": [-26, -33, -7, -6], "use": "Propagation and stock display", "connections": ["receiving", "canal_crossing"]},
+    "canal_crossing": {"bounds": [-35, -93, 25, -49], "use": "Existing canal, towpaths, bridge and two landings", "connections": ["shade_house", "receiving", "south_field_road"]},
+    "south_field_road": {"bounds": [-69, -121, 55, -92], "use": "Service junction between the bridge, field and homes", "connections": ["canal_crossing", "west_service", "west_production", "residential"]},
+    "residential": {"bounds": [30, -152, 92, -94], "use": "Setback homes, hedged lots and a separate local street", "connections": ["south_field_road"]},
+    "east_neighbors": {"bounds": [102, -155, 174, 16], "use": "Mixed groves and roadside shelter planting", "connections": []},
+    "south_grove": {"bounds": [-85, -228, 99, -163], "use": "Neighbouring groves framing the distant agricultural horizon", "connections": []}
+  },
+  "crop_blocks": [
+    {"bounds": [-95, -105, -77, -52], "row_spacing": 3.1, "stock": false},
+    {"bounds": [-95, -47, -77, 16], "row_spacing": 3.15, "stock": true},
+    {"bounds": [-57, 65, -14, 109], "row_spacing": 4.1, "stock": true},
+    {"bounds": [-116, -145, -103, -91], "row_spacing": 3.4, "stock": true},
+    {"bounds": [-149, -86, -118, -17], "row_spacing": 4.7, "stock": true}
+  ],
+  "windbreaks": [
+    {"from": [-110, -144], "to": [-109, -24], "spacing": 9.0},
+    {"from": [-60, 113], "to": [11, 111], "spacing": 7.5},
+    {"from": [-157, -93], "to": [-149, -15], "spacing": 9.4},
+    {"from": [-104, 85], "to": [-95, 131], "spacing": 8.7},
+    {"from": [119, -149], "to": [116, -55], "spacing": 9.5},
+    {"from": [144, -144], "to": [156, -62], "spacing": 12},
+    {"from": [-80, -180], "to": [-18, -173], "spacing": 10.0},
+    {"from": [20, -184], "to": [96, -177], "spacing": 8.0}
+  ]
+}

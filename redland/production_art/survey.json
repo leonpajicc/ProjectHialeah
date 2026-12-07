@@ -1,0 +1,12 @@
+[
+  {"id":"west","label":"West perimeter","position":[-92,1.6,-97],"target":[-108,-100]},
+  {"id":"west-lane","label":"West maintenance road","position":[-69,1.6,12],"target":[-70,37]},
+  {"id":"north","label":"North perimeter","position":[3,1.6,32],"target":[3,55]},
+  {"id":"east","label":"East perimeter","position":[92,1.6,-102],"target":[107,-102]},
+  {"id":"south","label":"South perimeter","position":[33,1.6,-151],"target":[32,-170]},
+  {"id":"grove","label":"West grove from service road","position":[-72,1.6,-94],"target":[-124,-105]},
+  {"id":"bridge","label":"Bridge looking toward receiving","position":[0.9,1.62,-80.5],"target":[0,-64]},
+  {"id":"bridge-south","label":"Southbound bridge landing","position":[0.21,1.62,-64.5],"target":[0,-85]},
+  {"id":"shade","label":"Shade-house aisle","position":[-13.2,1.6,-11.4],"target":[-13.2,-25]},
+  {"id":"houses","label":"Residential approach","position":[51,1.6,-119],"target":[68,-126]}
+]

@@ -15,6 +15,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--assets', type=Path, required=True)
 parser.add_argument('--output', type=Path)
 parser.add_argument('--canal-site', action='store_true', help='Build the canal for the shared Redland World')
+parser.add_argument('--production-layout', action='store_true',
+                    help='Use the separate production-art placement at the south bridge landing')
 parser.add_argument('--blend', type=Path)
 parser.add_argument('--size', type=int, default=1440)
 parser.add_argument('--samples', type=int, default=96)
@@ -23,6 +25,8 @@ parser.add_argument('--view', choices=('crossing', 'towpath'), default='crossing
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
 if args.output is None and args.blend is None:
     parser.error('Provide --blend, --output, or both')
+if args.production_layout and not args.canal_site:
+    parser.error('--production-layout requires --canal-site')
 assets = args.assets.resolve()
 rng = Random(95)
 scene = bpy.context.scene
@@ -399,8 +403,11 @@ def populate():
                      (-16.5,48,.65,2.1),(17.0,50,.65,.15),
                      (-4.8,48,.46,2.9),(2.6,52,.55,3.3),(-12.1,43,.35,2.1)]:
         place('Jacaranda canopy',tree,x,y,surface(x,y)-.035,az,s)
+    # Move the full imported assembly off the southbound walk line. The
+    # production position uses the same surface query as the other palms.
+    landing_palm_y = 33.2 if args.production_layout else 27.6
     plant_assembly(palms, 'Royal palm',(
-        (9.7,32.2,8.8,1.45),(12.8,37,11.0,2.28),(-10.0,27.6,8.6,2.1),
+        (9.7,32.2,8.8,1.45),(12.8,37,11.0,2.28),(-10.0,landing_palm_y,8.6,2.1),
         (6.3,42,12.4,1.5),(-12.5,46,13.2,4.0),(14.9,46,11.9,3.)))
     plant_assembly(cypress, 'Bald cypress',(
         (-4.38,33.4,7.6,1.82),(4.7,41.0,9.4,.36),(-4.70,47.5,8.3,4.0)))

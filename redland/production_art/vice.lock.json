@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "repository": "https://github.com/Pajic-LLC/VICE.git",
+  "revision": "790fc28430ac4dac394b0f34cd7f45564f45121b",
+  "status": "Merged terrain collision and opt-in scan prefiltering for the Redland production authoring tools."
+}
