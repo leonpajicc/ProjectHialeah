@@ -155,15 +155,17 @@ class Grade:
 
 
 class Surfaces:
-    def __init__(self, root):
+    def __init__(self, root, *, source=None, scan_resolution=512, prefilter=False):
         self.root = root
+        self.prefilter = prefilter
+        source = root if source is None else source
         self.images = {}
         for layer, maps in LAYERS.items():
             for channel, name in zip(CHANNELS, maps):
-                with Image.open(root / 'textures' / f'{name}.png') as source:
-                    image = source.convert('RGB')
-                    self.images[layer, channel] = image.resize((512, 512), Image.Resampling.LANCZOS)
-        self.reference = (root / 'materials/grass.vmat').read_text()
+                with Image.open(source / 'textures' / f'{name}.png') as texture:
+                    image = texture.convert('RGB')
+                    self.images[layer, channel] = image.resize((scan_resolution, scan_resolution), Image.Resampling.LANCZOS)
+        self.reference = (source / 'materials/grass.vmat').read_text()
 
     def write(self, grade, x, z, name, resolution):
         control = 64
@@ -178,10 +180,11 @@ class Surfaces:
             mask.putdata(values)
         soil, mud, gravel, apron = [mask.resize((resolution, resolution), Image.Resampling.BILINEAR) for mask in masks]
         ids = {}
+        sampling = {'prefilter': True} if self.prefilter else {}
         for channel in CHANNELS:
-            grass = grade.tools.tile_texture(self.images['grass', channel], (x, z), TILE, 3.75, resolution, BORDER)
-            earth = grade.tools.tile_texture(self.images['soil', channel], (x, z), TILE, 4.25, resolution, BORDER)
-            road = grade.tools.tile_texture(self.images['gravel', channel], (x, z), TILE, 3.0, resolution, BORDER)
+            grass = grade.tools.tile_texture(self.images['grass', channel], (x, z), TILE, 3.75, resolution, BORDER, **sampling)
+            earth = grade.tools.tile_texture(self.images['soil', channel], (x, z), TILE, 4.25, resolution, BORDER, **sampling)
+            road = grade.tools.tile_texture(self.images['gravel', channel], (x, z), TILE, 3.0, resolution, BORDER, **sampling)
             wet = earth
             if channel == 'color':
                 lookup = [round(v * factor**(1/2.2)) for factor in (.78, .87, .74) for v in range(256)]
