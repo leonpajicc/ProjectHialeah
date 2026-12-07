@@ -11,10 +11,10 @@ from tempfile import TemporaryDirectory
 
 # Metres, +Y up. The lane runs along -Z, with the swale on the +X side.
 VIEWS = (
-    ("road", (0, 1.65, -3), (.15, .60, -29), 1, 0),
-    ("wheel-track", (-.85, .42, -10), (-.85, .05, -12), 1, 0),
-    ("verge", (2.25, .48, -14), (3.6, -.13, -15), 1, 0),
-    ("lateral-crossing", (1.6, 1.65, -18), (3.5, -.1, -22), 48, .025),
+    ("road", (.23, 1.67, -3.4), (-1.58, .52, -26), 1, 0),
+    ("wheel-track", (-1.45, .46, -9.1), (-1.35, .06, -13.0), 1, 0),
+    ("verge", (1.84, .59, -13.4), (4.10, -.02, -15.64), 1, 0),
+    ("lateral-crossing", (.32, 1.65, -13.35), (3.45, -.02, -20.5), 48, .035),
 )
 PRIMARY_CAMERA = re.compile(
     r"^(entity \S+) spatial .*?( camera perspective [^\n]*\bprimary\b[^\n]*)$", re.MULTILINE
@@ -37,7 +37,7 @@ def pose_camera(world, position, target):
     return world[:camera.start()] + pose + world[camera.end():]
 
 
-def capture(build_report, tools, output):
+def capture(build_report, tools, output, views=VIEWS, heights=(720, 1080), warmup=32):
     report = json.loads(build_report.read_text())
     if report.get("command") != "project.build" or report.get("ok") is not True:
         raise ValueError("Use a successful VICE project.build report")
@@ -61,18 +61,19 @@ def capture(build_report, tools, output):
         # Unlink the copy before replacing it so the staged World stays untouched.
         world.unlink()
         source = scratch / source_path.name
-        for name, position, target, frames, step in VIEWS:
+        for name, position, target, frames, step in views:
             source.write_text(pose_camera(authored, position, target))
             subprocess.run([tools / "world_cooker/vice_world_cooker", "--input",
                             source, "--output", world], check=True, stdout=subprocess.DEVNULL)
-            for width, height in ((1280, 720), (1920, 1080)):
+            for height in heights:
+                width = height * 16 // 9
                 dest = output / f"{name}-{height}p"
                 dest.mkdir()
                 subprocess.run([tools / "render_reference/vice_render_reference",
                                 stage["runtime_manifest"], content, dest, str(width), str(height),
-                                "32", str(frames), str(step), "1", "0"], check=True)
+                                str(warmup), str(frames), str(step), "1", "0"], check=True)
                 setup = {"position": position, "target": target, "frames": frames, "x_step_m": step,
-                         "width": width, "height": height, "warmup_frames": 32, "exposure": 1}
+                         "width": width, "height": height, "warmup_frames": warmup, "exposure": 1}
                 (dest / "camera.json").write_text(json.dumps(setup, indent=2) + "\n")
 
 
@@ -80,8 +81,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for path in ("build_report", "tools", "output"):
         parser.add_argument(path, type=Path)
+    parser.add_argument('--view', action='append', choices=[view[0] for view in VIEWS])
+    parser.add_argument('--height', type=int, choices=(720, 1080), action='append')
+    parser.add_argument('--warmup', type=int, default=32)
     args = parser.parse_args()
-    capture(args.build_report, args.tools.resolve(), args.output)
+    views = [view for view in VIEWS if args.view is None or view[0] in args.view]
+    capture(args.build_report, args.tools.resolve(), args.output,
+            views, args.height or (720, 1080), args.warmup)
 
 
 if __name__ == "__main__":
