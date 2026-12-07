@@ -88,10 +88,12 @@ from the section build report. The largest observed difference from the
 authored triangle interpolation was 0.0058 mm. Loose scatter is decorative.
 
 Wheel tracks, exposed fines and a damp swale bed follow the local grade.
-Short Bermuda and taller meadow scans grow in separate bands, aligned
-to the same triangles as the road. Each vegetation batch spans four metres.
-The cook rescales the original 16-bit opacity channels before generating
-coverage-preserving mips. Both grass materials use the
+Short Bermuda runner mats and taller meadow scans grow in separate bands,
+aligned to the same triangles as the road. Each vegetation batch spans four
+metres. The cook rescales the original 16-bit opacity channels before
+generating coverage-preserving mips. The lab assigns optical thickness to
+the foliage shader’s blue material channel, which is metallic in the
+original scan. Both grass materials use the
 two-sided masked foliage shader.
 
 In a matched 1080p close crop with the same geometry and camera, pixels
@@ -152,3 +154,20 @@ A separate 49-frame image comparison had p95 per-frame mean absolute error
 of 0.010 of one 8-bit level. The trial was rejected on performance. The
 instrumented pass capture showed directional shadow cascades, raw
 reflections and raw diffuse GI among the largest GPU spans.
+
+
+### Rough reflections
+
+These experiments use the same 49-frame frozen replay, 0.90-texel shadow
+candidate, and fixed native settings as the transparent fragment trial.
+The hard cutoff reduced maximum traced roughness from 0.85 to 0.68.
+Median frame time dropped from 215.32 ms to 199.68 ms and p95 dropped from
+299.75 ms to 273.00 ms. P95 per-frame mean absolute image error reached
+1.87 of one 8-bit level over a separate matched replay. The change is visible
+on asphalt and stucco. The hard cutoff is unsuitable for the quality build.
+
+The range-only trial kept the 0.85 roughness ceiling and blended the ray
+range toward 16 m from roughness 0.45 through 0.85. The paired 720p median
+was 210.21 ms before and 211.12 ms with shorter rays. P95 was 299.11 and
+294.14 ms, with 0.20 levels of p95 mean absolute image error. The nearly
+unchanged median leaves this as a diagnostic experiment.

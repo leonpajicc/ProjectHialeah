@@ -2,7 +2,7 @@
 import argparse
 import hashlib
 import json
-from math import cos, exp, sin, tau
+from math import cos, exp, sin, sqrt, tau
 from pathlib import Path
 from random import Random
 import shutil
@@ -15,7 +15,7 @@ from redland.build_nursery import identity
 from redland.geometry import Geometry
 from redland.production_art.landscape import REFERENCE, Survey, smooth
 from redland.production_art.reconstruct_terrain import (
-    BORDER, HERE, Grade, Surfaces, road_coordinates, terrain_tools,
+    BORDER, HERE, Grade, Surfaces, road_coordinates, road_section, terrain_tools,
 )
 
 from redland.production_art.service_entrance import material, vtex
@@ -58,6 +58,13 @@ def mask_grass(root, cache, name):
         foliage = color.convert('RGBA')
     foliage.putalpha(mask)
     foliage.save(base)
+    # VICE foliage reads optical thickness from blue. The scan uses that
+    # channel for metallic, which would make these blades maximally translucent.
+    orm_path = root / 'textures' / f'{name}-orm.png'
+    with Image.open(orm_path) as source:
+        occlusion, roughness, _ = source.convert('RGB').split()
+        thickness = Image.new('L', source.size, 190)
+    Image.merge('RGB', (occlusion, roughness, thickness)).save(orm_path)
     material(root, name, vtex(root, label, coverage=True),
              vtex(root, f'{name}-normal', 'linear'), vtex(root, f'{name}-orm', 'linear'), blend=True)
     path = root / 'materials' / f'{name}.vmat'
@@ -177,6 +184,13 @@ def scatter(root, source, grade, cache):
         mask_grass(root, cache, name)
     bermuda = [name for name in variants[BERMUDA] if '_medium_' in name]
     plant_meshes = {}
+
+    def plant(x, z, plant_material, choices, scale):
+        mesh = f'{NAME}-{plant_material}-{int((x - ORIGIN[0]) // 4)}-{int(z // 4)}'
+        plant_meshes[mesh] = plant_material
+        geometry.stamp(library, rng.choice(choices), mesh,
+                       (x, grade.height(x, z) - .004, z), rng.uniform(0, tau), scale)
+
     for _ in range(9900):
         x, z = ORIGIN[0] + rng.uniform(.45, 19.55), rng.uniform(.45, 19.55)
         cover = grade.cover(x, z)
@@ -187,12 +201,28 @@ def scatter(root, source, grade, cache):
         colonies = smooth(.43, .73, .5 + .22 * sin(z * 1.83) + .20 * cos(x * 2.4 + z * .83))
         tall = 2.52 < verge < 4.35 and rng.random() < .79 * cover * colonies
         plant_material = MEADOW if tall else BERMUDA
-        mesh = f'{NAME}-{plant_material}-{int((x - ORIGIN[0]) // 4)}-{int(z // 4)}'
-        plant_meshes[mesh] = plant_material
         choices = variants[MEADOW] if tall else bermuda
         scale = rng.uniform(.58, 1.08) if tall else rng.uniform(.80, 1.62)
-        geometry.stamp(library, rng.choice(choices), mesh,
-                       (x, grade.height(x, z) - .004, z), rng.uniform(0, tau), scale)
+        plant(x, z, plant_material, choices, scale)
+
+    # Place concentrated runner mats on the lip and outer swale bank.
+    # Each group has open soil around its irregular edge.
+    for side in (-1, 1):
+        for index in range(16):
+            z = 1.05 + index * 1.15 + rng.uniform(-.28, .28)
+            road, width = road_section(z)
+            distance = rng.uniform(.8, 1.35) if index % 3 else rng.uniform(2.72, 3.54)
+            x = road + side * (width + distance)
+            radius = rng.uniform(.22, .57)
+            spread = rng.uniform(.94, 1.55)
+            for _ in range(rng.randrange(95, 180)):
+                theta = rng.uniform(0, tau)
+                r = radius * sqrt(rng.random())
+                px = x + cos(theta) * r
+                pz = z + sin(theta) * r * spread
+                if grade.cover(px, pz) <= .08:
+                    continue
+                plant(px, pz, BERMUDA, bermuda, rng.uniform(.68, 1.22))
 
     geometry.write(root / 'meshes', identity)
     template = (source / 'materials/terrain-blades.vmat').read_text()
