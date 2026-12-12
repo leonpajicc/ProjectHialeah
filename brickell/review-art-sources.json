@@ -1,0 +1,81 @@
+{
+  "bark-color.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "808b70b2b1f94d292b689e71ca761b99e2c1593706883495c041b6bf36b6bab4",
+    "source": "https://polyhaven.com/a/palm_tree_bark",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_diff_2k.jpg"
+  },
+  "bark-normal.png": {
+    "license": "CC0-1.0",
+    "sha256": "8aace15f59844d98825b3623edfa22d47f7d14fa772d1df448e1a0d5a9eebeca",
+    "source": "https://polyhaven.com/a/palm_tree_bark",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/palm_tree_bark/palm_tree_bark_nor_gl_2k.png"
+  },
+  "daylight-sky.hdr": {
+    "license": "CC0-1.0",
+    "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+  },
+  "palm.glb": {
+    "author": "Innerscene Corp",
+    "license": "CC0-1.0",
+    "sha256": "07b70950132b3d5e9cab1627932e5d83ed14181446b212b1385c3da7cb084972",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/palm-detailed-a8777b8c",
+    "url": "https://www.innerscene.com/api/library/palm-detailed-a8777b8c/download"
+  },
+  "paving-color.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "19fecf502443f53f5e94b67569461dc571f1de60d3676f925b74b78b398f4897",
+    "source": "https://polyhaven.com/a/smooth_concrete_floor",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/smooth_concrete_floor/smooth_concrete_floor_diff_2k.jpg"
+  },
+  "paving-normal.png": {
+    "license": "CC0-1.0",
+    "sha256": "ba13af1f02b53177a81cca4f8782507e08474c2527ff2db4ff9277570a439d56",
+    "source": "https://polyhaven.com/a/smooth_concrete_floor",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_2k.png"
+  },
+  "paving-roughness.png": {
+    "license": "CC0-1.0",
+    "sha256": "8fc0662d52775f302788b5209e0d49d34b54b63ba6f534e884189e73917d8259",
+    "source": "https://polyhaven.com/a/smooth_concrete_floor",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/smooth_concrete_floor/smooth_concrete_floor_rough_2k.png"
+  },
+  "plaster-color.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "0ca5245ba70777d3e41ff4566c9f8d363855461891802c55cb7dc0f6f85f084e",
+    "source": "https://polyhaven.com/a/white_plaster_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_diff_2k.jpg"
+  },
+  "plaster-normal.png": {
+    "license": "CC0-1.0",
+    "sha256": "097bd8bc72bcb5c75fd26bc11f981dad5944ceec4a5d02481b24915c76c34839",
+    "source": "https://polyhaven.com/a/white_plaster_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/white_plaster_02/white_plaster_02_nor_gl_2k.png"
+  },
+  "plaster-roughness.png": {
+    "license": "CC0-1.0",
+    "sha256": "a7a4765eee08d3260c03f77e0ed596200298a9a2d1dcd8c70f4da62977e55129",
+    "source": "https://polyhaven.com/a/white_plaster_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/white_plaster_02/white_plaster_02_rough_2k.png"
+  },
+  "walnut-color.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "63ae5cd186197b40f18bc020fe2b652bb08df4d9fc6240c6cbf8a7e3bc32c096",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_001/wood_table_001_diff_2k.jpg"
+  },
+  "walnut-normal.png": {
+    "license": "CC0-1.0",
+    "sha256": "989b53757e5555c5c06f12622efc2d1ac2fc8a2ffa40088f44bc130495281879",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_table_001/wood_table_001_nor_gl_2k.png"
+  },
+  "walnut-roughness.png": {
+    "license": "CC0-1.0",
+    "sha256": "56e67514689acae42cbf3c0e7d168614f79713ba8c8e05d1f8bcc884d87bfaf0",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_table_001/wood_table_001_rough_2k.png"
+  }
+}

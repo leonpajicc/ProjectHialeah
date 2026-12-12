@@ -1,0 +1,49 @@
+{
+  "beauty": {
+    "concrete soffit": {
+      "temporal_std_levels": 0.9976550936698914,
+      "gradient_4px_rms_levels": 12.649418830871582,
+      "mean_levels": 86.64289093017578
+    },
+    "shaded concrete column": {
+      "temporal_std_levels": 0.5332987904548645,
+      "gradient_4px_rms_levels": 2.5912585258483887,
+      "mean_levels": 132.3577880859375
+    },
+    "sunlit paving": {
+      "temporal_std_levels": 0.17395953834056854,
+      "gradient_4px_rms_levels": 3.3908498287200928,
+      "mean_levels": 213.76881408691406
+    },
+    "distant glazing": {
+      "temporal_std_levels": 0.942529022693634,
+      "gradient_4px_rms_levels": 5.619574546813965,
+      "mean_levels": 158.61593627929688
+    },
+    "render_ms": 82.66705
+  },
+  "motion": {
+    "concrete soffit": {
+      "temporal_std_levels": 10.140890121459961,
+      "gradient_4px_rms_levels": 13.43884563446045,
+      "mean_levels": 84.93518829345703
+    },
+    "shaded concrete column": {
+      "temporal_std_levels": 34.62158966064453,
+      "gradient_4px_rms_levels": 24.589853286743164,
+      "mean_levels": 127.79254150390625
+    },
+    "sunlit paving": {
+      "temporal_std_levels": 2.023409128189087,
+      "gradient_4px_rms_levels": 2.7683026790618896,
+      "mean_levels": 213.4223175048828
+    },
+    "distant glazing": {
+      "temporal_std_levels": 3.135571002960205,
+      "gradient_4px_rms_levels": 6.696681022644043,
+      "mean_levels": 159.06460571289062
+    },
+    "render_ms": 74.45165,
+    "frame_count": 24
+  }
+}

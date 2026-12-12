@@ -13,6 +13,9 @@ constexpr EntityId id(unsigned n) {
 class FirstPersonWalk : public Game {
     bool forward_=false, back_=false, left_=false, right_=false;
     float yaw_=0, pitch_=0;
+protected:
+    virtual Vector3 ground_transport(Context&, const EntitySnapshot&) { return {}; }
+
 public:
     bool on_start(Context& context) override {
         CharacterSnapshot character;
@@ -48,11 +51,12 @@ public:
         const float forward=static_cast<float>(forward_)-static_cast<float>(back_);
         const float right=static_cast<float>(right_)-static_cast<float>(left_);
         const float speed=3.0F/std::max(1.0F,std::hypot(forward,right));
-        (void)context.control_character(id(3),{
-            speed*(-forward*std::sin(yaw_)+right*std::cos(yaw_)),0,
-            speed*(-forward*std::cos(yaw_)-right*std::sin(yaw_))});
         EntitySnapshot player;
         if(context.read_entity(id(3),player)!=Result::success)return;
+        const auto transport = ground_transport(context, player);
+        (void)context.control_character(id(3),{
+            transport.x + speed*(-forward*std::sin(yaw_)+right*std::cos(yaw_)),0,
+            transport.z + speed*(-forward*std::cos(yaw_)-right*std::sin(yaw_))});
         CameraPose camera;
         camera.position[0]=player.position[0];
         camera.position[1]=player.position[1]+1.6;

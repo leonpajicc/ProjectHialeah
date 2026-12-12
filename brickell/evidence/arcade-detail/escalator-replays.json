@@ -1,0 +1,228 @@
+{
+  "up": {
+    "track": "Gallery up",
+    "end_camera_m": [
+      -0.810001,
+      5.862,
+      -18.1921
+    ],
+    "start_camera_m": [
+      -0.81,
+      1.612,
+      -8.20364
+    ],
+    "hand_off_at_tick": 57,
+    "ride_speed_mps": 0.5000253673592748,
+    "metrics": {
+      "render_ms": {
+        "median": 126.81,
+        "p95": 174.115,
+        "range": [
+          80.6164,
+          174.624
+        ]
+      },
+      "gpu_ms": {
+        "median": 113.0985,
+        "p95": 158.575,
+        "range": [
+          69.6716,
+          161.101
+        ]
+      },
+      "process_peak_rss_bytes": {
+        "median": 726630400.0,
+        "p95": 726630400.0,
+        "range": [
+          726630400.0,
+          726630400.0
+        ]
+      },
+      "metal_allocated_bytes": {
+        "median": 835600384.0,
+        "p95": 839925760.0,
+        "range": [
+          835600384.0,
+          840138752.0
+        ]
+      },
+      "geometry_bytes": {
+        "median": 22371532.0,
+        "p95": 22371532.0,
+        "range": [
+          22371532.0,
+          22371532.0
+        ]
+      },
+      "texture_bytes": {
+        "median": 433412064.0,
+        "p95": 433412064.0,
+        "range": [
+          433412064.0,
+          433412064.0
+        ]
+      },
+      "ray_scene_bytes": {
+        "median": 28257536.0,
+        "p95": 28257536.0,
+        "range": [
+          28257536.0,
+          28257536.0
+        ]
+      },
+      "geometry_resources": {
+        "median": 423.0,
+        "p95": 423.0,
+        "range": [
+          423.0,
+          423.0
+        ]
+      },
+      "texture_resources": {
+        "median": 192.0,
+        "p95": 192.0,
+        "range": [
+          192.0,
+          192.0
+        ]
+      },
+      "resident_instances": {
+        "median": 829.0,
+        "p95": 829.0,
+        "range": [
+          829.0,
+          829.0
+        ]
+      },
+      "legacy_color_draws": {
+        "median": 7.0,
+        "p95": 7.0,
+        "range": [
+          5.0,
+          7.0
+        ]
+      },
+      "cluster_candidates": {
+        "median": 17130.0,
+        "p95": 17130.0,
+        "range": [
+          17130.0,
+          17130.0
+        ]
+      }
+    }
+  },
+  "down": {
+    "track": "Gallery down",
+    "end_camera_m": [
+      0.89,
+      1.612,
+      -7.35903
+    ],
+    "start_camera_m": [
+      0.89,
+      5.862,
+      -17.2881
+    ],
+    "hand_off_at_tick": 57,
+    "ride_speed_mps": 0.5000414677832007,
+    "metrics": {
+      "render_ms": {
+        "median": 127.209,
+        "p95": 162.192,
+        "range": [
+          100.773,
+          169.493
+        ]
+      },
+      "gpu_ms": {
+        "median": 111.739,
+        "p95": 149.453,
+        "range": [
+          88.5332,
+          154.239
+        ]
+      },
+      "process_peak_rss_bytes": {
+        "median": 876052480.0,
+        "p95": 876052480.0,
+        "range": [
+          875888640.0,
+          876052480.0
+        ]
+      },
+      "metal_allocated_bytes": {
+        "median": 835731456.0,
+        "p95": 835731456.0,
+        "range": [
+          835731456.0,
+          835731456.0
+        ]
+      },
+      "geometry_bytes": {
+        "median": 22371532.0,
+        "p95": 22371532.0,
+        "range": [
+          22371532.0,
+          22371532.0
+        ]
+      },
+      "texture_bytes": {
+        "median": 433412064.0,
+        "p95": 433412064.0,
+        "range": [
+          433412064.0,
+          433412064.0
+        ]
+      },
+      "ray_scene_bytes": {
+        "median": 28257536.0,
+        "p95": 28257536.0,
+        "range": [
+          28257536.0,
+          28257536.0
+        ]
+      },
+      "geometry_resources": {
+        "median": 423.0,
+        "p95": 423.0,
+        "range": [
+          423.0,
+          423.0
+        ]
+      },
+      "texture_resources": {
+        "median": 192.0,
+        "p95": 192.0,
+        "range": [
+          192.0,
+          192.0
+        ]
+      },
+      "resident_instances": {
+        "median": 829.0,
+        "p95": 829.0,
+        "range": [
+          829.0,
+          829.0
+        ]
+      },
+      "legacy_color_draws": {
+        "median": 8.0,
+        "p95": 12.0,
+        "range": [
+          8.0,
+          12.0
+        ]
+      },
+      "cluster_candidates": {
+        "median": 17130.0,
+        "p95": 17130.0,
+        "range": [
+          17130.0,
+          17130.0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "blend_sha256": "eaa03c8ff1b47d58e2847b467ef9281ff14626cb9509ecd6959cfb8ab07911fc",
+  "blender_version": "4.5.2",
+  "build_counts": {
+    "entities": 543,
+    "environments": 6,
+    "materials": 29,
+    "meshes": 142,
+    "regions": 1,
+    "textures": 108
+  },
+  "capture_sha256": "63528fedfe84e7f1924f5e1a45ff9d9a2e5aa00a9700be88a0640406af8dd55e",
+  "engine_revision": "d4335ff742fb16e5bed816c9a7099a56127776d5",
+  "fixed_lighting_views": {
+    "night": "native-night.jpg",
+    "overcast": "native-overcast.jpg",
+    "sunrise": "native-sunrise.jpg",
+    "sunset": "native-sunset.jpg"
+  },
+  "hardware": "Apple M2 Pro, 16 GiB unified memory",
+  "os": "macOS-27.0.1-arm64-arm-64bit",
+  "resolution": [
+    1280,
+    720
+  ],
+  "traversal_failures": [],
+  "triangles": {
+    "placed": 723206,
+    "unique": 176592
+  },
+  "views": {
+    "arrival": {
+      "metrics": {
+        "cluster_candidates": {
+          "median": 4954.0,
+          "p95": 4954.0,
+          "range": [
+            4954.0,
+            4954.0
+          ]
+        },
+        "geometry_bytes": {
+          "median": 14385708.0,
+          "p95": 14385708.0,
+          "range": [
+            14385708.0,
+            14385708.0
+          ]
+        },
+        "geometry_resources": {
+          "median": 142.0,
+          "p95": 142.0,
+          "range": [
+            142.0,
+            142.0
+          ]
+        },
+        "gpu_ms": {
+          "median": 66.488,
+          "p95": 70.1255,
+          "range": [
+            61.631,
+            70.8225
+          ]
+        },
+        "legacy_color_draws": {
+          "median": 5.0,
+          "p95": 5.0,
+          "range": [
+            5.0,
+            5.0
+          ]
+        },
+        "metal_allocated_bytes": {
+          "median": 790282240.0,
+          "p95": 790282240.0,
+          "range": [
+            790282240.0,
+            790282240.0
+          ]
+        },
+        "process_peak_rss_bytes": {
+          "median": 651919360.0,
+          "p95": 651919360.0,
+          "range": [
+            651919360.0,
+            651919360.0
+          ]
+        },
+        "ray_scene_bytes": {
+          "median": 16883200.0,
+          "p95": 16883200.0,
+          "range": [
+            16883200.0,
+            16883200.0
+          ]
+        },
+        "render_ms": {
+          "median": 71.3809,
+          "p95": 75.206,
+          "range": [
+            66.5954,
+            76.4046
+          ]
+        },
+        "resident_instances": {
+          "median": 457.0,
+          "p95": 457.0,
+          "range": [
+            457.0,
+            457.0
+          ]
+        },
+        "texture_bytes": {
+          "median": 433411728.0,
+          "p95": 433411728.0,
+          "range": [
+            433411728.0,
+            433411728.0
+          ]
+        },
+        "texture_resources": {
+          "median": 108.0,
+          "p95": 108.0,
+          "range": [
+            108.0,
+            108.0
+          ]
+        }
+      },
+      "samples": 90
+    },
+    "bridge": {
+      "camera_destination": [
+        [
+          -0.8,
+          1.1
+        ],
+        [
+          5.7,
+          6.05
+        ],
+        [
+          -20.7,
+          -18.9
+        ]
+      ],
+      "camera_end": [
+        0.00218213,
+        5.85,
+        -19.5961
+      ],
+      "metrics": {
+        "cluster_candidates": {
+          "median": 4954.0,
+          "p95": 4954.0,
+          "range": [
+            4954.0,
+            4954.0
+          ]
+        },
+        "geometry_bytes": {
+          "median": 14385708.0,
+          "p95": 14385708.0,
+          "range": [
+            14385708.0,
+            14385708.0
+          ]
+        },
+        "geometry_resources": {
+          "median": 142.0,
+          "p95": 142.0,
+          "range": [
+            142.0,
+            142.0
+          ]
+        },
+        "gpu_ms": {
+          "median": 60.5585,
+          "p95": 68.8615,
+          "range": [
+            35.8512,
+            68.8615
+          ]
+        },
+        "legacy_color_draws": {
+          "median": 5.0,
+          "p95": 5.0,
+          "range": [
+            4.0,
+            5.0
+          ]
+        },
+        "metal_allocated_bytes": {
+          "median": 790282240.0,
+          "p95": 790282240.0,
+          "range": [
+            790282240.0,
+            790282240.0
+          ]
+        },
+        "process_peak_rss_bytes": {
+          "median": 649920512.0,
+          "p95": 649920512.0,
+          "range": [
+            649920512.0,
+            649920512.0
+          ]
+        },
+        "ray_scene_bytes": {
+          "median": 16883200.0,
+          "p95": 16883200.0,
+          "range": [
+            16883200.0,
+            16883200.0
+          ]
+        },
+        "render_ms": {
+          "median": 65.8795,
+          "p95": 73.5003,
+          "range": [
+            40.7801,
+            73.5003
+          ]
+        },
+        "resident_instances": {
+          "median": 457.0,
+          "p95": 457.0,
+          "range": [
+            457.0,
+            457.0
+          ]
+        },
+        "texture_bytes": {
+          "median": 433411728.0,
+          "p95": 433411728.0,
+          "range": [
+            433411728.0,
+            433411728.0
+          ]
+        },
+        "texture_resources": {
+          "median": 108.0,
+          "p95": 108.0,
+          "range": [
+            108.0,
+            108.0
+          ]
+        }
+      },
+      "samples": 15,
+      "world_ticks": 15000000
+    },
+    "cafe": {
+      "camera_destination": [
+        [
+          7.5,
+          9.5
+        ],
+        [
+          1.39,
+          1.75
+        ],
+        [
+          -1.1,
+          1.0
+        ]
+      ],
+      "camera_end": [
+        8.65859,
+        1.6,
+        0.166304
+      ],
+      "metrics": {
+        "cluster_candidates": {
+          "median": 4954.0,
+          "p95": 4954.0,
+          "range": [
+            4954.0,
+            4954.0
+          ]
+        },
+        "geometry_bytes": {
+          "median": 14385708.0,
+          "p95": 14385708.0,
+          "range": [
+            14385708.0,
+            14385708.0
+          ]
+        },
+        "geometry_resources": {
+          "median": 142.0,
+          "p95": 142.0,
+          "range": [
+            142.0,
+            142.0
+          ]
+        },
+        "gpu_ms": {
+          "median": 63.9241,
+          "p95": 69.6196,
+          "range": [
+            53.828,
+            69.6196
+          ]
+        },
+        "legacy_color_draws": {
+          "median": 5.0,
+          "p95": 5.0,
+          "range": [
+            4.0,
+            5.0
+          ]
+        },
+        "metal_allocated_bytes": {
+          "median": 790282240.0,
+          "p95": 790282240.0,
+          "range": [
+            790282240.0,
+            790282240.0
+          ]
+        },
+        "process_peak_rss_bytes": {
+          "median": 651149312.0,
+          "p95": 651149312.0,
+          "range": [
+            651149312.0,
+            651149312.0
+          ]
+        },
+        "ray_scene_bytes": {
+          "median": 16883200.0,
+          "p95": 16883200.0,
+          "range": [
+            16883200.0,
+            16883200.0
+          ]
+        },
+        "render_ms": {
+          "median": 69.64779999999999,
+          "p95": 74.8772,
+          "range": [
+            58.9171,
+            74.8772
+          ]
+        },
+        "resident_instances": {
+          "median": 457.0,
+          "p95": 457.0,
+          "range": [
+            457.0,
+            457.0
+          ]
+        },
+        "texture_bytes": {
+          "median": 433411728.0,
+          "p95": 433411728.0,
+          "range": [
+            433411728.0,
+            433411728.0
+          ]
+        },
+        "texture_resources": {
+          "median": 108.0,
+          "p95": 108.0,
+          "range": [
+            108.0,
+            108.0
+          ]
+        }
+      },
+      "samples": 8,
+      "world_ticks": 8000000
+    }
+  },
+  "warmup_frames_per_capture": 24,
+  "weather": {
+    "frame_index": {
+      "rain": 5,
+      "restored": 9
+    },
+    "sky_sample_box": [
+      581,
+      280,
+      613,
+      303
+    ],
+    "sky_sample_luminance": {
+      "rain": 171.73641304347825,
+      "restored": 205.27173913043478
+    }
+  }
+}

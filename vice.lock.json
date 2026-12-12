@@ -1,6 +1,6 @@
 {
-  "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3a28809e30c8c61b864e7cab9bc0eb6df60bda87",
-  "status": "Merged direct scene constant pages, Metal binding reuse, and production foliage attribution."
+  "revision": "c2441c1f9c1f5f9868b175bcf945f8284c8268d6",
+  "status": "Full-rate diffuse GI for the arcade with a separately measurable interleaved trace option.",
+  "version": 1
 }

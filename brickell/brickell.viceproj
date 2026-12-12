@@ -1,0 +1,7 @@
+vice-project 1
+id f01c5c09-5ef3-4e4d-9a6b-b683cda87a5c
+name "Brickell Arcade"
+game_name "Project Hialeah | Brickell Arcade"
+game_target "hialeah-brickell"
+assets "assets"
+startup_world "worlds/brickell.vworld"
