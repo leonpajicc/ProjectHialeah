@@ -16,9 +16,9 @@ from surfaces import make_materials
 
 
 class Site:
-    def __init__(self):
-        self.materials = make_materials()
-        self.collections = {}
+    def __init__(self, materials=None, collections=None):
+        self.materials = make_materials() if materials is None else materials
+        self.collections = {} if collections is None else dict(collections)
         self.assemblies = {}
         self.prototypes = {}
         self.collider_collection = self.collection("Collision volumes")

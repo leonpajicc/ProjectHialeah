@@ -12,7 +12,8 @@ WET, MESH, STREAKS = (ADAPTER+f"{index:02x}" for index in range(0x54,0x57))
 
 def rows(data, entity):
     for resource in (data["sky_profiles"]["clear"],data["sky_profiles"]["rain"],WET,MESH,STREAKS):
-        yield f"resource {resource}"
+        if resource not in data["resources"]:
+            yield f"resource {resource}"
     for identifier in BANDS:
         pose = {"position":[0,-48,0], "rotation":[0,0,0,1], "scale":[1,1,1]}
         yield entity(identifier,pose,f"resource render_mesh {MESH} resource render_material {STREAKS}")

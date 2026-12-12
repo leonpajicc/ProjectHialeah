@@ -1,6 +1,6 @@
 {
-  "revision": 1,
-  "reviewed": "2026-12-07",
+  "revision": 2,
+  "reviewed": "2026-12-12",
   "sources": [
     {
       "id": "architect",
@@ -184,6 +184,42 @@
         "2023 streetscape and storefront references have known capture dates."
       ],
       "uncertain": "View-specific appearance and tenant finishes should not be treated as as-built survey information."
+    },
+    {
+      "id": "kelley-arcades",
+      "kind": "public architectural photographs",
+      "publisher": "Mike Kelley",
+      "url": "https://www.mpkelley.com/commissions/brickell-city-centre2",
+      "use": "Reference only. The photograph remains with its rights holder.",
+      "verified": [
+        "Layered gallery fascia above dark warm soffits",
+        "Repeated but differently merchandised retail fronts under thick balconies",
+        "Long sightlines through the glass, fabric and escalator zone"
+      ],
+      "uncertain": "Camera perspective and photographic lighting preclude metric measurements from these images."
+    },
+    {
+      "id": "swire-site-2023",
+      "kind": "public owner site and transport diagram",
+      "publisher": "Swire Properties",
+      "url": "https://ir.swireproperties.com/en/ir/reports/ar2023.pdf#page=75",
+      "use": "Street and massing reference only. No report artwork is redistributed.",
+      "verified": [
+        "South Miami Avenue lies between the connected blocks",
+        "Seventh and Eighth Streets and the Metromover are key public approaches"
+      ],
+      "uncertain": "The diagram distinguishes existing buildings from proposed development. It is not a current survey or interior floor plan."
+    },
+    {
+      "id": "county-mover",
+      "kind": "municipal transit map",
+      "publisher": "Miami-Dade County",
+      "url": "https://www.miamidade.gov/resources/transportation_publicworks/documents/Mover_brochure_web.pdf",
+      "use": "Public reference only. No map artwork is redistributed.",
+      "verified": [
+        "Elevated Brickell Loop and Eighth Street station are legible exterior landmarks"
+      ],
+      "uncertain": "The schematic does not provide engineering dimensions."
     }
   ],
   "original_design": [

@@ -61,9 +61,20 @@ def main():
     bpy.context.view_layer.update()
     package = export_scene(args.output)
     layout = {"schema": "vice.district.authoring", "version": 1, "id": str(DISTRICT),
-              "meshes": {}, "colliders": {}, "lights": {}, "cameras": {}}
+              "meshes": {}, "colliders": {}, "lights": {}, "cameras": {}, "probes": {}}
     for obj in bpy.context.scene.objects:
-        if obj.get("vice_box"):
+        if "vice_probe_image" in obj:
+            image = bpy.data.images[obj["vice_probe_image"]]
+            if image.packed_file is None:
+                raise ValueError(f"Pack the linear HDR image for {obj.name}")
+            filename = f"probe-{uuid5(DISTRICT, obj.name)}.hdr"
+            (args.output / filename).write_bytes(image.packed_file.data)
+            x, y, z = obj["vice_probe_half_extents"]
+            layout["probes"][obj.name] = {
+                **pose(obj), "image": filename, "extents": [x, z, y],
+                "blend": obj["vice_probe_blend"], "sky": "clear",
+            }
+        elif obj.get("vice_box"):
             layout["colliders"][obj.name] = pose(obj)
         elif obj.type == "MESH":
             layout["meshes"][obj.name] = pose(obj)

@@ -65,3 +65,7 @@ python -m brickell.inspect_render --build /path/to/brickell-build.json   --captu
 ```
 
 [Native evidence](evidence/) records the captures and measured visual changes. [Rendering review](REVIEW.md) records the causes, isolation results and remaining gaps.
+
+## Reference arcade revision
+
+The playable source now includes the rebuilt Climate Ribbon study, retail frontage and sky-qualified local radiance. See [the architecture, photographic comparisons and limits](REFERENCE-ARCADE.md). The authoring script `brickell/art/reference_arcade.py` builds this art from the previous packed arcade and uses the engine's Cycles cube baker. The packed `arcade.blend` is the ordinary entry point for fresh cooks.

@@ -21,6 +21,7 @@ SETS = {
     "beauty": "", "no-gi": "gi", "no-reflections": "reflections",
     "no-ray-ao": "ao", "no-taa": "taa", "cascades": "ray-shadows",
     "no-reflection-history": "reflection-history", "no-gi-history": "gi-history",
+    "no-local-probes": "local-probes",
     "no-blending": "blending", "raster-ibl": "gi,reflections,ao",
 }
 VIEWS = {"albedo":1,"normals":2,"orm":3,"direct-diffuse":4,"direct-specular":5,

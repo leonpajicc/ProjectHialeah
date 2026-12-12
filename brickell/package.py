@@ -41,7 +41,7 @@ def boxes(objects, identity, region, origin=(0,0,0)):
                      "rigid_box static .5 .5 .5 0 0 0 0 0 0 1 0 discrete solid",region,origin)
 
 
-def sky(folder, name, identifier, photographic=None):
+def sky(folder, name, identifier, photographic=None, strength=1):
     folder.mkdir(exist_ok=True)
     if photographic:
         shutil.copyfile(photographic,folder/f"{name}.hdr")
@@ -72,7 +72,7 @@ def sky(folder, name, identifier, photographic=None):
                         image.write(bytes([len(part)]) + part.tobytes())
     (folder/f"{name}.venv").write_text(
         f'vice-environment 1\nid {identifier}\nimage "environment/{name}.hdr"\n'
-        'color_space linear\nscope global\nintensity 1\nbackground_intensity 1\n'
+        f'color_space linear\nscope global\nintensity {strength:.7g}\nbackground_intensity 1\n'
         f'rotation_degrees 0\nirradiance_size 48 24\nspecular_size {1024 if photographic else 512} {512 if photographic else 256}\n'
         'specular_mips 8\nbrdf_lut_size 96\nsamples 24\n',encoding="utf-8")
 
@@ -164,7 +164,25 @@ def district(bundle, target, tools):
     reference = world.get("vice",{}).get("daylight_image")
     photo = bundle/metadata["images"][reference]["files"][0]["path"] if reference else None
     for name,identifier in skies.items():
-        sky(target/"environment",name,identifier,photo if name=="clear" else None)
+        strength = world.get("vice", {}).get("daylight_strength", 1) if name == "clear" else 1
+        sky(target/"environment",name,identifier,photo if name=="clear" else None,strength)
+    for name, probe in sorted(layout.get("probes", {}).items()):
+        identifier = str(identity("radiance/" + name))
+        sky_id = skies[probe["sky"]]
+        resources.update((identifier, sky_id))
+        env = target / "environment"
+        shutil.copyfile(bundle / probe["image"], env / f"{identifier}.hdr")
+        (env / f"{identifier}.venv").write_text(
+            f'vice-environment 1\nid {identifier}\nimage "environment/{identifier}.hdr"\n'
+            "color_space linear\nscope local\nintensity 1\nrotation_degrees 0\n"
+            "irradiance_size 32 16\nspecular_size 512 256\nspecular_mips 9\nbrdf_lut_size 96\nsamples 96\n",
+            encoding="utf-8",
+        )
+        records.append({
+            "id": str(identity("probe/" + name)), "pose": probe, "kind": "reflection_probe",
+            "components": (f'reflection_probe {fields(probe["extents"])} {probe["blend"]:.7g} 0 enabled '
+                           f'resource reflection_environment {identifier} resource sky_environment {sky_id}'),
+        })
     neutral = {"schema": "vice.district", "version": 1, "id": str(namespace),
                "units": "metres", "basis": "right-handed Y-up, north -Z",
                "resources": sorted(resources), "entities": records, "colliders": layout["colliders"],

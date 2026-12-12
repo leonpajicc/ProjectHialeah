@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d4335ff742fb16e5bed816c9a7099a56127776d5",
-  "status": "Brickell motion-depth coverage, stable diffuse GI, architectural glazing and native isolation diagnostics.",
+  "revision": "546731c86c01b672835976dd0d6eafe252696419",
+  "status": "Sky-qualified local radiance volumes, bounds-based probe selection and transparency coverage for the architectural arcade.",
   "version": 1
 }
