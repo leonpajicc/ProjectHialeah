@@ -1,5 +1,5 @@
 {
-  "revision": 3,
+  "revision": 4,
   "reviewed": "2026-12-12",
   "sources": [
     {
@@ -51,6 +51,18 @@
         "Tropical planting is combined with stone, concrete, glass and steel"
       ],
       "uncertain": "Plant IDs and dimensions inferred from photographs require independent verification before exact species labeling."
+    },
+    {
+      "id": "solitaire-palm-morphology",
+      "kind": "botanical description and identification photographs",
+      "publisher": "University of Florida IFAS Extension",
+      "url": "https://ask.ifas.ufl.edu/publication/FR313",
+      "use": "Reference only. The arcade palm meshes, materials and planting composition are original.",
+      "verified": [
+        "Single slender trunk with a distinct crownshaft",
+        "Arching pinnate fronds with jagged leaflet tips"
+      ],
+      "uncertain": "The modeled solitaire palm is a South Florida landscape choice. The species in the real gallery planters has not been verified."
     },
     {
       "id": "developer",

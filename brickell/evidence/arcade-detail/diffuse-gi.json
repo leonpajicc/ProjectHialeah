@@ -1,0 +1,124 @@
+{
+  "source_scene": "Project Hialeah 29fddf429303fd494c407a775c2263af08a6307b",
+  "hardware": "Apple M2 Pro, Metal",
+  "size": [
+    1280,
+    720
+  ],
+  "warmup_frames": 48,
+  "same_exposure": 1.0,
+  "camera_motion": {
+    "frames": 48,
+    "step_m": 0.025
+  },
+  "full_rate": {
+    "timing": {
+      "runs": [
+        {
+          "run": 1,
+          "render_median_ms": 105.4505
+        },
+        {
+          "run": 4,
+          "render_median_ms": 113.487
+        }
+      ],
+      "sample_count": 120,
+      "unprofiled": {
+        "render_ms": {
+          "median": 107.62700000000001,
+          "p95": 124.992
+        },
+        "gpu_ms": {
+          "median": 99.91975,
+          "p95": 117.647
+        },
+        "metal_allocated_bytes": {
+          "median": 802078720.0,
+          "p95": 802078720.0
+        }
+      },
+      "instrumented_raw_gi_stage_median_ms": 59.1112935
+    },
+    "still": {
+      "concrete soffit": {
+        "mean_8bit_luma": 84.68741607666016,
+        "mean_pixel_temporal_sd_8bit_luma": 0.9798409342765808
+      },
+      "shaded concrete column": {
+        "mean_8bit_luma": 132.0403594970703,
+        "mean_pixel_temporal_sd_8bit_luma": 0.5413169860839844
+      },
+      "sunlit paving": {
+        "mean_8bit_luma": 213.60289001464844,
+        "mean_pixel_temporal_sd_8bit_luma": 0.18212635815143585
+      },
+      "distant glazing": {
+        "mean_8bit_luma": 194.41268920898438,
+        "mean_pixel_temporal_sd_8bit_luma": 0.5519375801086426
+      }
+    }
+  },
+  "interleaved": {
+    "timing": {
+      "runs": [
+        {
+          "run": 2,
+          "render_median_ms": 80.8169
+        },
+        {
+          "run": 3,
+          "render_median_ms": 89.00210000000001
+        }
+      ],
+      "sample_count": 120,
+      "unprofiled": {
+        "render_ms": {
+          "median": 81.3997,
+          "p95": 99.4177
+        },
+        "gpu_ms": {
+          "median": 73.6763,
+          "p95": 90.6478
+        },
+        "metal_allocated_bytes": {
+          "median": 802078720.0,
+          "p95": 802078720.0
+        }
+      },
+      "instrumented_raw_gi_stage_median_ms": 31.510308000000002
+    },
+    "still": {
+      "concrete soffit": {
+        "mean_8bit_luma": 82.40152740478516,
+        "mean_pixel_temporal_sd_8bit_luma": 0.975673496723175
+      },
+      "shaded concrete column": {
+        "mean_8bit_luma": 133.40548706054688,
+        "mean_pixel_temporal_sd_8bit_luma": 0.7063030004501343
+      },
+      "sunlit paving": {
+        "mean_8bit_luma": 213.71702575683594,
+        "mean_pixel_temporal_sd_8bit_luma": 0.21068604290485382
+      },
+      "distant glazing": {
+        "mean_8bit_luma": 194.1570281982422,
+        "mean_pixel_temporal_sd_8bit_luma": 0.6452866792678833
+      }
+    }
+  },
+  "matched_motion": {
+    "mean_absolute_channel_delta_8bit": 1.5488492300113041,
+    "mean_absolute_frame_change_delta_8bit": 0.908541350922686
+  },
+  "odd_size_indirect_lighting": {
+    "size": [
+      641,
+      361
+    ],
+    "local_probes": "disabled",
+    "full_mean_linear_radiance": 0.1310787945985794,
+    "interleaved_mean_linear_radiance": 0.12724287807941437,
+    "absolute_mean_difference_linear": 0.007791874930262566
+  }
+}

@@ -35,7 +35,20 @@ def north(distance):
     return TOP + incline_distance - INCLINE_LENGTH
 
 
-def architecture(site,name,x):
+def round_rail_path(controls, trim=.14):
+    points = [Vector(point) for point in controls]
+    rounded = [points[0]]
+    for previous, corner, following in zip(points, points[1:], points[2:]):
+        before, after = previous - corner, following - corner
+        setback = min(trim, .4 * before.length, .4 * after.length)
+        entry = corner + before.normalized() * setback
+        exit = corner + after.normalized() * setback
+        for t in (0, .2, .4, .6, .8, 1):
+            rounded.append((1 - t)**2 * entry + 2*t*(1 - t)*corner + t*t*exit)
+    return [*rounded, points[-1]]
+
+
+def architecture(site,name,x,*,include_collision=True):
     art=site.batch("Escalators",f"{name} steel truss, glass guards and comb plates")
     for side in (-1,1):
         # The dark belt returns into a rounded newel at each comb.
@@ -45,7 +58,7 @@ def architecture(site,name,x):
             (INCLINE,.99),(TOP,RISE+.99),(EXIT-.04,RISE+.97),
             (EXIT+.18,RISE+.80),(EXIT+.27,RISE+.46),(EXIT+.16,RISE+.13),
         )]
-        art.line(rail,.054,"rubber handrail",12)
+        art.line(round_rail_path(rail),.054,"rubber handrail",16,frame_axis=(1,0,0))
         for low,high in ((BOTTOM,INCLINE),(INCLINE,TOP),(TOP,EXIT)):
             depth=height(high)-height(low)
             rise=atan2(depth,high-low)
@@ -59,8 +72,9 @@ def architecture(site,name,x):
                 corners=((xx-width*.5,z_offset-thickness*.5),(xx+width*.5,z_offset-thickness*.5),
                          (xx+width*.5,z_offset+thickness*.5),(xx-width*.5,z_offset+thickness*.5))
                 art.rings([[(spot,y,height(y)+h) for spot,h in corners] for y in (low,high)],material)
-            site.collider(f"{name} guard {side} {low:.2f}",(rail_x,(low+high)/2,z+.48),
-                          (.12,hypot(high-low,depth)+.041,.94),(rise,0,0))
+            if include_collision:
+                site.collider(f"{name} guard {side} {low:.2f}",(rail_x,(low+high)/2,z+.48),
+                              (.12,hypot(high-low,depth)+.041,.94),(rise,0,0))
         art.line([(rail_x,y,height(y)+.20) for y in (BOTTOM,INCLINE,TOP,EXIT)],
                  .028,"rubber handrail",9)
         # Finish the visible outer rail returns with stainless shoes.
@@ -72,8 +86,9 @@ def architecture(site,name,x):
         yaw=atan2(dz,size)
         mid=(low+high)*.5
         z=(height(low)+height(high))*.5
-        site.collider(f"{name} tread envelope {low:.2f}",(x,mid+.108*sin(yaw),z-.108),
-                      (1.17,hypot(size,dz)+.055,.24),(yaw,0,0))
+        if include_collision:
+            site.collider(f"{name} tread envelope {low:.2f}",(x,mid+.108*sin(yaw),z-.108),
+                          (1.17,hypot(size,dz)+.055,.24),(yaw,0,0))
         art.rings([[(x+u,y,height(y)+h) for u,h in
                     ((-.59,-.43),(.59,-.43),(.59,-.22),(-.59,-.22))] for y in (low,high)],
                   "satin stainless")
@@ -84,7 +99,10 @@ def architecture(site,name,x):
             art.box((x+(i-12)*.044,y,z+.020),(.017,.13,.009),"satin stainless")
     # Bridge approach infill stays between the old landing and balustrade.
     if name.endswith("up"):
-        site.solid(art,"Escalator upper shared apron",(.04,17.93,RISE-.133),(3.08,.62,.24),"stone")
+        center, size = (.04,17.93,RISE-.133), (3.08,.62,.24)
+        art.box(center,size,"stone")
+        if include_collision:
+            site.collider("Escalator upper shared apron",center,size)
 
 
 def tread_mesh(collection,materials):

@@ -67,12 +67,16 @@ class Assembly:
                      for i in range(sides)] for r,dz in
                     ((radius,-height/2),(radius if top is None else top,height/2))], surface)
 
-    def line(self, points, radius, surface, sides=6):
+    def line(self, points, radius, surface, sides=6, *, frame_axis=None):
         points = [Vector(p) for p in points]
+        fixed_guide = Vector(frame_axis) if frame_axis is not None else None
         sections = []
         for i, point in enumerate(points):
             axis = (points[min(i+1, len(points)-1)]-points[max(0,i-1)]).normalized()
-            guide = Vector((0,0,1)) if abs(axis.z) < .9 else Vector((0,1,0))
+            if fixed_guide is None:
+                guide = Vector((0,0,1)) if abs(axis.z) < .9 else Vector((0,1,0))
+            else:
+                guide = fixed_guide
             u = axis.cross(guide).normalized()
             v = axis.cross(u)
             sections.append([point + radius*(u*cos(j*tau/sides) + v*sin(j*tau/sides))

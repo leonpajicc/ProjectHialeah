@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "e109f5002c199f80e8bad7c054eec8fd17be3bd8",
-  "status": "Depth-validated subpixel diffuse GI history and a bounded accumulation budget for continuous motion.",
+  "revision": "c2441c1f9c1f5f9868b175bcf945f8284c8268d6",
+  "status": "Full-rate diffuse GI for the arcade with a separately measurable interleaved trace option.",
   "version": 1
 }

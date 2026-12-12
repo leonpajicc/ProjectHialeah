@@ -1,0 +1,71 @@
+{
+  "beauty": {
+    "concrete soffit": {
+      "temporal_std_levels": 0.9804251790046692,
+      "gradient_4px_rms_levels": 12.301212310791016,
+      "mean_levels": 84.63473510742188
+    },
+    "shaded concrete column": {
+      "temporal_std_levels": 0.5374246835708618,
+      "gradient_4px_rms_levels": 2.4600324630737305,
+      "mean_levels": 132.3220977783203
+    },
+    "sunlit paving": {
+      "temporal_std_levels": 0.1799694001674652,
+      "gradient_4px_rms_levels": 3.3779592514038086,
+      "mean_levels": 213.61912536621094
+    },
+    "distant glazing": {
+      "temporal_std_levels": 0.5595323443412781,
+      "gradient_4px_rms_levels": 4.515007019042969,
+      "mean_levels": 194.41766357421875
+    },
+    "render_ms": 131.297
+  },
+  "no-gi": {
+    "concrete soffit": {
+      "temporal_std_levels": 0.9447758793830872,
+      "gradient_4px_rms_levels": 12.329894065856934,
+      "mean_levels": 90.15884399414062
+    },
+    "shaded concrete column": {
+      "temporal_std_levels": 0.018745126202702522,
+      "gradient_4px_rms_levels": 1.0152208805084229,
+      "mean_levels": 218.1791229248047
+    },
+    "sunlit paving": {
+      "temporal_std_levels": 0.28489455580711365,
+      "gradient_4px_rms_levels": 3.8440515995025635,
+      "mean_levels": 227.84954833984375
+    },
+    "distant glazing": {
+      "temporal_std_levels": 0.3497849106788635,
+      "gradient_4px_rms_levels": 3.9018962383270264,
+      "mean_levels": 205.8561248779297
+    },
+    "render_ms": 57.97605
+  },
+  "no-local-probes": {
+    "concrete soffit": {
+      "temporal_std_levels": 1.013672113418579,
+      "gradient_4px_rms_levels": 12.735651969909668,
+      "mean_levels": 86.52680206298828
+    },
+    "shaded concrete column": {
+      "temporal_std_levels": 0.5257998704910278,
+      "gradient_4px_rms_levels": 2.445448875427246,
+      "mean_levels": 133.45098876953125
+    },
+    "sunlit paving": {
+      "temporal_std_levels": 0.17531080543994904,
+      "gradient_4px_rms_levels": 3.3824727535247803,
+      "mean_levels": 213.9679412841797
+    },
+    "distant glazing": {
+      "temporal_std_levels": 0.5532768964767456,
+      "gradient_4px_rms_levels": 4.347564220428467,
+      "mean_levels": 196.51260375976562
+    },
+    "render_ms": 116.679
+  }
+}

@@ -96,3 +96,17 @@ python -m brickell.verify_escalators --build /path/to/brickell-build.json \
 ```
 
 [Native motion, build evidence and measured lighting](evidence/escalators-and-survey/).
+
+## Arcade detail pass
+
+The arched crowns and folded leaflets use original geometry based on a published solitaire palm description. The placements use three related meshes with different trunk lean, frond length and leaflet angles. The Lumen window now displays a fictional collection of pendants and table lamps. Caliza has service pieces and place settings on existing furniture. The escalator approaches have service covers, fasteners, skirt brushes and rounded handrail returns modeled around the existing paths.
+
+Reproduce this pass from the packed survey and escalator revision. The script rebakes the two clear-day lighting volumes after editing the geometry.
+
+```sh
+/path/to/Blender -b --factory-startup /path/to/previous-arcade.blend --python-exit-code 1 \
+  --python brickell/art/detail_pass.py -- --engine-source /path/to/pinned/VICE \
+  --output /path/to/arcade.blend
+```
+
+[Native views, matched camera motion and frame measurements](evidence/arcade-detail/). [Reference register](sources.json).
