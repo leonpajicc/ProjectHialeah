@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "reviewed": "2026-12-12",
   "sources": [
     {
@@ -220,12 +220,83 @@
         "Elevated Brickell Loop and Eighth Street station are legible exterior landmarks"
       ],
       "uncertain": "The schematic does not provide engineering dimensions."
+    },
+    {
+      "id": "county-footprints",
+      "kind": "GIS polygon geometry",
+      "publisher": "Miami-Dade County ITD",
+      "url": "https://www.arcgis.com/home/item.html?id=d511e9ebc5aa4f49a23ff5fa2fb99786",
+      "use": "Attribution in the derived context package. Miami-Dade provides the source as is, for illustration.",
+      "verified": [
+        "Dated building footprints across the extraction area.",
+        "The county outline for the central complex combines multiple roof levels."
+      ],
+      "uncertain": "Queried HEIGHT attributes were empty. The polygons are approximate and are unsuitable as a building survey."
+    },
+    {
+      "id": "county-centerlines",
+      "kind": "GIS street centerlines",
+      "publisher": "Miami-Dade County",
+      "url": "https://gisweb.miamidade.gov/arcgis/rest/services/LandManagement/MD_ZoningLandManagementViewer/MapServer/8",
+      "use": "Attribution in the derived context package. Street geometry used under the county GIS public-use terms.",
+      "verified": [
+        "Mapped street centerlines, names and street class."
+      ],
+      "uncertain": "Centerlines do not establish curb width, paving, markings or traffic control."
+    },
+    {
+      "id": "noaa-lidar",
+      "kind": "Public classified 3D LiDAR",
+      "publisher": "Miami-Dade ITD / NOAA Office for Coastal Management",
+      "url": "https://www.fisheries.noaa.gov/inport/item/76028",
+      "use": "Public access with the source warnings about age and accuracy. Only compact derived silhouettes are redistributed.",
+      "verified": [
+        "Mapped 2021 building and ground returns.",
+        "Bulk tiles use NAD83(2011) UTM Zone 17N metres and NAVD88 elevations."
+      ],
+      "uncertain": "Roof sampling cannot identify current materials, later construction, occupied floors, mall interiors or individual facilities."
+    },
+    {
+      "id": "public-escalator-form",
+      "kind": "Public architectural illustration",
+      "publisher": "Reach Brickell City Centre",
+      "url": "https://dacal-medios.s3.us-east-2.amazonaws.com/imgs/emprendimientos/brickell_city_centre_miami.pdf#page=2",
+      "use": "Reference only. No illustration, photographs or floor plans redistributed.",
+      "verified": [
+        "Paired escalators framed by clear balustrades within the public gallery."
+      ],
+      "uncertain": "The illustration is a marketing rendering. Current bank dimensions, exact position and finishes are unverified."
+    },
+    {
+      "id": "commercial-escalator-dimensions",
+      "kind": "Manufacturer specification",
+      "publisher": "KONE",
+      "url": "https://www.kone.us/escalators-moving-walkways-autowalks/transitmaster-210.html",
+      "use": "Public dimensional and speed reference for an original model.",
+      "verified": [
+        "A commercial product family offers a 30-degree incline and 0.5 m/s operation."
+      ],
+      "uncertain": "No evidence establishes this make or model as the installed equipment at Brickell."
+    },
+    {
+      "id": "commercial-model-catalog",
+      "kind": "Commercial 3D model listing",
+      "publisher": "CGTrader / kudim",
+      "url": "https://www.cgtrader.com/3d-models/exterior/cityscape/brickell-centre-miami",
+      "use": "Catalog discovery only. The no-AI listing was excluded from asset production.",
+      "verified": [
+        "The catalog lists a Brickell Centre model."
+      ],
+      "uncertain": "Accuracy, currentness and source georeferencing were not verified."
     }
   ],
   "original_design": [
     "Arcade footprint, site grading, curb ramp, glass grid and fabric profiles",
     "All interiors, signage, room contents and access paths",
     "Landscape arrangements and original palm geometry",
-    "All generated textures and retail fittings"
+    "All generated textures and retail fittings",
+    "Escalator placement, handrails, comb plates, skirt geometry, and circulation opening.",
+    "Escalator satin stainless, cast treads, rubber, transparent safety glass and comb material values.",
+    "Context finish proxies and road widths."
   ]
 }

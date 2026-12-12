@@ -38,7 +38,7 @@ python -m brickell.fetch_review_art /path/to/source-cache
 
 For manual edits to the packed source, save a new .blend and pass it directly to the packager with `--blend`. Keep mesh and collider names stable for persistent instance identities. Preserve the `vice_box` property on collision empties and `vice_intensity` on exported lights. Publish a reviewed source revision before downstream consumers update.
 
-[Source register](sources.json) records developer and architect documentation, observed aerial imagery, dated imagery and published measurements. Outside imagery is used as reference. The cooked art contains original geometry, texture tiles, lighting and fictional signage. The design still needs a measured district blockout, detailed surrounding façades and additional fit-outs before it can represent the full mixed-use development.
+[Source register](sources.json) records developer and architect documentation, observed aerial imagery, dated imagery and published measurements. Outside imagery is used as reference. The cooked art contains original geometry, texture tiles, lighting and fictional signage. The measured context establishes the district massing. Detailed surrounding façades and additional fit-outs remain necessary to represent the full mixed-use development.
 
 ## Shared world and engine audit
 
@@ -69,3 +69,30 @@ python -m brickell.inspect_render --build /path/to/brickell-build.json   --captu
 ## Reference arcade revision
 
 The playable source now includes the rebuilt Climate Ribbon study, retail frontage and sky-qualified local radiance. See [the architecture, photographic comparisons and limits](REFERENCE-ARCADE.md). The authoring script `brickell/art/reference_arcade.py` builds this art from the previous packed arcade and uses the engine's Cycles cube baker. The packed `arcade.blend` is the ordinary entry point for fresh cooks.
+
+## Measured context and public escalators
+
+The editable scene now carries a rideable up and down escalator between the public gallery and the bridge. Step onto either bank and release the movement keys to ride. The 30-degree incline, 1 m tread width and 0.50 m/s belt are commercial reference dimensions. The 4.25 m rise joins the authored gallery levels. The public references establish the side-by-side arrangement and clear sides. The installed make, exact construction and material products remain unverified. [Source register](sources.json).
+
+The surrounding context covers a 420 m radius from the documented arcade anchor. It includes 82 rendered building envelopes, including six LiDAR-derived portions of the combined Brickell City Centre footprint, and 73 county street centerline segments over a bare-earth elevation mesh. The measured parts retain three-dimensional silhouettes and courtyard holes. The survey context has schematic façade materials and approximate street widths. The arcade and its original interiors remain the playable portion. The district package exports the location, track dimensions and stable tread entity IDs for use in another project.
+
+The compact [geographic handoff](art/brickell-context.json) lists the nine NOAA tiles and both county sources. Recreate it from a local GeoJSON clip of the county layers and the NOAA 2021 geoid18 COPC tiles. Use an external work directory for these downloads.
+
+```sh
+python -m pip install -r brickell/requirements.txt 'laspy[lazrs]>=2.6' 'shapely>=2.1' pyproj
+python -m brickell.measure_context /path/to/county-buildings.geojson /path/to/brickell-context.json \
+  /path/to/tiles/*.copc.laz --streets /path/to/county-streets.geojson
+/path/to/Blender -b /path/to/previous-reference-arcade.blend --python-exit-code 1 \
+  --python brickell/art/escalators.py -- --engine-source /path/to/pinned/VICE \
+  --context /path/to/brickell-context.json --output /path/to/arcade.blend
+```
+
+Run the native escalator validation after cooking. It boards each belt using standard input and checks that the rider reaches the new landing after releasing the movement key. Use a temporary output directory with `--native-frames-per-second 12` when recording video.
+
+```sh
+python -m brickell.verify_escalators --build /path/to/brickell-build.json \
+  --capture /path/to/vice_render_reference --world-cooker /path/to/vice_world_cooker \
+  --bundle /path/to/brickell-bundle --output /path/to/escalator-review
+```
+
+[Native motion, build evidence and measured lighting](evidence/escalators-and-survey/).

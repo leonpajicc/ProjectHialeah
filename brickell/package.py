@@ -11,7 +11,7 @@ from uuid import UUID, uuid5
 import numpy as np
 
 from .looks import LOOKS, sun_pose
-from . import weather
+from . import escalators, weather
 
 
 HERE = Path(__file__).resolve().parent
@@ -137,12 +137,20 @@ def district(bundle, target, tools):
     placement = mesh_placements(bindings,layout["meshes"])
 
     records = []
+    steps = {}
     for name, parts in sorted(placement.items()):
         for part_index, part in enumerate(parts):
             for chunk_index, chunk in enumerate(part["chunks"]):
                 resources.add(chunk["id"])
+                identifier = str(identity(f"instance/{name}/{part_index}/{chunk_index}"))
+                if name in layout.get("escalator_treads", {}):
+                    flight, slot = layout["escalator_treads"][name]
+                    slots = steps.setdefault(flight, {})
+                    if slot in slots:
+                        raise ValueError(f"Escalator step must cook to one part: {name}")
+                    slots[slot] = identifier
                 records.append({
-                    "id": str(identity(f"instance/{name}/{part_index}/{chunk_index}")),
+                    "id": identifier,
                     "pose": layout["meshes"][name], "kind": "mesh",
                     "components": (f'resource render_mesh {chunk["id"]} '
                                    f'resource render_material {part["material"]}')
@@ -189,6 +197,8 @@ def district(bundle, target, tools):
                "asset_root": target.name, "sky_profiles": skies,
                "named_materials": {name: item["id"] for name,item in mapping.items()},
                "review_cameras": layout["cameras"],
+               "escalators": escalators.compose(layout.get("escalators", {}), steps),
+               "geographic_context": layout.get("geographic_context"),
                "source": read(bundle/"scene.vice.json")["source"],
                "triangle_counts": {
                    "unique": sum(c["triangles"] for mesh in bindings["meshes"]
@@ -259,7 +269,7 @@ def main():
     parser.add_argument("--look",choices=tuple(look for look in LOOKS if look != "rain"),default="clear")
     parser.add_argument("--bundle",type=Path,required=True,help="Directory for verified GLB interchange and neutral runtime inputs")
     parser.add_argument("--blend",type=Path,default=HERE/"art"/"arcade.blend")
-    parser.add_argument("--camera",default="Arrival",choices=["Arrival","Canopy from bridge","Caliza café"])
+    parser.add_argument("--camera",default="Arrival",help="Name of an authored review camera")
     args = parser.parse_args()
     bundle = args.bundle.resolve()
     assets = HERE/"assets"
@@ -276,10 +286,13 @@ def main():
                         "--python-exit-code","1","--python",HERE/"art"/"handoff.py","--",
                         "--engine-source",engine,"--output",bundle],check=True)
         neutral = district(bundle,neutral_assets,engine/"tools"/"blender_export")
+    if args.camera not in neutral["review_cameras"]:
+        parser.error(f"Unknown review camera {args.camera!r}; choose from {', '.join(neutral['review_cameras'])}")
     with TemporaryDirectory(prefix=".brickell-stage-",dir=HERE) as folder:
         target = Path(folder)/"assets"
         shutil.copytree(neutral_assets,target)
         weather.install(target,neutral)
+        escalators.install(target,neutral)
         hialeah_world(neutral,target,args.camera,args.look)
         shutil.move(target,assets)
 

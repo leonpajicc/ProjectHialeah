@@ -61,7 +61,14 @@ def main():
     bpy.context.view_layer.update()
     package = export_scene(args.output)
     layout = {"schema": "vice.district.authoring", "version": 1, "id": str(DISTRICT),
-              "meshes": {}, "colliders": {}, "lights": {}, "cameras": {}, "probes": {}}
+              "meshes": {}, "colliders": {}, "lights": {}, "cameras": {}, "probes": {}, "escalators": {}, "escalator_treads": {}}
+    survey = bpy.data.collections.get("Miami-Dade surveyed district context")
+    if survey is not None:
+        layout["geographic_context"] = {
+            "wgs84_anchor_lon_lat": list(survey["wgs84_anchor"]),
+            "footprints": survey["outline_source"],
+            "elevations": survey["roof_source"],
+        }
     for obj in bpy.context.scene.objects:
         if "vice_probe_image" in obj:
             image = bpy.data.images[obj["vice_probe_image"]]
@@ -74,10 +81,15 @@ def main():
                 **pose(obj), "image": filename, "extents": [x, z, y],
                 "blend": obj["vice_probe_blend"], "sky": "clear",
             }
+        elif "vice_escalator" in obj:
+            layout["escalators"][obj["vice_escalator"]] = list(obj["vice_escalator_profile"])
         elif obj.get("vice_box"):
             layout["colliders"][obj.name] = pose(obj)
         elif obj.type == "MESH":
             layout["meshes"][obj.name] = pose(obj)
+            if "vice_escalator_tread" in obj:
+                layout["escalator_treads"][obj.name] = [obj["vice_escalator_tread"],
+                                                        obj["vice_escalator_slot"]]
         elif obj.type == "LIGHT" and "vice_intensity" in obj:
             layout["lights"][obj.name] = {**pose(obj,True), "kind": obj.data.type,
                                            "intensity": obj["vice_intensity"],

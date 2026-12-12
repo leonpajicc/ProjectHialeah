@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "546731c86c01b672835976dd0d6eafe252696419",
-  "status": "Sky-qualified local radiance volumes, bounds-based probe selection and transparency coverage for the architectural arcade.",
+  "revision": "e109f5002c199f80e8bad7c054eec8fd17be3bd8",
+  "status": "Depth-validated subpixel diffuse GI history and a bounded accumulation budget for continuous motion.",
   "version": 1
 }

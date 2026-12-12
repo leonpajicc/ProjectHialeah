@@ -141,6 +141,12 @@ def terrace(model):
         model.solid(art,f"{name} interior wall",(side*13.95,11,6.30),(.20,35.0,4.10),"plaster")
         model.planter(name,f"{name} terrace planting",(side*8.7,24.5,4.25),(3.5,1.45),1)
 
+    bridge_and_stair(model)
+    model.planter("Circulation","Atrium planting island",(1.8,24,0),(5.8,2.7),2)
+    model.planter("Circulation","Arrival planting island",(-5.1,-2.5,0),(3.2,1.8),1)
+
+
+def bridge_and_stair(model, escalator_opening=None):
     art = model.batch("Circulation", "Open stair and link bridge")
     width, run, rise = 2.55, 8.84, 4.25
     cx, start, count = -3.92, 8.0, 26
@@ -159,12 +165,14 @@ def terrace(model):
     model.solid(art,"Stair landing",(-3.91,18.46,4.08),(2.73,3.25,.34),"stone")
     model.solid(art,"Link bridge",(-.10,20.05,4.05),(10.74,4.2,.40),"stone")
     balustrade(model,art,"Bridge north rail",(-5.32,22.14,rise),(5.33,22.14,rise))
-    balustrade(model,art,"Bridge south rail",(-2.56,17.97,rise),(5.33,17.97,rise))
+    if escalator_opening is None:
+        balustrade(model,art,"Bridge south rail",(-2.56,17.97,rise),(5.33,17.97,rise))
+    else:
+        left, right = escalator_opening
+        balustrade(model,art,"Bridge south rail west",(-2.56,17.97,rise),(left,17.97,rise))
+        balustrade(model,art,"Bridge south rail east",(right,17.97,rise),(5.33,17.97,rise))
     balustrade(model,art,"Stair landing east rail",(-2.56,16.84,rise),(-2.56,17.97,rise))
     balustrade(model,art,"Stair landing west rail",(-5.27,16.84,rise),(-5.27,17.97,rise))
-    model.planter("Circulation","Atrium planting island",(1.8,24,0),(5.8,2.7),2)
-    model.planter("Circulation","Arrival planting island",(-5.1,-2.5,0),(3.2,1.8),1)
-
 
 def skyline(model):
     # Deliberately different architectural massing for the three distant silhouettes.
