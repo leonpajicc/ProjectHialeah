@@ -1,7 +1,7 @@
 """Export the saved .blend with VICE's production exporter and native authoring metadata."""
 import argparse
 import json
-from math import pi
+from math import degrees, pi
 from pathlib import Path
 import sys
 
@@ -22,8 +22,8 @@ def pose(obj, optical=False):
             "scale": [scale.x,scale.z,scale.y]}
 
 
-def surface(name):
-    mat = bpy.data.materials[name]
+def surface(material_name, scalar_texture_source):
+    mat = bpy.data.materials[material_name]
     shader = mat.node_tree.nodes.get("Principled BSDF")
     base = shader.inputs["Base Color"]
     normal = shader.inputs["Normal"]
@@ -36,18 +36,34 @@ def surface(name):
         node = normal.links[0].from_node
         channels["normal"] = {"image": node.inputs["Color"].links[0].from_node.image.name}
         normal_strength = node.inputs["Strength"].default_value
-    if roughness.is_linked:
-        channels["roughness"] = {"image": roughness.links[0].from_node.image.name}
-    return {"id": str(uuid5(DISTRICT,"surface/"+name)), "uv": "UVMap", "texcoord": 0,
+    factors = {}
+    for name, socket in (("roughness", roughness), ("metallic", shader.inputs["Metallic"]),
+                         ("alpha", shader.inputs["Alpha"])):
+        if not socket.is_linked:
+            factors[name] = socket.default_value
+            continue
+        source = scalar_texture_source(socket)
+        if source is None:
+            raise ValueError(f"{name} on {mat.name} must use a prepared texture image")
+        channels[name], factors[name] = source
+    for name in ("occlusion","optical_thickness"):
+        if image_name := mat.get(f"vice_{name}_image"):
+            if image_name not in bpy.data.images:
+                raise ValueError(f"Missing {name} map for {mat.name}: {image_name}")
+            channels[name] = {"image": image_name}
+    emission = shader.inputs["Emission Color"]
+    if emission.is_linked:
+        channels["emissive"] = {"image": emission.links[0].from_node.image.name}
+    return {"id": str(uuid5(DISTRICT,"surface/"+material_name)), "uv": "UVMap", "texcoord": 0,
             "surface": mat.get("vice_surface","opaque"),
             "base_factor": [*((1,1,1) if base.is_linked else base.default_value[:3]),
-                            mat.get("vice_blend_alpha",1)],
+                            mat.get("vice_blend_alpha", factors["alpha"] if "alpha" in channels else 1)],
             "normal_scale": normal_strength,
-            "roughness": 1.0 if roughness.is_linked else roughness.default_value,
-            "metallic": shader.inputs["Metallic"].default_value,
-            "emissive_factor": list(shader.inputs["Emission Color"].default_value[:3]),
+            "roughness": factors["roughness"],
+            "metallic": factors["metallic"],
+            "emissive_factor": list((1,1,1) if emission.is_linked else emission.default_value[:3]),
             "emissive_intensity": shader.inputs["Emission Strength"].default_value,
-            "channels": channels}
+            "channels": channels, "daytime_fallback": mat.get("vice_night_fallback","")}
 
 
 def main():
@@ -57,9 +73,11 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     sys.path.insert(0,str(args.engine_source / "tools" / "blender_export"))
     from export import export_scene
+    from materials import scalar_texture_source
 
     bpy.context.view_layer.update()
     package = export_scene(args.output)
+    library = {}
     layout = {"schema": "vice.district.authoring", "version": 1, "id": str(DISTRICT),
               "meshes": {}, "colliders": {}, "lights": {}, "cameras": {}, "probes": {}, "escalators": {}, "escalator_treads": {}}
     survey = bpy.data.collections.get("Miami-Dade surveyed district context")
@@ -79,7 +97,7 @@ def main():
             x, y, z = obj["vice_probe_half_extents"]
             layout["probes"][obj.name] = {
                 **pose(obj), "image": filename, "extents": [x, z, y],
-                "blend": obj["vice_probe_blend"], "sky": "clear",
+                "blend": obj["vice_probe_blend"], "sky": obj.get("vice_probe_sky","clear"),
             }
         elif "vice_escalator" in obj:
             layout["escalators"][obj["vice_escalator"]] = list(obj["vice_escalator_profile"])
@@ -87,6 +105,13 @@ def main():
             layout["colliders"][obj.name] = pose(obj)
         elif obj.type == "MESH":
             layout["meshes"][obj.name] = pose(obj)
+            if name := obj.get("vice_library_asset"):
+                library[obj.name] = {
+                    "asset": name,
+                    "license": obj["vice_library_license"],
+                    "source": obj["vice_library_source"],
+                    "sha256": obj["vice_library_sha256"],
+                }
             if "vice_escalator_tread" in obj:
                 layout["escalator_treads"][obj.name] = [obj["vice_escalator_tread"],
                                                         obj["vice_escalator_slot"]]
@@ -94,13 +119,17 @@ def main():
             layout["lights"][obj.name] = {**pose(obj,True), "kind": obj.data.type,
                                            "intensity": obj["vice_intensity"],
                                            "color": list(obj.data.color),
-                                           "range": obj.get("vice_range",0)}
+                                           "range": obj.get("vice_range",0),
+                                           "spot_half_angle": degrees(obj.data.spot_size/2) if obj.data.type=="SPOT" else 0,
+                                           "profile": obj.get("vice_light_profile","")}
         elif obj.type == "CAMERA":
             layout["cameras"][obj.name] = {**pose(obj,True),
                                            "field_of_view": obj.data.angle*180/pi,
                                            "near": obj.data.clip_start, "far": obj.data.clip_end}
+    if library:
+        layout["library_placements"] = library
     for name, data in (("layout.json",layout),("material-map.json",
-                       {name: surface(name) for name in package["materials"]})):
+                       {name: surface(name, scalar_texture_source) for name in package["materials"]})):
         (args.output/name).write_text(json.dumps(data,indent=2,sort_keys=True,allow_nan=False)+"\n")
 
 

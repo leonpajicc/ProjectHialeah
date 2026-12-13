@@ -12,8 +12,10 @@ from PIL import Image
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--lobby-library", action="store_true", help="Fetch the locked lobby models")
     args = parser.parse_args()
-    manifest = json.loads(Path(__file__).with_name("review-art-sources.json").read_text())
+    name = "lobby-library.json" if args.lobby_library else "review-art-sources.json"
+    manifest = json.loads(Path(__file__).with_name(name).read_text())
     args.destination.mkdir(parents=True, exist_ok=True)
     for name, entry in manifest.items():
         target = args.destination/name
@@ -23,6 +25,7 @@ def main():
                 contents = source.read()
             if hashlib.sha256(contents).hexdigest() != entry["sha256"]:
                 raise ValueError(f"Digest mismatch for {name}")
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(contents)
         if name in {"paving-color.jpg","plaster-color.jpg"}:
             # Retain photographed aggregate while calibrating the clean

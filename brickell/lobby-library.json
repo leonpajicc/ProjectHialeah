@@ -1,0 +1,62 @@
+{
+  "mid_century_lounge_chair/mid_century_lounge_chair.bin": {
+    "license": "CC0-1.0",
+    "sha256": "26346cdc548ad74b1b6db5734c8c231c3c740656b012de2cc3bbc2b3b975200c",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/mid_century_lounge_chair/mid_century_lounge_chair.bin"
+  },
+  "mid_century_lounge_chair/mid_century_lounge_chair.gltf": {
+    "license": "CC0-1.0",
+    "sha256": "c626222ebe4bc2b98bc1f5ca0cb6ae6f649d995a8f2cee6a6c1d78f060859baa",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/mid_century_lounge_chair/mid_century_lounge_chair_2k.gltf"
+  },
+  "mid_century_lounge_chair/textures/mid_century_lounge_chair_arm_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "74ffb5899e592f842bf39b8a62a01ae7f737de5980790598fc0f4d587d53bf4a",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mid_century_lounge_chair/mid_century_lounge_chair_arm_2k.jpg"
+  },
+  "mid_century_lounge_chair/textures/mid_century_lounge_chair_diff_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "8129cc8c7c7c8db652aad062545a9f776b7ff4c00c4d9ab8387f3ad98315a932",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mid_century_lounge_chair/mid_century_lounge_chair_diff_2k.jpg"
+  },
+  "mid_century_lounge_chair/textures/mid_century_lounge_chair_nor_gl_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "3228f6785de5f4f06149a03dab95cf68f6c85f42ecbba8e33f48e40d941d9b96",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mid_century_lounge_chair/mid_century_lounge_chair_nor_gl_2k.jpg"
+  },
+  "modern_coffee_table_01/modern_coffee_table_01.bin": {
+    "license": "CC0-1.0",
+    "sha256": "b8fe0d49041b879a5d5962685a39e3daf009679f7b6a88ced1347e6dc6c0851e",
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_coffee_table_01/modern_coffee_table_01.bin"
+  },
+  "modern_coffee_table_01/modern_coffee_table_01.gltf": {
+    "license": "CC0-1.0",
+    "sha256": "0934d355e65fc5d1b2056fa913813384246572839af464d741f443462cc8e955",
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modern_coffee_table_01/modern_coffee_table_01_2k.gltf"
+  },
+  "modern_coffee_table_01/textures/modern_coffee_table_01_diff_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "527c9cbe6162b5ba84c5427407148d45a051f38c8475b32b5cd3fc02534a7090",
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modern_coffee_table_01/modern_coffee_table_01_diff_2k.jpg"
+  },
+  "modern_coffee_table_01/textures/modern_coffee_table_01_nor_gl_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "ce0fbc0e6e900480edafbeaab4e4593882c8f3f46dea43b897ccef07093b8caa",
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modern_coffee_table_01/modern_coffee_table_01_nor_gl_2k.jpg"
+  },
+  "modern_coffee_table_01/textures/modern_coffee_table_01_rough_2k.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "48575f42cab1b40558a4f5957ccaf304651460d6caad2de23d86aec3a6bcd6ff",
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modern_coffee_table_01/modern_coffee_table_01_rough_2k.jpg"
+  }
+}

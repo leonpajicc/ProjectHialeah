@@ -2,6 +2,59 @@
 
 A playable architectural study for Project Hialeah. The slice follows a street approach into a two-level open arcade, across a stair and pedestrian bridge, and into Caliza, an original furnished café. The taller skyline, elevated viaduct and uppermost galleries establish the surroundings. The public Brickell references informed the canopy, podium, street relationships and planting. The playable footprint and interior are original and use local metre coordinates.
 
+The gameplay review revision adds storefront gaskets and sill hardware, more varied
+display uses, paver drains and access covers, and lower daylight levels. It keeps
+the existing local reflection volumes and uses VICE's architectural glass shader.
+`brickell/art/gameplay_detail.py` reproduces this revision from the preceding
+arcade source. The neutral bundle can be opened with CRASHOUT's third-person
+gameplay module using its `--brickell-bundle` argument.
+
+The threshold revision adds a fitted bakery display, hand-shaped pastries,
+a recessed entrance mat with bronze edging, door pull hardware, an enamel
+menu, and maintenance seams at the concourse and stair bases. Reproduce the
+geometry with `brickell/art/threshold_detail.py` from the preceding arcade file.
+
+The west concourse has a transit and tenant directory with a service desk,
+route diagram, brochure slots and a dedicated light. Reproduce it with
+`brickell/art/concourse_directory.py` from the threshold revision.
+CRASHOUT places the attendant and visitors in its gameplay integration.
+
+The East Promenade extends the public pavement east of the arcade. It contains
+a street shelter, planted court, the Side A record shop and Verde plant shop.
+Both shops have open entrances, shallow display glazing and collidable
+furnishings. Reproduce this revision with `brickell/art/east_promenade.py`
+on the concourse source.
+
+The Eighth Street block adds 36 metres of public frontage east of the promenade,
+with an elevated guideway, a marked crossing, planted seat walls and residential
+balconies. Use `brickell/art/transit_block.py` with the preceding East Promenade
+.blend to regenerate the layer. Named after-dark fixtures dim in daylight and
+turn up in the night profile. Cook the same district for both CRASHOUT looks.
+
+The street realism revision fits out the market and residence lobby, adds
+recessed rooms and individually shaded windows in both transit towers, and
+reworks existing sidewalks, street hardware and coastal planting. Its CC0 scans
+and exact checksums are recorded in `brickell/realism-textures.json`. Run
+`brickell/art/realism.py` against the preceding arcade source with `--scans`
+pointing to a directory containing the locked downloads. Then refresh the local
+radiance volumes before packaging. The runtime composes directional and spot
+lights, night-only window materials and sky-specific reflections into one scene.
+
+The Biscayne lobby uses six linked [lounge chairs](https://polyhaven.com/a/mid_century_lounge_chair)
+and three linked [coffee tables](https://polyhaven.com/a/modern_coffee_table_01) from
+Poly Haven under CC0. The district package records each placement's source,
+license, source hash and staged triangle count. Blender imports the glTF
+files and retains the original UVs, normals and packed roughness and metal
+channels. The lobby's day and night radiance was rebaked after placement.
+
+To reproduce the library layer from the preceding street source, run
+`python -m brickell.fetch_review_art --lobby-library /path/to/source-cache`.
+Open the preceding source in Blender and run `brickell/art/lobby_library.py`
+with `--library /path/to/source-cache --output /path/to/new.blend` after
+Blender's `--` separator. Refresh the lobby with
+`brickell/art/refresh_probes.py -- --probe "Biscayne lobby radiance"` and its
+required engine, night sky and output arguments.
+
 ## Build and play
 
 Use Blender 4.5 LTS, Python 3.11+, Git LFS and the VICE revision in [vice.lock.json](../vice.lock.json). Fetch the editable art with `git lfs pull --include=brickell/art/arcade.blend`. Build VICE with the DXC and Metal Shader Converter requirements from the [project README](../README.md).
@@ -16,11 +69,11 @@ python -m brickell.package --blender /path/to/Blender --engine-source /path/to/p
 
 Use **WASD** and the mouse. The café entrance is on the right. Continue north to the left-hand stairs for the bridge. Brickell uses the existing native capsule controller and loads as its own map manifest. The first-person arrival starts in clear daylight. Press **6** to bring in rain and **1** to return to clear. The rain study reuses Redland’s camera-local rain mesh and reactively darkens exposed asphalt. Use `--look sunrise`, `sunset`, `overcast`, or `night` when composing a review build.
 
-The packager creates an ignored `brickell/assets` directory. Move that generated directory aside before composing a different preset. Use `--prepared --bundle /path/to/brickell-bundle` to reuse the verified interchange and mesh sources. Project cooks write to the ignored `brickell/.vice` directory. Keep the bundle and render scratch outside the checkout.
+For CRASHOUT-only exports, add `--bundle-only` to skip composing standalone assets. The packager otherwise creates an ignored `brickell/assets` directory. Move that generated directory aside before composing a different preset. Use `--prepared --bundle /path/to/brickell-bundle` to reuse the verified interchange and mesh sources. Project cooks write to the ignored `brickell/.vice` directory. Keep the bundle and render scratch outside the checkout.
 
 ## Blender authoring
 
-The compact [arcade.blend](art/arcade.blend) is the editable source. Named collections separate site paving, envelope, canopy, planting, fixtures, lighting, collision and review cameras. The Python scene author builds an original faceted glass skin with distinct textile foils, steel members and struts. The café includes tables, cane-backed chairs, a fluted service counter, banquette, bar equipment, wall art and lighting. The renderer uses linked mesh placements for repeated furniture and planting. Paving, plaster, timber and palm bark use calibrated photo-based materials. The daylight capture, geometric palms and original authored details are packed into the editable scene. [Production input lock](review-art-sources.json).
+The compact [arcade.blend](art/arcade.blend) is the editable source. Named collections separate site paving, envelope, canopy, planting, fixtures, lighting, collision and review cameras. The Python scene author builds an original faceted glass skin with distinct textile foils, steel members and struts. The café includes tables, cane-backed chairs, a fluted service counter, banquette, bar equipment, wall art and lighting. The renderer uses linked mesh placements for repeated furniture and planting. Paving and plaster use authored color, roughness and normal tiles. Timber and palm bark use photo-based materials. The daylight capture, geometric palms and original authored details are packed into the editable scene. [Production input lock](review-art-sources.json).
 
 ```sh
 /path/to/Blender -b --factory-startup --python-exit-code 1 \
@@ -49,6 +102,16 @@ The external bundle holds `scene.glb`, `scene.vice.json`, original material maps
 CRASHOUT's main branch uses a separate first-block world, a different VICE revision, an explicit build-input list and its own character, vehicle and persistence logic. It will need a compatible VICE pin and a district placement in its authored region layout. A temporary composition of its first-block World and the translated district rows cooked successfully under Hialeah’s VICE revision. CRASHOUT’s own executable and its current engine pin remain unverified for this package.
 
 ## Native review
+
+Use the shared VICE presentation standard in `VICE/docs/presentation-standard.md`
+for approvals. Hialeah's fixed architectural viewpoints establish authoring
+evidence. Evaluate the composed CRASHOUT route with its native standard-profile
+capture and per-tenant review before treating the district as presentation-ready.
+
+The neutral bundle exports local reflection volumes keyed to the active sky.
+`brickell/art/refresh_probes.py` refreshes clear and night radiance from the
+same editable district and the generated night HDR. Rebake after changes to
+the reflected architecture, lights or materials.
 
 Build VICE targets `vice_cli`, `vice_render_reference` and `vice_world_cooker` at the Hialeah pin. The replay drives the native game module through ordinary keyboard and mouse events at 120 Hz, then checks that the first-person camera reached the café and elevated bridge.
 

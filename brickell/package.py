@@ -134,7 +134,15 @@ def district(bundle, target, tools):
                     "--namespace",str(namespace),"--bindings",binding_file],check=True)
     bindings = read(binding_file)
     resources = {entry["id"] for entry in mapping.values()}
+    daytime = {entry["id"]:mapping[entry["daytime_fallback"]]["id"] for entry in mapping.values()
+               if entry.get("daytime_fallback")}
     placement = mesh_placements(bindings,layout["meshes"])
+    if library := layout.get("library_placements"):
+        library_lock = read(HERE / "lobby-library.json")
+        for name, item in library.items():
+            source = library_lock[f'{item["asset"]}/{item["asset"]}.gltf']
+            if name not in placement or any(item[k] != source[k] for k in ("license", "source", "sha256")):
+                raise ValueError(f"Invalid library placement provenance: {name}")
 
     records = []
     steps = {}
@@ -152,6 +160,8 @@ def district(bundle, target, tools):
                 records.append({
                     "id": identifier,
                     "pose": layout["meshes"][name], "kind": "mesh",
+                    **({"daytime_material":daytime[part["material"]], "night_material":part["material"]}
+                       if part["material"] in daytime else {}),
                     "components": (f'resource render_mesh {chunk["id"]} '
                                    f'resource render_material {part["material"]}')
                 })
@@ -162,10 +172,13 @@ def district(bundle, target, tools):
             components = f"light directional {suffix} enabled"
         elif kind == "POINT":
             components = f'light point {suffix} {pose["range"]:.9g} enabled'
+        elif kind == "SPOT":
+            components = (f'light spot {suffix} {pose["range"]:.9g} '
+                          f'{pose["spot_half_angle"]:.9g} 0 0 -1 0 enabled')
         else:
             raise ValueError(f"Unsupported VICE light: {name}/{kind}")
         records.append({"id": str(identity("light/"+name)), "pose": pose,
-                        "kind": kind, "components": components})
+                        "kind": kind, "components": components, "profile": pose.get("profile", "")})
     skies = {look: str(identity("sky/"+look)) for look in LOOKS}
     metadata = read(bundle/"scene.vice.json")
     world = metadata["scene"].get("world") or {}
@@ -206,6 +219,12 @@ def district(bundle, target, tools):
                    "placed": sum(c["triangles"] for parts in placement.values()
                                  for part in parts for c in part["chunks"]),
                }}
+    if library:
+        neutral["library_placements"] = {
+            name: {**item, "triangles": sum(chunk["triangles"] for part in placement[name]
+                                            for chunk in part["chunks"])}
+            for name, item in library.items()
+        }
     (bundle/"district.json").write_text(json.dumps(neutral,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     return neutral
 
@@ -226,6 +245,12 @@ def district_rows(data, region, *, origin=(0,0,0), include_sun=False, look="clea
                 elevation,yaw,color,power = override
                 pose = {**pose, "rotation": sun_pose(yaw,elevation)}
                 components = f'light directional {fields(color)} {power} {"enabled" if power else "disabled"}'
+        if look != "night" and "daytime_material" in item:
+            components = components.replace(item["night_material"],item["daytime_material"])
+        if item.get("profile") == "after_dark" and look != "night":
+            words = components.split()
+            words[5] = f"{pose['intensity']*.18:.9g}"
+            components = " ".join(words)
         yield entity(item["id"],pose,components,region,origin)
     yield from boxes(data["colliders"],lambda name: uuid5(namespace,name),region,origin)
 
@@ -244,7 +269,7 @@ def hialeah_world(data, assets, selected, look):
              entity(CAMERA,camera,f'camera perspective {camera["field_of_view"]:.7g} '
                                   f'{camera["near"]:.7g} {camera["far"]:.7g} primary '
                                   f'resource sky_environment {environment}')]
-    if look not in ("clear","rain"):
+    if look not in ("clear","rain") and environment not in data["resources"]:
         world.insert(2,f"resource {environment}")
     extents = {
         "west": ([-20.52,1.4,-5],[.20,2.80,43]),
@@ -254,6 +279,18 @@ def hialeah_world(data, assets, selected, look):
         "west at bridge": ([-20.5,5,-11],[.3,1.5,35]),
         "north at bridge": ([0,5,-28.55],[41,1.5,.2]),
     }
+    if "East Promenade main public floor" in data["colliders"]:
+        # Retain the original perimeter except for the opening from the
+        # existing sidewalk and court into the new public footprint.
+        extents["east"] = ([20.52,1.40,-16.24],[.20,2.80,20.52])
+        extents.update({
+            "east beside the avenue": ([20.52,1.40,14.32],[.20,2.80,5.42]),
+            "promenade north": ([31.23,1.40,-6.07],[21.43,2.80,.16]),
+            "promenade east": ([42.05,1.40,2.76],[.18,2.80,17.65]),
+        })
+    if "Transit block main footway" in data["colliders"]:
+        del extents["promenade east"], extents["east beside the avenue"]
+        extents["south"] = ([-4.32,1.40,20.25],[32.46,2.80,.27])
     world.extend(boxes({name: {"position": pos,"rotation": IDENTITY,"scale": scale}
                         for name,(pos,scale) in extents.items()},identity,1))
     folder = assets/"worlds"
@@ -265,6 +302,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-source",type=Path)
     parser.add_argument("--blender",type=Path)
+    parser.add_argument("--bundle-only",action="store_true",help="Export the neutral district without replacing the standalone assets")
     parser.add_argument("--prepared",action="store_true",help="Compose Hialeah from a previously audited bundle")
     parser.add_argument("--look",choices=tuple(look for look in LOOKS if look != "rain"),default="clear")
     parser.add_argument("--bundle",type=Path,required=True,help="Directory for verified GLB interchange and neutral runtime inputs")
@@ -273,7 +311,7 @@ def main():
     args = parser.parse_args()
     bundle = args.bundle.resolve()
     assets = HERE/"assets"
-    if assets.exists():
+    if assets.exists() and not args.bundle_only:
         parser.error(f"Move or remove the earlier generated assets at {assets} before rebuilding.")
     neutral_assets = bundle/"runtime-assets"
     if args.prepared:
@@ -286,6 +324,8 @@ def main():
                         "--python-exit-code","1","--python",HERE/"art"/"handoff.py","--",
                         "--engine-source",engine,"--output",bundle],check=True)
         neutral = district(bundle,neutral_assets,engine/"tools"/"blender_export")
+    if args.bundle_only:
+        return
     if args.camera not in neutral["review_cameras"]:
         parser.error(f"Unknown review camera {args.camera!r}; choose from {', '.join(neutral['review_cameras'])}")
     with TemporaryDirectory(prefix=".brickell-stage-",dir=HERE) as folder:
