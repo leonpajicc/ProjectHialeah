@@ -1,5 +1,6 @@
 """Stage an independent Brickell district and compose the Project Hialeah adapter."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import shutil
@@ -119,7 +120,7 @@ def mesh_placements(bindings, authored):
     return placements
 
 
-def district(bundle, target, tools):
+def district(bundle, target, tools, *, strict_geometry=False):
     layout = read(bundle/"layout.json")
     mapping = read(bundle/"material-map.json")
     if (layout["schema"],layout["version"]) != ("vice.district.authoring",1):
@@ -129,9 +130,12 @@ def district(bundle, target, tools):
     binding_file = bundle/"static-bindings.json"
     subprocess.run([sys.executable, tools/"package_audit.py",bundle,"--require-triangle-parity",
                     "--report",bundle/"package-audit.json"],check=True)
+    mesh_command = [sys.executable, tools/"stage_meshes.py", bundle, target, bundle/"material-map.json",
+                    "--namespace", str(namespace), "--bindings", binding_file]
+    if strict_geometry:
+        mesh_command.append("--strict-geometry")
+    subprocess.run(mesh_command, check=True)
     subprocess.run([sys.executable, tools/"stage_material.py",bundle,target,bundle/"material-map.json"],check=True)
-    subprocess.run([sys.executable, tools/"stage_meshes.py",bundle,target,bundle/"material-map.json",
-                    "--namespace",str(namespace),"--bindings",binding_file],check=True)
     bindings = read(binding_file)
     resources = {entry["id"] for entry in mapping.values()}
     daytime = {entry["id"]:mapping[entry["daytime_fallback"]]["id"] for entry in mapping.values()
@@ -219,6 +223,12 @@ def district(bundle, target, tools):
                    "placed": sum(c["triangles"] for parts in placement.values()
                                  for part in parts for c in part["chunks"]),
                }}
+    integrity = Counter()
+    for mesh in bindings["meshes"]:
+        for part in mesh["primitives"]:
+            integrity.update(part.get("integrity", {}))
+    if integrity:
+        neutral["geometry_integrity"] = dict(integrity)
     if library:
         neutral["library_placements"] = {
             name: {**item, "triangles": sum(chunk["triangles"] for part in placement[name]
@@ -304,11 +314,15 @@ def main():
     parser.add_argument("--blender",type=Path)
     parser.add_argument("--bundle-only",action="store_true",help="Export the neutral district without replacing the standalone assets")
     parser.add_argument("--prepared",action="store_true",help="Compose Hialeah from a previously audited bundle")
+    parser.add_argument("--strict-geometry", action="store_true",
+                        help="Apply VICE production geometry admission to the imported meshes")
     parser.add_argument("--look",choices=tuple(look for look in LOOKS if look != "rain"),default="clear")
     parser.add_argument("--bundle",type=Path,required=True,help="Directory for verified GLB interchange and neutral runtime inputs")
     parser.add_argument("--blend",type=Path,default=HERE/"art"/"arcade.blend")
     parser.add_argument("--camera",default="Arrival",help="Name of an authored review camera")
     args = parser.parse_args()
+    if args.strict_geometry and args.prepared:
+        parser.error("--strict-geometry requires a fresh export")
     bundle = args.bundle.resolve()
     assets = HERE/"assets"
     if assets.exists() and not args.bundle_only:
@@ -323,7 +337,8 @@ def main():
         subprocess.run([args.blender,"-b","--factory-startup",args.blend.resolve(),
                         "--python-exit-code","1","--python",HERE/"art"/"handoff.py","--",
                         "--engine-source",engine,"--output",bundle],check=True)
-        neutral = district(bundle,neutral_assets,engine/"tools"/"blender_export")
+        neutral = district(bundle, neutral_assets, engine/"tools"/"blender_export",
+                           strict_geometry=args.strict_geometry)
     if args.bundle_only:
         return
     if args.camera not in neutral["review_cameras"]:

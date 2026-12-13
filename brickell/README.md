@@ -69,6 +69,11 @@ python -m brickell.package --blender /path/to/Blender --engine-source /path/to/p
 
 Use **WASD** and the mouse. The café entrance is on the right. Continue north to the left-hand stairs for the bridge. Brickell uses the existing native capsule controller and loads as its own map manifest. The first-person arrival starts in clear daylight. Press **6** to bring in rain and **1** to return to clear. The rain study reuses Redland’s camera-local rain mesh and reactively darkens exposed asphalt. Use `--look sunrise`, `sunset`, `overcast`, or `night` when composing a review build.
 
+For new production geometry, pass `--strict-geometry` on a fresh export. VICE checks
+authored and runtime tangent parity and rejects degenerate normal-map UVs and geometry.
+The district manifest aggregates the import diagnostics on ordinary exports, and the
+static bindings report identifies the affected primitives.
+
 For CRASHOUT-only exports, add `--bundle-only` to skip composing standalone assets. The packager otherwise creates an ignored `brickell/assets` directory. Move that generated directory aside before composing a different preset. Use `--prepared --bundle /path/to/brickell-bundle` to reuse the verified interchange and mesh sources. Project cooks write to the ignored `brickell/.vice` directory. Keep the bundle and render scratch outside the checkout.
 
 ## Blender authoring
