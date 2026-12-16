@@ -11,6 +11,7 @@ from uuid import UUID, uuid5
 
 import numpy as np
 
+from .mesh_sharing import share_meshes
 from .looks import LOOKS, sun_pose
 from . import escalators, weather
 
@@ -130,13 +131,21 @@ def district(bundle, target, tools, *, strict_geometry=False):
     binding_file = bundle/"static-bindings.json"
     subprocess.run([sys.executable, tools/"package_audit.py",bundle,"--require-triangle-parity",
                     "--report",bundle/"package-audit.json"],check=True)
-    mesh_command = [sys.executable, tools/"stage_meshes.py", bundle, target, bundle/"material-map.json",
-                    "--namespace", str(namespace), "--bindings", binding_file]
-    if strict_geometry:
-        mesh_command.append("--strict-geometry")
-    subprocess.run(mesh_command, check=True)
+    with TemporaryDirectory(dir=bundle) as scratch:
+        stage = Path(scratch)
+        mesh_command = [sys.executable, tools/"stage_meshes.py", bundle, stage, bundle/"material-map.json",
+                        "--namespace", str(namespace), "--bindings", stage/"static-bindings.json"]
+        if strict_geometry:
+            mesh_command.append("--strict-geometry")
+        subprocess.run(mesh_command, check=True)
+        bindings = read(stage/"static-bindings.json")
+        sharing = share_meshes(bindings, stage/"meshes")
+        for identifier in sharing["aliases"]:
+            (stage / "meshes" / f"{identifier}.vmesh").unlink()
+        target.mkdir(parents=True, exist_ok=True)
+        (stage/"meshes").rename(target/"meshes")
+    binding_file.write_text(json.dumps(bindings,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     subprocess.run([sys.executable, tools/"stage_material.py",bundle,target,bundle/"material-map.json"],check=True)
-    bindings = read(binding_file)
     resources = {entry["id"] for entry in mapping.values()}
     daytime = {entry["id"]:mapping[entry["daytime_fallback"]]["id"] for entry in mapping.values()
                if entry.get("daytime_fallback")}
@@ -217,9 +226,9 @@ def district(bundle, target, tools, *, strict_geometry=False):
                "escalators": escalators.compose(layout.get("escalators", {}), steps),
                "geographic_context": layout.get("geographic_context"),
                "source": read(bundle/"scene.vice.json")["source"],
+               "mesh_sharing": sharing,
                "triangle_counts": {
-                   "unique": sum(c["triangles"] for mesh in bindings["meshes"]
-                                 for part in mesh["primitives"] for c in part["chunks"]),
+                   "unique": sharing["unique_triangles"],
                    "placed": sum(c["triangles"] for parts in placement.values()
                                  for part in parts for c in part["chunks"]),
                }}

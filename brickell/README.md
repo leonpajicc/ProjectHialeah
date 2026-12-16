@@ -178,3 +178,23 @@ Reproduce this pass from the packed survey and escalator revision. The script re
 ```
 
 [Native views, matched camera motion and frame measurements](evidence/arcade-detail/). [Reference register](sources.json).
+
+### Exact static mesh sharing
+
+New district exports keep one VICE v2 mesh for each byte-identical stream,
+including geometry policy, vertex attributes and triangle order. Each placement
+retains its own entity, transform and material. The district manifest records
+old-to-retained IDs in `mesh_sharing.aliases`. Its `triangle_counts.unique`
+counts stored triangles once. The placed count still includes every instance.
+
+For a previously staged bundle, run
+`python3 -m brickell.mesh_sharing ORIGINAL NEW_DIRECTORY` at the repository root.
+This creates a separate runtime bundle for `--prepared` or CRASHOUT's
+`--brickell-bundle`. Keep the original for its Blender interchange files,
+provenance evidence and rollback. Rebuild the consuming world and its assets
+together because mesh IDs can change. Geometry admission still requires a
+fresh export with `--strict-geometry`.
+
+Run `python3 -m unittest brickell.test_mesh_sharing` for migration tests.
+Source byte savings measure text files only. Profile the cooked game separately
+for resident memory, draw count and frame time.
