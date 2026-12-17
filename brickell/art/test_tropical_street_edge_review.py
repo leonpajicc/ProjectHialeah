@@ -100,7 +100,7 @@ class ExpeditionTests(TestCase):
         self.assertEqual(kept-polygons(shell.data),Counter())
         added={o.name for o in group.objects}
         self.assertEqual(set(new)-set(old),added)
-        self.assertEqual(len(added),6)
+        self.assertEqual(len(added),7)
         for obj in group.objects:
             if not obj.name.startswith("Tropical edge | linked mature palm"):
                 self.assertFalse(obj.data.validate())
@@ -113,7 +113,7 @@ class ExpeditionTests(TestCase):
         wide=Counter(o for o,_ in after["anchor"].values() if o in added)
         self.assertGreater(sum(near.values()),100)
         self.assertGreater(sum(wide.values()),140)
-        self.assertEqual(sum(k.startswith("Tropical edge | linked mature palm") for k in wide),2)
+        self.assertEqual(sum(k.startswith("Tropical edge | linked mature palm") for k in wide),3)
         self.assertTrue(any(k.startswith("Tropical edge | recessed visual display") for k in wide))
         original_color=sum(o.startswith(STRIPES_PREFIX) for o,_ in a0.values())
         assert original_color>0
