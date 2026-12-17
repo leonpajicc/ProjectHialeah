@@ -5,6 +5,7 @@ from math import radians
 from pathlib import Path
 import sys
 
+import _cycles
 import bpy
 from mathutils import Vector
 
@@ -69,8 +70,10 @@ def render(output):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.seed = 0
-    scene.cycles.samples = 10
-    scene.cycles.use_denoising = True
+    # Some packaged builds ship Cycles without the optional CPU denoiser.
+    can_denoise = bool(getattr(_cycles, "with_openimagedenoise", False))
+    scene.cycles.samples = 10 if can_denoise else 36
+    scene.cycles.use_denoising = can_denoise
     scene.render.resolution_x, scene.render.resolution_y = 704,396
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
