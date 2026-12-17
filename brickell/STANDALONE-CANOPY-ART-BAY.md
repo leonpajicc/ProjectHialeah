@@ -10,8 +10,12 @@ towers. No interior, routing or gameplay nodes are included.
 The study addresses the order of the exterior shapes: pale, broad bowed ribs
 and a thinner dark grid against visible sky; genuine space below that roof and
 above one pale diagonal assembly; one continuous dark underside with a separated,
-transparent guard. A new near-grade bed detail does not turn into a road or
-foreground rail. Light treatment in the standalone view is illustrative.
+transparent guard. The deeper single shell has a finished graphite chamfer,
+broad pale diagonal sections in front of a shallow, closed fictional glazing
+backdrop, a thin clear upper band and a few localized recessed lamps. The
+artwork behind the diagonals is not a usable room or real site layout. A new
+near-grade bed detail does not turn into a road or foreground rail. Light
+treatment in the standalone view is illustrative.
 
 Primary references for the general visual vocabulary: [project architect](https://arquitectonica.com/architecture/project/brickell-city-centre/),
 [canopy fabricator](https://www.permasteelisagroup.com/project/climate-ribbon-at-brickell-city-centre/),

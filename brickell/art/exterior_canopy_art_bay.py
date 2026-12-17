@@ -15,6 +15,11 @@ PALETTE={
     "bridge guard glass": ((.45,.62,.67), .105, .027, .084),
     "sculpted pale diagonals": ((.68,.70,.65), .51, .12, None),
     "broad graphite soffit": ((.060,.076,.093), .55, .22, None),
+    "soffit bevel": ((.090,.106,.113), .62, .16, None),
+    "gallery backing": ((.040,.062,.072), .55, .15, None),
+    "shadowed blue glazing": ((.087,.138,.171), .17, .21, .16),
+    "muted gallery glow": ((.59,.392,.218), .55, .0, None),
+    "recess flange": ((.119,.119,.103), .38, .56, None),
     "silver foil edge": ((.48,.56,.60), .39, .47, None),
     "slim dark mullion": ((.087,.121,.134), .49, .45, None),
     "smoked outside reflection": ((.037,.079,.104), .20, .25, None),
@@ -43,10 +48,10 @@ def roof_point(x,y):
 
 
 def bridge_edges():
-    # One visual crossing shell. No collision, movement, room, floor plan, or
-    # usable passage is supplied with this standalone scene.
-    return {"north_near":2.4,"depth":4.8,"soffit_bottom":5.84,
-            "deck_top":6.22,"guard_top":7.31,"truss_top":9.20}
+    # One closed visual crossing envelope. The apparent gallery is a shallow
+    # studio backdrop with no room plan, opening, traversal or collision.
+    return {"north_near":2.4,"depth":4.8,"soffit_bottom":4.42,
+            "deck_top":5.52,"gallery_cap":8.39,"guard_top":9.19,"truss_top":8.83}
 
 
 def grid_fractions():
@@ -122,8 +127,9 @@ def options(scene, view, treatment):
     if treatment=="day":
         light("SUN","Illustration day sun",(-7,-18,23),(0,4,0),2.3,(1,.93,.84),.074)
     else:
-        light("AREA","Illustration warm pavement pool",(4.,1.,5.67),(4.,1.,0),910,
-              (1,.72,.43),3.9)
+        cfg=bridge_edges()
+        light("AREA","Illustration warm pavement pool",(4.,3.03,cfg["soffit_bottom"]-.06),
+              (4.,2.44,0),560,(1,.72,.43),2.45)
         light("AREA","Illustration glazed facade warm spill",(-12.8,5.2,3.8),
               (-10.2,4.2,.3),480,(1,.59,.32),4.4)
     return cam
@@ -180,47 +186,81 @@ def generate(scene):
 
     bridge=Assembly("Canopy study | single bridge shell and unified diagonals")
     guard=Assembly("Canopy study | visibly transparent bridge guard")
+    gallery=Assembly("Canopy study | closed fictional gallery backdrop")
     cfg=bridge_edges()
     y=cfg["north_near"]
     width=30.3
     x0,x1=-width/2,width/2
-    z=cfg["deck_top"]
-    bridge.box((0,y+cfg["depth"]/2,(z+cfg["soffit_bottom"])/2),
-               (width,cfg["depth"],z-cfg["soffit_bottom"]),"broad graphite soffit")
-    bridge.box((0,y-.054,z-.10),(width,.116,.19),"silver foil edge")
-    for side in (-1,1):
-        bridge.box((side*(width/2+.14),y+cfg["depth"]/2,z-.22),
-                   (.52,cfg["depth"],.44),"broad graphite soffit")
-    for row in (y+.13,):
-        top=cfg["truss_top"]
-        section(bridge,[(x0,row,top),(x1,row,top)],.142,.175,
-                (0,1,0),"sculpted pale diagonals")
-        for k in range(4):
-            a=x0+k*width/4
-            b=x0+(k+.5)*width/4
-            c=x0+(k+1)*width/4
-            # One pair of vertically deep diagonal members in each bay, with
-            # all visual ends tied to one roof edge or its one lower shell.
-            section(bridge,[(a,row,top-.055),(b,row,z+.03)],
-                    .182,.206,(0,1,0),"sculpted pale diagonals")
-            section(bridge,[(b,row,z+.03),(c,row,top-.055)],
-                    .182,.206,(0,1,0),"sculpted pale diagonals")
-    for i in range(18):
-        a=x0+.16+i*(width-.32)/18
-        b=x0+.16+(i+1)*(width-.32)/18
-        guard.panel(((a+.057,y+.53,z+.12),(b-.057,y+.53,z+.12),
-                     (b-.057,y+.53,cfg["guard_top"]),(a+.057,y+.53,cfg["guard_top"])),
-                    .026,"bridge guard glass")
+    deck,bottom=cfg["deck_top"],cfg["soffit_bottom"]
+    top,cap,upper=cfg["truss_top"],cfg["gallery_cap"],cfg["guard_top"]
+    far=y+cfg["depth"]
+    # Cross-section steps back into a graphite belly. There is just one
+    # connected lower hull, not two crossing tiers or a second visible deck.
+    # Ring normal is +X: use consistent Y/Z winding on both ends.
+    yz=((y,bottom+.27),(y+.63,bottom),(far-.31,bottom),
+        (far,deck-.60),(far,deck),(y,deck))
+    bridge.rings([[(x,t,h) for t,h in yz] for x in (x0,x1)],"broad graphite soffit")
+    bridge.box((0,y+.037,bottom+.35),(width,.065,.087),"soffit bevel")
+    bridge.box((0,y-.023,deck-.045),(width,.11,.15),"silver foil edge")
+    for x in (x0,x1):
+        bridge.box((x,y+cfg["depth"]/2,deck+.2),(.25,cfg["depth"],.48),
+                   "broad graphite soffit")
+    row=y+.14
+    # Tapered chamfered members give a real sunlit and shaded return on both
+    # sides of the same pale W, instead of treating it as a thin decorative line.
+    def diagonal(a,b):
+        start,end=Vector((a[0],row,a[1])),Vector((b[0],row,b[1]))
+        normal=(end-start).normalized().cross(Vector((0,1,0))).normalized()
+        face=Vector((0,1,0))
+        sections=[]
+        for t,h in ((0,.281),(.12,.315),(.83,.302),(1,.267)):
+            circum=((-1,-.79),(-.75,-1),(.75,-1),(1,-.79),
+                    (1,.79),(.75,1),(-.75,1),(-1,.79))
+            sections.append([start.lerp(end,t)+face*u*.215+normal*v*h for u,v in circum])
+        bridge.rings(sections,"sculpted pale diagonals")
+    section(bridge,[(x0,row,top),(x1,row,top)],.185,.136,(0,1,0),
+            "sculpted pale diagonals")
+    for k in range(4):
+        a=x0+k*width/4
+        b=x0+(k+.5)*width/4
+        c=x0+(k+1)*width/4
+        diagonal((a,top-.07),(b,deck+.06))
+        diagonal((b,deck+.06),(c,top-.07))
+
+    def pane(art,a,b,along,lo,hi,surface):
+        art.panel(((a,along,lo),(b,along,lo),(b,along,hi),(a,along,hi)),.021,surface)
+
+    # Brightness is deliberately localized in the shallow scenic backing. The
+    # closed rear plane is non-interactive; no real shops or passage represented.
+    lintel_y=y+3.08
+    gallery.box((0,lintel_y+.81,(deck+cap)/2),(width-.4,.10,cap-deck),"gallery backing")
+    gallery.box((0,lintel_y+.47,cap-.06),(width-.38,1.0,.15),"gallery backing")
+    for i in range(20):
+        a=x0+.16+i*(width-.32)/20
+        b=x0+.16+(i+1)*(width-.32)/20
+        pane(gallery,a+.053,b-.053,lintel_y,deck+.17,cap-.16,"shadowed blue glazing")
+        gallery.box((a,lintel_y,(deck+cap)/2),(.041,.062,cap-deck-.22),"slim dark mullion")
+        if i in (2,3,8,12,16,18):
+            gallery.box(((a+b)/2,lintel_y+.35,cap-.31),
+                        (.60 if i%2==0 else .93,.05,.041),"muted gallery glow")
+        if i in (4,15):
+            gallery.box(((a+b)/2,lintel_y+.34,deck+.78),(.33,.04,.42),"muted gallery glow")
+
+        # The eye can see through both the near lower glass and a separate
+        # thin high field above the visual gallery volume.
+        pane(guard,a+.044,b-.044,y+.66,deck+.10,deck+1.26,"bridge guard glass")
+        pane(guard,a+.044,b-.044,y+.72,top+.07,upper,"bridge guard glass")
         if i%2==0:
-            bridge.box((a,y+.53,z+.57),(.054,.062,1.11),"slim dark mullion")
-    section(bridge,[(x0+.13,y+.53,cfg["guard_top"]),(x1-.13,y+.53,cfg["guard_top"])],
-            .029,.032,(0,1,0),"silver foil edge")
+            bridge.box((a,y+.66,deck+.68),(.047,.058,1.18),"slim dark mullion")
+            bridge.box((a,y+.72,(top+upper+.07)/2),(.038,.053,upper-top-.07),"slim dark mullion")
+    for h,yy in ((deck+1.27,y+.66),(upper,y+.72)):
+        section(bridge,[(x0+.13,yy,h),(x1-.13,yy,h)],.023,.028,(0,1,0),"silver foil edge")
     soffit_detail=Assembly("Canopy study | recessed warm soffit lenses")
     for x in (-11.3,-9.6,-7.44,7.46,9.53,11.15):
-        for dy in (.55,3.45):
-            soffit_detail.cylinder((x,y+dy,cfg["soffit_bottom"]-.013),
-                                   .058,.025,"diffuse honey lens",10)
-    kits.extend([bridge,guard,soffit_detail])
+        for dy in (.82,3.43):
+            soffit_detail.cylinder((x,y+dy,bottom-.009),.085,.022,"recess flange",12)
+            soffit_detail.cylinder((x,y+dy,bottom-.025),.052,.020,"diffuse honey lens",12)
+    kits.extend([bridge,guard,gallery,soffit_detail])
 
     context=Assembly("Canopy study | exterior-only silver and smoked returns")
     for side in (-1,1):
@@ -323,9 +363,11 @@ def generate(scene):
             bsdf.inputs["Alpha"].default_value=alpha
             m["vice_surface"]="architectural_glass"
             m["vice_blend_alpha"]=alpha
-        if key in ("closed warm shop light","diffuse honey lens"):
+        emission={"closed warm shop light":.4,"diffuse honey lens":1.15,
+                  "muted gallery glow":.64}
+        if key in emission:
             bsdf.inputs["Emission Color"].default_value=(.75,.40,.16,1)
-            bsdf.inputs["Emission Strength"].default_value=.4 if key.startswith("closed") else 1.15
+            bsdf.inputs["Emission Strength"].default_value=emission[key]
         materials[key]=m
     for kit in kits:
         kit.finish(meshes,materials)["vice_exterior_study_only"]=True
