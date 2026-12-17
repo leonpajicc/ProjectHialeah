@@ -108,7 +108,10 @@ def main():
             layout["escalators"][obj["vice_escalator"]] = list(obj["vice_escalator_profile"])
         elif obj.get("vice_box"):
             layout["colliders"][obj.name] = pose(obj)
-        elif obj.type == "MESH":
+        elif obj.type == "MESH" and not obj.hide_render:
+            # VICE's renderable-only GLB omits replaced visual proxies. Do not
+            # emit orphan poses for them; the explicit collider branch above
+            # deliberately still admits render-hidden collider markers.
             layout["meshes"][obj.name] = pose(obj)
             if name := obj.get("vice_library_asset"):
                 library[obj.name] = {
