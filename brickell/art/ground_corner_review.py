@@ -34,9 +34,9 @@ PALETTE = {
     "ground corner tinted pane": ((.66, .76, .78), .095, .015),
     "ground corner ceramic bed": ((.19, .178, .15), .60, 0),
     "ground corner soil": ((.075, .057, .038), .90, 0),
-    "ground corner leaf saturated": ((.09, .31, .118), .43, 0),
-    "ground corner leaf shade": ((.05, .178, .115), .53, 0),
-    "ground corner leaf new": ((.155, .325, .093), .49, 0),
+    "ground corner leaf saturated": ((.112, .392, .126), .43, 0),
+    "ground corner leaf shade": ((.055, .218, .132), .53, 0),
+    "ground corner leaf new": ((.196, .402, .104), .49, 0),
 }
 
 @dataclass(frozen=True)
@@ -185,13 +185,16 @@ def recessed_frontage(edge):
             k0,k1 = a+.37,b-.32
             block(k0,k1,-.634,-.025,.22,.54,rim)
             block(k0+.09,k1-.09,-.574,-.074,.532,.55,soil)
-            for leaf_index in range(15):
-                frac = min(.91,max(.10, ((leaf_index*7)%15+.5)/15))
-                root = (k0+frac*(k1-k0),rng.uniform(-.48,-.30),.55)
-                angle = rng.uniform(0,2*pi)
-                height = rng.uniform(.34,.81) if 3 <= leaf_index <= 9 else rng.uniform(.24,.56)
-                leaf(art,root,angle,rng.uniform(.10,.205),height,rng.uniform(.055,.11),
-                     leaves[(i+leaf_index)%len(leaves)])
+            for cluster, centre in enumerate((.16,.36,.63,.83)):
+                tall = (cluster+i)%3 != 0
+                rotation = rng.uniform(0,2*pi)
+                for blade in range(6):
+                    frac = centre+rng.uniform(-.039,.039)
+                    root = (k0+frac*(k1-k0),rng.uniform(-.49,-.36),.55)
+                    angle = rotation+blade*2.399963
+                    height = rng.uniform(.59,1.08) if tall else rng.uniform(.32,.69)
+                    leaf(art,root,angle,rng.uniform(.17,.29),height,rng.uniform(.091,.145),
+                         leaves[(i+cluster+blade)%len(leaves)])
     if any(not (-.005<=t<=length+.005 and d<=OUTER_LIMIT and -1.0<=z<=6.0)
            for t,d,z in art.vertices):
         raise ValueError("The review art must stay in the original near-corner enclosure")
@@ -277,7 +280,7 @@ def capture(path,view):
     scene.render.use_compositing=False
     scene.render.use_sequencer=False
     scene.view_settings.view_transform="AgX"
-    scene.view_settings.exposure=.25
+    scene.view_settings.exposure=.60
     scene.view_settings.gamma=1.
     world=bpy.data.worlds.new("Matched ground corner daylight")
     world.use_nodes=True
