@@ -31,7 +31,7 @@ PALETTE = {
     "edge recess bronze": ((.079,.061,.044), .46,.26),
     "edge oak soffit": ((.293,.153,.069), .52,0.0),
     "edge warm wall": ((.39,.306,.204), .72,0.0),
-    "edge sealed glazing": ((.66,.75,.74), .105,.025),
+    "edge sealed glazing": ((.66,.75,.74), .142,.025),
     "edge dark planter": ((.103,.112,.079), .72,0.0),
     "edge soil": ((.067,.047,.031), .90,0.0),
     "edge canopy green": ((.083,.233,.111), .52,0.0),
@@ -42,9 +42,9 @@ PALETTE = {
 # Distinct wall-side beds sit on an existing visual apron, not the road.
 BEDS = (
     (((86.35,-30.37),(87.96,-30.03),(89.01,-31.62),(88.8,-33.27),(86.72,-33.61)),
-     (87.77,-31.50),1.57,-.66,.47,"edge limestone"),
+     (87.77,-31.50),2.11,-.66,.47,"edge limestone"),
     (((87.16,-41.35),(88.84,-41.73),(89.34,-44.25),(88.18,-45.01),(87.15,-44.02)),
-     (88.33,-43.19),1.17,1.54,.35,"edge dark planter"),
+     (88.33,-43.19),1.34,1.54,.35,"edge dark planter"),
 )
 
 @dataclass(frozen=True)
@@ -170,8 +170,8 @@ def display_recess(edge):
             box(x-.021,x+.021,-.663,-.605,.339,3.43,bronze)
         for h in (.36,1.78,3.424):
             box(l+.207,r-.169,-.666,-.606,h-.022,h+.022,bronze)
-        art.panel(((l+.218,-.635,.37),(r-.179,-.635,.37),
-                   (r-.179,-.635,3.42),(l+.218,-.635,3.42)),.012,"edge sealed glazing")
+        art.quad(((l+.218,-.635,.37),(l+.218,-.635,3.42),
+                  (r-.179,-.635,3.42),(r-.179,-.635,.37)),"edge sealed glazing")
         # Slats and display plinth behind the glass; no route/tenant copy.
         for j in range(4):
             x=l+.29+(j+.5)*(w-.56)/4
@@ -232,8 +232,8 @@ def make_bed(polygon,root,index,height,surface):
     rng=Random(1183+index*281)
     offsets=((- .37,.43),(.34,.52),(-.45,-.49),(.37,-.59),(-.035,.07))
     for k,(dx,dy) in enumerate(offsets):
-        foliage(art,(root[0]+dx,root[1]+dy,z+height+.014),rng,11 if k in (1,3) else 8,
-                .47+.17*(k%3),.36+.10*(k%2))
+        foliage(art,(root[0]+dx,root[1]+dy,z+height+.014),rng,16 if k in (1,3) else 12,
+                .59+.21*(k%3),.36+.10*(k%2))
     if any(x<85.95 or x>89.65 or y>-29.80 or y<-45.15 for x,y,_ in art.vertices):
         raise ValueError("Plant ornament crossed the fixed apron bounds")
     return art,z+height-.035
@@ -250,9 +250,9 @@ def make_mats():
         bsdf.inputs["Roughness"].default_value=rough
         bsdf.inputs["Metallic"].default_value=metal
         if name == "edge sealed glazing":
-            bsdf.inputs["Alpha"].default_value=.42
+            bsdf.inputs["Alpha"].default_value=.226
             mat["vice_surface"]="blend"
-            mat["vice_blend_alpha"]=.42
+            mat["vice_blend_alpha"]=.226
         result[name]=mat
     return result
 
@@ -272,15 +272,21 @@ def apply_framing(plan_path):
     mats=make_mats()
     group=bpy.data.collections.new(COLLECTION)
     bpy.context.scene.collection.children.link(group)
-    for n,(art,z) in enumerate(foliage_beds):
-        _,root,scale,rot,_,_=BEDS[n]
-        art.finish(group,mats)["vice_tropical_edge_review"]=True
+    def place_palm(root,z,scale,rot,n):
         tree=bpy.data.objects.new("Tropical edge | linked mature palm",palm.data)
         group.objects.link(tree)
         tree.location=(*root,z)
         tree.scale=(scale*.89,scale*.89,scale)
         tree.rotation_euler=(.021*(-1)**n,.043*(-1)**n,rot)
         tree["vice_tropical_edge_review"]=True
+
+    for n,(art,z) in enumerate(foliage_beds):
+        _,root,scale,rot,_,_=BEDS[n]
+        art.finish(group,mats)["vice_tropical_edge_review"]=True
+        place_palm(root,z,scale,rot,n)
+        if n == 0:
+            # A smaller second crown shares the first bed, not a new row or planter.
+            place_palm((87.19,-32.63),z,1.22,2.41,n+1)
     for art in walls:
         art.finish(group,mats)["vice_tropical_edge_review"]=True
     shell.data=cut
