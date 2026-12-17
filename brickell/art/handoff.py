@@ -1,7 +1,7 @@
 """Export the saved .blend with VICE's production exporter and native authoring metadata."""
 import argparse
 import json
-from math import degrees, pi
+from math import degrees, isfinite, pi
 from pathlib import Path
 import sys
 
@@ -62,6 +62,11 @@ def surface(material_name, scalar_texture_source):
             if mode == "window_room" else {})
     if room and "metallic" in channels:
         raise ValueError(f"Window room {material_name} must not map metallic")
+    emissive_factor = list((1,1,1) if emission.is_linked else emission.default_value[:3])
+    if room and (tint := mat.get("vice_room_emissive_factor")) is not None:
+        emissive_factor = list(tint)
+        if len(emissive_factor) != 3 or any(not isfinite(color) or not 0 <= color <= 1 for color in emissive_factor):
+            raise ValueError(f"Invalid linear emission tint on window room {material_name}")
     return {"id": str(uuid5(DISTRICT,"surface/"+material_name)), "uv": "UVMap", "texcoord": 0,
             "surface": mode, **room,
             "base_factor": [*((1,1,1) if base.is_linked else base.default_value[:3]),
@@ -69,7 +74,7 @@ def surface(material_name, scalar_texture_source):
             "normal_scale": normal_strength,
             "roughness": factors["roughness"],
             **({} if room else {"metallic": factors["metallic"]}),
-            "emissive_factor": list((1,1,1) if emission.is_linked else emission.default_value[:3]),
+            "emissive_factor": emissive_factor,
             "emissive_intensity": shader.inputs["Emission Strength"].default_value,
             "channels": channels, "daytime_fallback": mat.get("vice_night_fallback","")}
 

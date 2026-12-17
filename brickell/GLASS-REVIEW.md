@@ -90,3 +90,27 @@ ray-traced window reflections, and does not change the street lighting.
 Before visual approval, verify that opposite-building features move in the
 expected direction in the frontal and grazing views and do not jump at
 pane borders.
+
+
+## Refined art preset
+
+This optional review revision preserves the exact 16 pane IDs and the
+existing `window_room` shader. It keeps the legacy facade's neighboring
+blue, smoke, and silver tint families, substitutes four small
+geometry-authored furnishing panoramas for empty interiors, and uses
+bounded fictional occupied/unoccupied night levels rather than flat
+white-room illumination. Each pane uses its same geometry and panorama in
+day and night. Changes do not alter any original art file or default map.
+
+Side A retains its existing mullions, real fixtures, and door opening.
+The two additional full-height display uprights are gone; displays stay
+behind one low-extinction optical plane. Internal practicals run at a
+lower day level. The frontal tower review now uses the elevated,
+unoccluded native control instead of aiming through the podium.
+
+The separate tower-probe variant now retains some sky signal by fading
+the local probe within a wider inward blend band; do not reuse v1 HDR
+receipts with a v2 bundle. Bake at the default 128-pixel cube face size
+for this comparison. Keep the original locked renderer, capture settings,
+and old panes as controls. Automated source fixtures are not evidence of
+appearance, optical clarity, or frame time on native hardware.

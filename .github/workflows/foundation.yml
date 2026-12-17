@@ -18,7 +18,7 @@ jobs:
       - run: python -m compileall -q redland
       - run: python -m py_compile brickell/art/glass_review.py brickell/art/handoff.py brickell/art/test_glass_review_blender.py brickell/package.py
       - run: python -m py_compile brickell/art/bake_tower_probe.py brickell/tower_probe.py
-      - run: python -m unittest brickell.test_window_rooms brickell.test_tower_probe
+      - run: python -m unittest brickell.test_window_rooms brickell.test_tower_probe brickell.test_room_panorama
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
         shell: bash
