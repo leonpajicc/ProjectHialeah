@@ -1,6 +1,6 @@
 # Partial tropical street-edge review
 
-One visual frontage and two adjacent decorative planted groups. The silver returns, bronze framing and glazed display recess have physical visual depth instead of a flat tint; they are sealed fictional displays, not an access plan. Two different palm crown heights and lower foliage sit on the existing apron. The housing is limited to four rectangular pieces of exterior cladding in the separate paired-façade preview. All other parts of that visual shell, the colored stripe meshes, all physics/collision objects, and every other original scene object stay in place.
+One visual frontage and two adjacent decorative planted groups. The silver returns, bronze framing and glazed display recess have physical visual depth instead of a flat tint; they are sealed fictional displays, not an access plan. Three varied palm crown heights and lower foliage share two asymmetrical beds on the existing apron. The housing is limited to four rectangular pieces of exterior cladding in the separate paired-façade preview. All other parts of that visual shell, the colored stripe meshes, all physics/collision objects, and every other original scene object stay in place.
 
 Stage the existing mapped canopy and the **paired exterior façades** review first. The optional foreground-corner, diagonal-frame and far-context drafts are compatible: none of them writes this art shell. This script aborts on a missing or changed paired shell/ground surface. No generator, engine pin, lighting, route or gameplay behavior is changed.
 
