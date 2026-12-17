@@ -9,6 +9,9 @@ import bpy
 from mathutils import Quaternion
 from uuid import UUID, uuid5
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from brickell.window_rooms import validate_room_fields
+
 
 DISTRICT = UUID("d030d2f8-2ad8-4b66-8dfe-c851f7f19758")
 AXIS = Quaternion((1,0,0), -pi/2)
@@ -54,13 +57,18 @@ def surface(material_name, scalar_texture_source):
     emission = shader.inputs["Emission Color"]
     if emission.is_linked:
         channels["emissive"] = {"image": emission.links[0].from_node.image.name}
+    mode = mat.get("vice_surface","opaque")
+    room = (validate_room_fields(mat.get("vice_room_depth_ratio"), mat.get("vice_room_seed"))
+            if mode == "window_room" else {})
+    if room and "metallic" in channels:
+        raise ValueError(f"Window room {material_name} must not map metallic")
     return {"id": str(uuid5(DISTRICT,"surface/"+material_name)), "uv": "UVMap", "texcoord": 0,
-            "surface": mat.get("vice_surface","opaque"),
+            "surface": mode, **room,
             "base_factor": [*((1,1,1) if base.is_linked else base.default_value[:3]),
                             mat.get("vice_blend_alpha", factors["alpha"] if "alpha" in channels else 1)],
             "normal_scale": normal_strength,
             "roughness": factors["roughness"],
-            "metallic": factors["metallic"],
+            **({} if room else {"metallic": factors["metallic"]}),
             "emissive_factor": list((1,1,1) if emission.is_linked else emission.default_value[:3]),
             "emissive_intensity": shader.inputs["Emission Strength"].default_value,
             "channels": channels, "daytime_fallback": mat.get("vice_night_fallback","")}
@@ -110,6 +118,8 @@ def main():
             layout["colliders"][obj.name] = pose(obj)
         elif obj.type == "MESH":
             layout["meshes"][obj.name] = pose(obj)
+            if room := obj.get("vice_window_room"):
+                layout.setdefault("window_rooms", {})[obj.name] = json.loads(room)
             if name := obj.get("vice_library_asset"):
                 library[obj.name] = {
                     "asset": name,

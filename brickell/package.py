@@ -14,6 +14,7 @@ import numpy as np
 from .mesh_sharing import share_meshes
 from .looks import LOOKS, sun_pose
 from . import escalators, weather
+from .window_rooms import read_plan, review_cameras, validate_review
 
 
 HERE = Path(__file__).resolve().parent
@@ -121,11 +122,23 @@ def mesh_placements(bindings, authored):
     return placements
 
 
-def district(bundle, target, tools, *, strict_geometry=False):
+def district(bundle, target, tools, *, strict_geometry=False, window_rooms=False):
     layout = read(bundle/"layout.json")
     mapping = read(bundle/"material-map.json")
     if (layout["schema"],layout["version"]) != ("vice.district.authoring",1):
         raise ValueError("Unsupported district authoring layout")
+    review = layout.get("window_rooms", {})
+    modes = {name for name, entry in mapping.items() if entry.get("surface") == "window_room"}
+    if bool(review) != window_rooms or bool(modes) != window_rooms:
+        raise ValueError("Fresh glass review export requires both the opt-in .blend and --window-rooms")
+    if window_rooms:
+        plan = read_plan()
+        validate_review(review, mapping, layout["cameras"], plan)
+        if modes != {room[key] for room in review.values() for key in ("day_material", "night_material")}:
+            raise ValueError("Window-room materials must belong to the reviewed facade only")
+        stage_source = (tools / "stage_material.py").read_text(encoding="utf-8")
+        if not all(field in stage_source for field in ("window_room", "room_depth_ratio", "room_seed")):
+            raise ValueError("Selected VICE checkout does not support the window_room material contract")
     namespace = UUID(layout["id"])
     identity = lambda name: uuid5(namespace,name)
     binding_file = bundle/"static-bindings.json"
@@ -159,7 +172,12 @@ def district(bundle, target, tools, *, strict_geometry=False):
 
     records = []
     steps = {}
+    review_entities = {}
     for name, parts in sorted(placement.items()):
+        if name in review:
+            material = mapping[review[name]["night_material"]]["id"]
+            if len(parts) != 1 or len(parts[0]["chunks"]) != 1 or parts[0]["material"] != material:
+                raise ValueError(f"Window room must stage as one plane with its own optical material: {name}")
         for part_index, part in enumerate(parts):
             for chunk_index, chunk in enumerate(part["chunks"]):
                 resources.add(chunk["id"])
@@ -170,6 +188,8 @@ def district(bundle, target, tools, *, strict_geometry=False):
                     if slot in slots:
                         raise ValueError(f"Escalator step must cook to one part: {name}")
                     slots[slot] = identifier
+                if name in review:
+                    review_entities[name] = {**review[name], "entity_id": identifier}
                 records.append({
                     "id": identifier,
                     "pose": layout["meshes"][name], "kind": "mesh",
@@ -178,6 +198,8 @@ def district(bundle, target, tools, *, strict_geometry=False):
                     "components": (f'resource render_mesh {chunk["id"]} '
                                    f'resource render_material {part["material"]}')
                 })
+    if window_rooms and set(review_entities) != set(review):
+        raise ValueError("Some authored window rooms are missing from the staged mesh placements")
     for name, pose in layout["lights"].items():
         suffix = f'{fields(pose["color"])} {pose["intensity"]:.9g}'
         kind = pose["kind"]
@@ -227,6 +249,9 @@ def district(bundle, target, tools, *, strict_geometry=False):
                "geographic_context": layout.get("geographic_context"),
                "source": read(bundle/"scene.vice.json")["source"],
                "mesh_sharing": sharing,
+               **({"glass_review": {"version": 1, "rooms": review_entities,
+                                    "storefront": "Side A", "cameras": list(review_cameras(plan))}}
+                  if window_rooms else {}),
                "triangle_counts": {
                    "unique": sharing["unique_triangles"],
                    "placed": sum(c["triangles"] for parts in placement.values()
@@ -323,6 +348,8 @@ def main():
     parser.add_argument("--blender",type=Path)
     parser.add_argument("--bundle-only",action="store_true",help="Export the neutral district without replacing the standalone assets")
     parser.add_argument("--prepared",action="store_true",help="Compose Hialeah from a previously audited bundle")
+    parser.add_argument("--window-rooms", action="store_true",
+                        help="Explicitly accept the authored glass-review scene and optional material")
     parser.add_argument("--strict-geometry", action="store_true",
                         help="Apply VICE production geometry admission to the imported meshes")
     parser.add_argument("--look",choices=tuple(look for look in LOOKS if look != "rain"),default="clear")
@@ -339,6 +366,8 @@ def main():
     neutral_assets = bundle/"runtime-assets"
     if args.prepared:
         neutral = read(bundle/"district.json")
+        if bool(neutral.get("glass_review")) != args.window_rooms:
+            parser.error("Glass review bundles require an explicit --window-rooms opt-in")
     else:
         if args.blender is None or args.engine_source is None:
             parser.error("Provide --blender and --engine-source when exporting a blend.")
@@ -347,7 +376,7 @@ def main():
                         "--python-exit-code","1","--python",HERE/"art"/"handoff.py","--",
                         "--engine-source",engine,"--output",bundle],check=True)
         neutral = district(bundle, neutral_assets, engine/"tools"/"blender_export",
-                           strict_geometry=args.strict_geometry)
+                           strict_geometry=args.strict_geometry, window_rooms=args.window_rooms)
     if args.bundle_only:
         return
     if args.camera not in neutral["review_cameras"]:
