@@ -101,7 +101,46 @@ def extract(path):
                     ],
                 )
             )
+    paths = []
+    from shapely import LineString
+
+    for way in root.findall("way"):
+        tags = {t.get("k"): t.get("v") for t in way.findall("tag")}
+        rail = tags.get("railway") == "monorail" and tags.get("name") == "Metromover"
+        if not rail and tags.get("highway") not in (
+            "primary",
+            "secondary",
+            "tertiary",
+            "residential",
+            "trunk",
+            "unclassified",
+        ):
+            continue
+        route = LineString(
+            [
+                (x - x0, y - y0)
+                for x, y in (nodes[p.get("ref")] for p in way.findall("nd"))
+            ]
+        )
+        mapped = affine_transform(route, matrix).intersection(box(-151, -139, 236, 214))
+        if not rail:
+            # Never draw a second road through the collidable street mesh.
+            mapped = mapped.difference(box(-32, -24, 79, -8))
+        for line in getattr(mapped, "geoms", [mapped]):
+            if line.length < 0.15:
+                continue
+            paths.append(
+                dict(
+                    way=int(way.get("id")),
+                    version=way.get("version"),
+                    name=tags.get("name", ""),
+                    rail=rail,
+                    lanes=int(tags.get("lanes", "2").split(";")[0]),
+                    path=[[round(x, 3), round(y, 3)] for x, y in line.coords],
+                )
+            )
     return dict(
+        paths=paths,
         attribution="© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright",
         source=URL,
         utm_offset_to_site=matrix,

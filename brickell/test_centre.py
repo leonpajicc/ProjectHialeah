@@ -50,3 +50,12 @@ class Centre(unittest.TestCase):
             }
             <= {p["name"] for p in self.plan["parts"]}
         )
+
+    def test_transport(self):
+        paths = self.plan["paths"]
+        self.assertEqual(len(paths), 55)
+        self.assertEqual(sum(p["rail"] for p in paths), 6)
+        for p in paths:
+            self.assertGreaterEqual(len(p["path"]), 2)
+            self.assertGreater(p["way"], 0)
+            self.assertTrue(p["version"])

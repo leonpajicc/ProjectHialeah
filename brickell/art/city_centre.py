@@ -310,6 +310,127 @@ def at_grade(collection, mats):
     art.finish(collection, mats)
 
 
+def routes(plan, col, mats):
+    roads = Assembly(
+        "Mapped street network | Miami Avenue, Brickell Plaza, 6th, 7th and 8th"
+    )
+    rail = Assembly("Metromover | paired tracks along Brickell Plaza")
+    for link in plan["paths"]:
+        distance = 0
+        for p, q in zip(link["path"], link["path"][1:]):
+            length = math.dist(p, q)
+            if length < 0.02:
+                continue
+            x, y = p
+            dx, dy = (q[0] - x) / length, (q[1] - y) / length
+
+            def point(t, u, z):
+                return (x + dx * t - dy * u, y + dy * t + dx * u, z)
+
+            def strip(left, right, height, mat, start=0, end=length):
+                roads.quad(
+                    [
+                        point(start, left, height),
+                        point(end, left, height),
+                        point(end, right, height),
+                        point(start, right, height),
+                    ],
+                    mat,
+                )
+
+            if link["rail"]:
+                for u in (-0.81, 0.81):
+                    rail.line(
+                        [point(0, u, 7.04), point(length, u, 7.04)],
+                        0.105,
+                        "transit aluminum",
+                        6,
+                    )
+                rail.panel(
+                    [
+                        point(0, -1.6, 6.56),
+                        point(length, -1.6, 6.56),
+                        point(length, 1.6, 6.56),
+                        point(0, 1.6, 6.56),
+                    ],
+                    0.83,
+                    "transit concrete",
+                )
+                t = (8 - distance) % 17
+                while t < length:
+                    a, b, _ = point(t, 0, 0)
+                    if min(abs(b - cross) for cross in (-17, 87, 193)) > 6:
+                        rail.box((a, b, 2.93), (1.18, 1.18, 6.55), "transit boardform")
+                        rail.box((a, b, 5.96), (3.1, 1.49, 0.45), "transit concrete")
+                    t += 17
+            else:
+                lanes = link["lanes"]
+                w = 1.66 * lanes + 0.5
+                # Use nominal lane widths where the OSM way has no surveyed edge.
+                grade = -0.07 + 0.002 * (link["way"] % 5)
+                strip(-w, w, grade, "asphalt", -0.15, length + 0.15)
+                for side in (-1, 1):
+                    strip(
+                        w * side - 0.08,
+                        w * side + 0.08,
+                        grade + 0.025,
+                        "salt limestone edge",
+                    )
+                for lane in range(1, lanes):
+                    offset = (lane - lanes * 0.5) * 3.32
+                    t = (-distance) % 8
+                    while t < length - 0.1:
+                        strip(
+                            offset - 0.052,
+                            offset + 0.052,
+                            grade + 0.016,
+                            "road paint",
+                            t,
+                            min(length, t + 2.6),
+                        )
+                        t += 8
+            distance += length
+    roads.finish(col, mats)
+    rail.finish(col, mats)
+
+
+def roof_detail(art, part):
+    from mathutils.geometry import intersect_point_tri_2d
+
+    name = part["name"]
+    if part["roof"] < 16:
+        return
+    z = part["roof"]
+    ring = part["rings"][0]
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        if math.dist(p, q) > 0.2:
+            art.line([(*p, z + 0.19), (*q, z + 0.19)], 0.23, "pearl slab", 4)
+    tris = [[Vector(p) for p in tri] for tri in part["roof_faces"]]
+    x, y = zip(*ring)
+
+    def inside(u, v):
+        return any(intersect_point_tri_2d(Vector((u, v)), *tri) for tri in tris)
+
+    for u in range(math.ceil(min(x)) + 6, int(max(x)), 14):
+        for v in range(math.ceil(min(y)) + 6, int(max(y)), 18):
+            if not all(inside(u + i, v + j) for i in (-4, 4) for j in (-4, 4)):
+                continue
+            if "podium" in name:
+                art.box((u, v, z + 0.23), (7.9, 7.9, 0.44), "salt limestone edge")
+                art.box((u, v, z + 0.46), (7.5, 7.5, 0.045), "coontie mature")
+                continue
+            art.box((u, v, z + 0.47), (7.8, 4.1, 0.91), "soffit")
+            for i in (-2.55, 0, 2.55):
+                art.box((u + i, v, z + 1.36), (2.4, 3.9, 1.03), "transit aluminum")
+                for j in (-0.92, 0.92):
+                    art.cylinder(
+                        (u + i, v + j, z + 1.94), 0.76, 0.16, "transit dark paint", 12
+                    )
+                    art.cylinder(
+                        (u + i, v + j, z + 2.04), 0.22, 0.10, "transit aluminum", 8
+                    )
+
+
 def rebuild():
     plan = json.loads((HERE / "centre-plan.json").read_text())
     data = json.loads((HERE / "brickell-context.json").read_text())
@@ -325,10 +446,22 @@ def rebuild():
                 "Residential frontages | occupied rooms",
                 "North street frontage",
                 "Rear public viaduct",
+                "Metromover pier ",
+                "Guideway underlight",
                 "Miami-Dade measured envelope",
             )
         ):
             bpy.data.objects.remove(o, do_unlink=True)
+        elif o.name.startswith("Metromover | elevated guideway"):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(
+                bm,
+                geom=[v for v in bm.verts if 58.35 < v.co.x < 61.85],
+                context="VERTS",
+            )
+            bm.to_mesh(o.data)
+            bm.free()
         elif o.name.startswith("Eighth Street | limestone plinth"):
             bm = bmesh.new()
             bm.from_mesh(o.data)
@@ -392,12 +525,14 @@ def rebuild():
                 ],
                 "survey roof",
             )
+        roof_detail(art, part)
         facade(art, part, True)
         obj = art.finish(col, mats)
         obj["osm_way"] = part["way"]
+    routes(plan, col, mats)
     at_grade(col, mats)
     ground = Assembly("BCC | lower pavement and gallery apron")
-    ground.box((48, 34, -0.87), (298, 178, 1.0), "survey ground")
+    ground.box((48, 34, -0.87), (315, 347, 1.0), "survey ground")
     ground.box((20, 34, -0.19), (84, 12, 0.30), "survey podium")
     ground.finish(col, mats)
     bpy.context.view_layer.update()
