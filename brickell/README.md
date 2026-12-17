@@ -1,5 +1,7 @@
 # Brickell Arcade
 
+See the [georeferenced City Centre exterior study](CENTRE.md) for the new export path, survey sources and limits.
+
 A playable architectural study for Project Hialeah. The slice follows a street approach into a two-level open arcade, across a stair and pedestrian bridge, and into Caliza, an original furnished café. The taller skyline, elevated viaduct and uppermost galleries establish the surroundings. The public Brickell references informed the canopy, podium, street relationships and planting. The playable footprint and interior are original and use local metre coordinates.
 
 The gameplay review revision adds storefront gaskets and sill hardware, more varied

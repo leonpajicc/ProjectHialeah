@@ -87,6 +87,11 @@ def main():
             "footprints": survey["outline_source"],
             "elevations": survey["roof_source"],
         }
+        if "utm_offset_to_site" in survey:
+            layout["geographic_context"].update({
+                "utm_offset_to_site": list(survey["utm_offset_to_site"]),
+                "attribution": survey["centre_attribution"],
+            })
     for obj in bpy.context.scene.objects:
         if "vice_probe_image" in obj:
             image = bpy.data.images[obj["vice_probe_image"]]

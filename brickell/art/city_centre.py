@@ -1,0 +1,408 @@
+"""Replace the compressed context at export, retaining arcade interaction geometry."""
+
+import json, math, sys
+from pathlib import Path
+import bpy, bmesh
+from mathutils import Vector
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from geometry import Assembly
+from reference_arcade import shade
+from survey_context import envelope
+
+
+def facade(art, b, near):
+    name = b.get("name", "")
+    high = b.get("roof", b.get("roof_m"))
+    base = b.get("base", b.get("base_m"))
+    residential = name in (
+        "Rise",
+        "Reach",
+        "Brickell Heights east",
+        "Brickell Heights west",
+        "Solitair",
+        "SLS Lux",
+    )
+    stories = max(1, round((high - base) / (3.35 if residential else 3.85)))
+    step = (high - base) / stories
+    for ring in b["rings"]:
+        for j, (p, q) in enumerate(zip(ring, ring[1:] + ring[:1])):
+            x, y = p
+            length = math.dist(p, q)
+            if length < 1:
+                continue
+            u, v = (q[0] - x) / length, (q[1] - y) / length
+
+            def pt(t, d, h):
+                return (x + u * t + v * d, y + v * t - u * d, h)
+
+            def band(z, h, d, s, l=0, r=length):
+                art.quad(
+                    [pt(l, d, z), pt(r, d, z), pt(r, d, z + h), pt(l, d, z + h)], s
+                )
+
+            if not near:
+                if length > 4 and high > 10:
+                    for k in range(stories):
+                        band(
+                            base + k * step,
+                            0.46,
+                            0.035,
+                            "pearl slab" if high > 50 else "sand fin",
+                        )
+                continue
+            bays = max(1, round(length / (2.95 if residential else 2.25)))
+            for k in range(stories):
+                z = base + k * step
+                depth = 1.42 if residential else (0.52 if "podium" in name else 0.22)
+                band(z, 0.28, depth, "pearl slab")
+                art.quad(
+                    [
+                        pt(0, 0, z),
+                        pt(length, 0, z),
+                        pt(length, depth, z),
+                        pt(0, depth, z),
+                    ],
+                    "soffit",
+                )
+                art.quad(
+                    [
+                        pt(0, depth, z + 0.28),
+                        pt(length, depth, z + 0.28),
+                        pt(length, 0, z + 0.28),
+                        pt(0, 0, z + 0.28),
+                    ],
+                    "sand fin",
+                )
+                if residential:
+                    band(z + 0.28, 0.94, depth - 0.07, "railing")
+                    band(z + 1.22, 0.055, depth, "pearl slab")
+                elif "podium" in name:
+                    band(z + 0.28, 1.25, depth - 0.05, "sand fin")
+                else:
+                    band(z + 0.28, 0.48, 0.09, "ocean glass")
+                for i in range(bays):
+                    l, r = length * i / bays, length * (i + 1) / bays
+                    key = (i * 37 + j * 17 + k * 73 + i * k * 3) % 29
+                    mat = (
+                        "transit window lit"
+                        if key < 3
+                        else (
+                            "ocean glass"
+                            if key < 14
+                            else "smoke glass" if key < 24 else "silver glass"
+                        )
+                    )
+                    band(z + 0.29, step - 0.3, 0.045, mat, l, r)
+                    if k < 10 or residential:
+                        band(
+                            z + 0.28, step - 0.28, 0.08, "soffit", l, min(l + 0.073, r)
+                        )
+            if name == "EAST Miami" or "podium" in name:
+                for i in range(0, bays, 2):
+                    l = length * i / bays
+                    band(base, high - base, 0.62, "sand fin", l, l + 0.34)
+                    art.quad(
+                        [
+                            pt(l, 0, base),
+                            pt(l, 0.62, base),
+                            pt(l, 0.62, high),
+                            pt(l, 0, high),
+                        ],
+                        "soffit",
+                    )
+
+
+def canopy(b, collection, mats):
+    art = Assembly("BCC | Climate Ribbon and elevated crossings")
+    for tri in b["roof_faces"]:
+        art.add([(x, y, 19.6) for x, y in tri], [(0, 1, 2)], "railing")
+    for vertical, start, end, centre, width in [
+        (False, -3, 190, 38.6, 22.6),
+        (True, 50, 171, 120, 25),
+    ]:
+
+        def p(t, w, z):
+            return (centre - w, t, z) if vertical else (t, centre + w, z)
+
+        for side in (-1, 1):
+            for h in (5.3, 10.4):
+
+                def deck(t, w, z):
+                    return p(t, side * (width * 0.5 - w), z)
+
+                art.panel(
+                    [
+                        deck(start, 0, h),
+                        deck(end, 0, h),
+                        deck(end, 5, h),
+                        deck(start, 5, h),
+                    ],
+                    0.55,
+                    "pearl slab",
+                )
+                art.panel(
+                    [
+                        deck(start, 5, h),
+                        deck(end, 5, h),
+                        deck(end, 5, h + 1.2),
+                        deck(start, 5, h + 1.2),
+                    ],
+                    0.05,
+                    "railing",
+                )
+        for i in range(end - start):
+            t = start + i
+
+            def blade(w, d):
+                z = (
+                    17.4
+                    + 0.76 * math.sin(t * 0.112 + w * 2.4)
+                    + 0.94 * w * w
+                    + 0.37 * math.sin(t * 0.34)
+                )
+                return p(
+                    t + d + 0.55 * math.sin(w * 3 + 0.08 * t),
+                    w * width / 2,
+                    z + d * (0.72 + 0.42 * w),
+                )
+
+            for j in range(10):
+                a = j / 5 - 1
+                art.panel(
+                    [
+                        blade(a, 0),
+                        blade(a + 0.2, 0),
+                        blade(a + 0.2, 0.78),
+                        blade(a, 0.78),
+                    ],
+                    0.035,
+                    "fabric",
+                )
+            if i % 6 == 0:
+                art.panel(
+                    [
+                        p(t, -width / 2, 19.5),
+                        p(t, width / 2, 19.5),
+                        p(t, width / 2, 19.15),
+                        p(t, -width / 2, 19.15),
+                    ],
+                    0.15,
+                    "soffit",
+                )
+                for side in (-1, 1):
+                    x, y, _ = p(t, side * (width / 2 - 0.45), 0)
+                    art.cylinder((x, y, 12.3), 0.18, 14.4, "pearl slab", 10)
+    art.finish(collection, mats)
+
+
+def at_grade(collection, mats):
+    from random import Random
+    from realism import leaf_mesh
+
+    rng = Random(723)
+    art = Assembly("SW 8th | pedestrian frontage, portico and planters")
+    art.box((8, -32, -0.26), (128, 20, 0.44), "salt limestone edge")
+    art.box((12, -59, -0.31), (45, 28, 0.46), "asphalt")
+    # Solitair street edge follows the surveyed long side. Recess the glazing
+    # behind a stone colonnade. These details are inferred, not tenant surveys.
+    for i in range(10):
+        x = -9.75 - i * 5.5
+        y = -29.4 + 0.016 * (x + 7)
+        art.box((x, y + 0.76, 4.1), (5.5, 2.82, 0.31), "lobby travertine")
+        art.box((x, y + 0.77, 3.93), (5.46, 2.65, 0.045), "warm textured oak")
+        art.box((x, y + 2.11, 4.01), (5.49, 0.115, 0.33), "shadow bronze")
+        art.box((x, y + 0.06, 1.85), (5.49, 0.2, 3.7), "transit window shadow")
+        art.box((x, y + 0.75, 0.15), (5.49, 1.69, 0.27), "granite")
+        for dx in (-2.58, 2.58):
+            art.box((x + dx, y + 1.26, 1.95), (0.33, 0.66, 3.96), "lobby travertine")
+        for dx in (-1.72, 0, 1.72):
+            art.box((x + dx, y + 0.83, 3.89), (0.86, 0.06, 0.025), "transit milk glass")
+            art.box(
+                (x + dx - 0.82, y + 1.12, 1.99), (0.058, 0.09, 3.46), "shadow bronze"
+            )
+            art.quad(
+                [
+                    (x + dx + 0.82, y + 1.11, 0.29),
+                    (x + dx - 0.82, y + 1.11, 0.29),
+                    (x + dx - 0.82, y + 1.11, 3.74),
+                    (x + dx + 0.82, y + 1.11, 3.74),
+                ],
+                "store glass",
+            )
+            if dx:
+                art.box((x + dx, y + 0.7, 0.54), (1.27, 0.6, 0.59), "espresso oak")
+                for j in range(3):
+                    art.cylinder(
+                        (x + dx + 0.36 * (j - 1), y + 0.65, 1.03),
+                        0.125,
+                        0.42,
+                        "glazed sea green" if j else "linen paper",
+                        12,
+                        top=0.08,
+                    )
+            else:
+                for delta in (-0.1, 0.1):
+                    art.box(
+                        (x + delta, y + 1.18, 1.38),
+                        (0.035, 0.09, 0.67),
+                        "brushed nickel",
+                    )
+    # Continue the gallery through the opening to the rear court.
+    art.box((0, 65, -0.26), (38, 61, 0.50), "stone")
+    for x in (-12, 12):
+        for h in (5.25, 10.3):
+            art.box((x, 64, h), (12, 36, 0.43), "pearl slab")
+            art.box((x, 64, h - 0.24), (11.95, 36, 0.064), "warm textured oak")
+            art.box((x / 2, 64, h + 0.85), (0.065, 36, 1.28), "railing")
+        for j in range(7):
+            art.cylinder((x, 46 + 6 * j, 5), 0.46, 10.55, "lobby travertine", 12)
+    palms = sorted(
+        [
+            obj
+            for obj in bpy.context.scene.objects
+            if obj.name.startswith("Eighth Street solitaire palm")
+        ],
+        key=lambda o: o.name,
+    )
+    for i, (x, y) in enumerate(
+        [(x, -24.9) for x in (-39, -31, -22, -8, 6, 19, 30, 43, 55)]
+        + [(x, -6.6) for x in (-28, -23)]
+        + [(x, y) for x in (-7.8, 7.8) for y in (39, 51, 67, 79)]
+    ):
+        palm = palms[i % len(palms)].copy()
+        palm.location = (x, y, 0.46)
+        palm.rotation_euler.z = i * 2.4
+        palm.scale = (rng.uniform(1.15, 1.49),) * 3
+        collection.objects.link(palm)
+        art.round_box((x, y, 0.21), (4.4, 1.63, 0.49), 0.16, "transit boardform")
+        art.round_box((x, y, 0.46), (4.48, 1.75, 0.12), 0.18, "salt limestone edge")
+        art.round_box((x, y, 0.53), (4.14, 1.4, 0.05), 0.16, "soil")
+        for j in range(11):
+            root = Vector((x + (j - 5) * 0.35, y + rng.uniform(-0.4, 0.4), 0.56))
+            for k in range(8):
+                a = k * 2.4 + j
+                along = Vector(
+                    (math.sin(a), math.cos(a), rng.uniform(0.39, 1.47))
+                ).normalized()
+                leaf_mesh(
+                    art,
+                    root,
+                    along,
+                    rng.uniform(0.46, 0.96),
+                    0.23,
+                    "sea grape new" if k % 3 else "coontie mature",
+                )
+    for x in (-25, -5, 11, 32):
+        art.cylinder(
+            (x, -22.5, 2.79), 0.085, 5.6, "powder coated street steel", 10, top=0.055
+        )
+        art.line(
+            [(x, -22.5, 5.25), (x, -22.3, 5.68), (x, -20.5, 5.83)],
+            0.049,
+            "powder coated street steel",
+        )
+        art.round_box(
+            (x, -20.34, 5.81), (0.39, 0.77, 0.12), 0.12, "powder coated street steel"
+        )
+        art.box((x, -20.34, 5.74), (0.32, 0.62, 0.04), "transit milk glass")
+    art.finish(collection, mats)
+
+
+def rebuild():
+    plan = json.loads((HERE / "centre-plan.json").read_text())
+    data = json.loads((HERE / "brickell-context.json").read_text())
+    col = bpy.data.collections["Miami-Dade surveyed district context"]
+    col["centre_attribution"] = plan["attribution"]
+    a, b, c, d, tx, ty = plan["utm_offset_to_site"]
+    col["utm_offset_to_site"] = plan["utm_offset_to_site"]
+    for o in list(bpy.context.scene.objects):
+        if o.name.startswith(
+            (
+                "Across-street office podium",
+                "Eighth Street | south-side offices",
+                "Residential frontages | occupied rooms",
+                "North street frontage",
+                "Rear public viaduct",
+                "Miami-Dade measured envelope",
+            )
+        ):
+            bpy.data.objects.remove(o, do_unlink=True)
+        elif o.name.startswith("Eighth Street | limestone plinth"):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(
+                bm, geom=[v for v in bm.verts if v.co.z > 5.1], context="VERTS"
+            )
+            bm.to_mesh(o.data)
+            bm.free()
+        elif o.name.startswith(
+            ("Miami-Dade bare-earth", "Miami-Dade road centerlines")
+        ):
+            o.location = (tx, ty, -0.85)
+            o.rotation_euler.z = math.atan2(c, a)
+    mats = {m.name: m for m in bpy.data.materials}
+    for key, rgb, r, m in [
+        ("ocean glass", (0.056, 0.169, 0.198), 0.16, 0.54),
+        ("silver glass", (0.234, 0.32, 0.354), 0.22, 0.52),
+        ("smoke glass", (0.065, 0.113, 0.144), 0.21, 0.43),
+        ("pearl slab", (0.76, 0.73, 0.66), 0.41, 0.03),
+        ("sand fin", (0.47, 0.392, 0.285), 0.47, 0.12),
+        ("soffit", (0.145, 0.124, 0.107), 0.54, 0.16),
+        ("fabric", (0.84, 0.81, 0.73), 0.68, 0),
+        ("railing", (0.19, 0.35, 0.39), 0.14, 0.22),
+    ]:
+        mats[key] = shade(key, rgb, r, m)
+    mats["railing"].node_tree.nodes["Principled BSDF"].inputs[
+        "Alpha"
+    ].default_value = 0.39
+    mats["railing"]["vice_surface"] = "blend"
+    mats["railing"]["vice_blend_alpha"] = 0.39
+    for item in data["buildings"]:
+        if item["county_id"] in (862242, 862246, 862249, 862250):
+            continue
+        item["rings"] = [
+            [(a * x + b * y + tx, c * x + d * y + ty) for x, y in ring]
+            for ring in item["rings"]
+        ]
+        art = envelope(item)
+        facade(art, item, False)
+        obj = art.finish(col, mats)
+        obj["county_footprint_id"] = item["county_id"]
+        obj["lidar_roof_sample_count"] = item["roof_sample_count"]
+    for part in plan["parts"]:
+        if part["name"] == "Climate Ribbon":
+            canopy(part, col, mats)
+            continue
+        art = Assembly("BCC | " + part["name"])
+        for tri in part["roof_faces"]:
+            points = [(x, y, part["roof"]) for x, y in tri]
+            art.add(
+                points,
+                [
+                    (
+                        (0, 1, 2)
+                        if (Vector(points[1]) - Vector(points[0]))
+                        .cross(Vector(points[2]) - Vector(points[0]))
+                        .z
+                        > 0
+                        else (2, 1, 0)
+                    )
+                ],
+                "survey roof",
+            )
+        facade(art, part, True)
+        obj = art.finish(col, mats)
+        obj["osm_way"] = part["way"]
+    at_grade(col, mats)
+    ground = Assembly("BCC | lower pavement and gallery apron")
+    ground.box((48, 34, -0.87), (298, 178, 1.0), "survey ground")
+    ground.box((20, 34, -0.19), (84, 12, 0.30), "survey podium")
+    ground.finish(col, mats)
+    bpy.context.view_layer.update()
+
+
+if __name__ == "__main__":
+    rebuild()
+    bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1], compress=True)

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build a pinned VICE dependency in a separate directory."""
 import argparse
-import json
 import os
 from pathlib import Path
 import subprocess
+
+from vice_pin import read_pin, verify_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +25,7 @@ def main():
     directory = args.directory.resolve()
     if directory == ROOT or ROOT in directory.parents:
         parser.error("Use a dependency directory outside ProjectHialeah")
-    lock = json.loads((ROOT / "vice.lock.json").read_text())
+    lock = read_pin()
     directory.mkdir(parents=True, exist_ok=True)
     source = directory / "VICE"
     build = directory / "build"
@@ -37,8 +38,8 @@ def main():
             raise RuntimeError("Dependency origin mismatch")
     run("git", "-C", source, "fetch", "origin", lock["revision"])
     run("git", "-C", source, "checkout", "--detach", lock["revision"])
-    if output("git", "-C", source, "rev-parse", "HEAD") != lock["revision"]:
-        raise RuntimeError("Engine revision mismatch")
+    engine_tree = verify_source(source, lock)
+    print(f"Hialeah VICE revision {lock['revision']} (tree {engine_tree})")
     flags = []
     if args.dxc:
         flags.append("-DVICE_DXC_EXECUTABLE=" + str(args.dxc.resolve()))

@@ -1,6 +1,6 @@
 {
+  "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3d84be80559bbe8888569adf3523458a4985f769",
-  "status": "Brickell fidelity comparison with revised glass, GGX and radiance history",
-  "version": 1
+  "revision": "46cb7df7e32890e40bc144a86ad96d7310d65fb9",
+  "status": "Unified VICE release candidate with native renderer integration and passing production shader contracts."
 }
