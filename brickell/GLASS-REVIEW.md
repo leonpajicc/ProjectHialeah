@@ -54,3 +54,39 @@ python -m unittest brickell.test_window_rooms
 blender -b --factory-startup --python-exit-code 1 \
   --python brickell/art/test_glass_review_blender.py
 ```
+
+
+## Separate tower reflection probe variant
+
+The room-mapped facade is a useful second control, not proof of surrounding
+building reflections. The existing gallery and street probes top out below
+the pilot wall. Keep the room-only capture and, separately, bake this
+optional clear/night reflection pair using the exact room-only saved scene
+and bundle:
+
+```sh
+blender -b /scratch/brickell-glass-review.blend --python-exit-code 1 \
+  --python brickell/art/bake_tower_probe.py -- \
+  --room-bundle /scratch/brickell-glass-bundle --engine-source /path/to/QA/VICE \
+  --output /scratch/tower-probe-bake
+python -m brickell.tower_probe --room-bundle /scratch/brickell-glass-bundle \
+  --baked /scratch/tower-probe-bake --output /scratch/brickell-glass-with-probe
+```
+
+The baker verifies the Blender source hash and uses the exact room-only
+bundle's clear/night HDRs, sky IDs and intensities. It uses VICE's existing
+Cycles cube baker and a small, bounded wall-local projection; it does not
+save the .blend or change any global exposure or source light. The new bundle
+copies the original runtime assets untouched and adds only two hashed
+linear HDRs, environment definitions, sky-qualified probe entities and
+their provenance. There are no new files to commit from either scratch
+output. Keep the same VICE QA build for the capture.
+
+Compare three states at the same poses: **original**, **room mapping only**,
+then **room mapping plus tower probe**. Approve reflection improvements
+from the second-versus-third pair only, with clear and night considered
+separately. This tests geometry baked into the probe projection, not live
+ray-traced window reflections, and does not change the street lighting.
+Before visual approval, verify that opposite-building features move in the
+expected direction in the frontal and grazing views and do not jump at
+pane borders.
