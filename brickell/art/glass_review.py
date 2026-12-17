@@ -7,6 +7,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -14,7 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from author import Site, camera
 from geometry import Assembly
 from reference_arcade import shade
-from brickell.window_rooms import (PANE_UV, STOREFRONT_FACE, TOWER_FACE, match_quad,
+from surfaces import image, to_srgb
+from brickell.room_panorama import panorama
+from brickell.window_rooms import (PANE_UV, STOREFRONT_FACE, STOREFRONT_GLASS, TOWER_FACE, match_quad,
                                    read_plan, review_cameras, tower_rooms)
 
 
@@ -82,6 +85,18 @@ def material(room, night):
     mat = shade(name, record["base_factor"][:3], record["roughness"])
     shader = mat.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Emission Color"].default_value = (*record["emissive_factor"], 1)
+    texture = bpy.data.images.get(room.image_name)
+    if texture is None:
+        # Blender's raw image pixel grid is bottom-up; the VICE pano uses
+        # a top-down north pole to match its environment mapping.
+        pixels = np.asarray(panorama(room.style)[::-1], dtype=np.float32)
+        texture = image(room.image_name.removesuffix(".png"), to_srgb(pixels))
+    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = texture
+    mat.node_tree.links.new(node.outputs["Color"], shader.inputs["Emission Color"])
+    # A linked emission image otherwise gets unit tint from the authoring
+    # exporter. Keep this dedicated optic's calibrated day/night tint.
+    mat["vice_room_emissive_factor"] = record["emissive_factor"]
     shader.inputs["Emission Strength"].default_value = record["emissive_intensity"]
     mat["vice_surface"] = record["surface"]
     mat["vice_blend_alpha"] = record["base_factor"][3]
@@ -111,9 +126,9 @@ def room_pane(collection, room):
 
 
 def storefront(site, item, faces, remove):
-    glass = shade("Side A review clear glazing", (.93, .96, .98), .070)
+    glass = shade("Side A review clear glazing", STOREFRONT_GLASS["tint"], STOREFRONT_GLASS["roughness"])
     glass["vice_surface"] = "architectural_glass"
-    glass["vice_blend_alpha"] = .09
+    glass["vice_blend_alpha"] = STOREFRONT_GLASS["extinction"]
     if item.data.users != 1:
         item.data = item.data.copy()
     item.data.materials.append(glass)
@@ -134,15 +149,17 @@ def storefront(site, item, faces, remove):
                                          "promenade printed ochre")):
                 art.box((32.70, y + .19*(n-1), z+.19+.032*(n%2)),
                         (.026, .161, .27), surface)
-    # Recessed dark surrounds reveal both the sill and the true side return.
-    for x in (30.23, 32.83):
-        art.box((x, -1.40, 1.74), (.044, .27, 2.06), "oxide bronze")
+    # Keep the original slim mullions only. No full-height display
+    # uprights in the aperture: the visible depth is behind the glass.
     for y in (-.68, .80, 2.55):
         art.box((32.36, y, 2.87), (.43, .182, .046), "oxide bronze")
         art.box((32.36, y, 2.835), (.36, .122, .029), "transit milk glass")
     art.finish(site.collection(REVIEW_GROUP), site.materials)
-    site.lamp("Side A front display review", (32.36, -.63, 2.75), (1, .88, .76), 2.4, 3.5)
-    site.lamp("Side A rear display review", (32.28, 2.50, 2.73), (.85, .93, 1), 1.8, 4.6)
+    practicals = (("Side A front display review", (32.36,-.63,2.75), (1,.88,.76), 1.55,3.5),
+                  ("Side A rear display review", (32.28,2.50,2.73), (.88,.94,1), 1.35,4.6))
+    for name, position, color, power, reach in practicals:
+        site.lamp(name, position, color, power, reach)
+        bpy.data.objects[name]["vice_light_profile"] = "after_dark"
 
 
 def build(plan=None):

@@ -9,7 +9,7 @@ from mathutils import Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from brickell.window_rooms import (ROOM_COUNT, STOREFRONT_FACE, TOWER_FACE, read_plan,
+from brickell.window_rooms import (ROOM_COUNT, STOREFRONT_FACE, STOREFRONT_GLASS, TOWER_FACE, read_plan,
                                    review_cameras, tower_rooms)
 from city_centre import facade
 from geometry import Assembly
@@ -48,7 +48,11 @@ def run(plan=None):
     assert len(original.data.polygons) == original_face_count - ROOM_COUNT, "unrelated exterior geometry must survive"
     assert len(original_shop.data.polygons) == 10, "keep only four optical triangles plus the rear wall"
     assert len(bpy.data.collections["Collision volumes"].objects) == 0, "do not add gameplay collision"
-    assert bpy.data.objects.get("Side A | layered glass display review") is not None
+    fittings = bpy.data.objects["Side A | layered glass display review"]
+    assert all(vertex.co.y > -1.2 for vertex in fittings.data.vertices), "no newly modeled glazing uprights"
+    storefront = surface("Side A review clear glazing", lambda _: None)
+    assert storefront["surface"] == "architectural_glass"
+    assert abs(storefront["base_factor"][3] - STOREFRONT_GLASS["extinction"]) < 1e-6
     for room in rooms:
         item = bpy.data.objects[room.name]
         assert len(item.data.polygons) == 2
@@ -62,6 +66,10 @@ def run(plan=None):
         assert night_record["room_seed"] == day_record["room_seed"] == room.seed
         assert night_record["daytime_fallback"] == day.name
         assert night_record["surface"] == day_record["surface"] == "window_room"
+        assert night_record["channels"]["emissive"]["image"] == day_record["channels"]["emissive"]["image"] == room.image_name
+        assert night_record["emissive_factor"] == list(room.material(True)["emissive_factor"])
+        assert day_record["emissive_factor"] == list(room.material(False)["emissive_factor"])
+        assert tuple(bpy.data.images[room.image_name].size) == (192, 96)
     for name, (position, target) in review_cameras(plan).items():
         item = bpy.data.objects[name]
         expected = (position[0], position[2], -position[1])

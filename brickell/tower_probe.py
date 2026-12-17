@@ -43,7 +43,7 @@ def tower_placement(plan):
     # give box projection depth in the outward reflected direction.
     extents = [(highs[0] - lows[0]) / 2 + 2.4, (highs[1] - lows[1]) / 2 + 2.0, 13.0]
     return {"position": center, "rotation": [0,0,0,1], "scale": [1,1,1],
-            "half_extents": extents, "blend": 1.0, "priority": 0}
+            "half_extents": extents, "blend": 11.0, "priority": 0}
 
 
 def matches_room_stage(data, plan):

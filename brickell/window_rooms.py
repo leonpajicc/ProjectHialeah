@@ -6,6 +6,8 @@ import math
 from pathlib import Path
 from uuid import UUID, uuid5
 
+from .room_panorama import STYLES
+
 
 NAMESPACE = UUID("d030d2f8-2ad8-4b66-8dfe-c851f7f19758")
 FACADE = "centre-west-tower-south-review"
@@ -15,6 +17,13 @@ ROOM_COUNT = len(FLOORS) * len(BAYS)
 TOWER_FACE = "BCC | Rise"
 STOREFRONT_FACE = "Side A | masonry, punched shopfront and canopy"
 PANE_UV = ((0, 0), (1, 0), (1, 1), (0, 1))
+GLASS_COLOR = {
+    "ocean": ((.67, .86, .96, .21), (.54, .76, .91)),
+    "silver": ((.76, .87, .94, .19), (.73, .84, .92)),
+    "smoke": ((.61, .77, .88, .22), (.50, .67, .84)),
+}
+STOREFRONT_GLASS = {"tint": (.985, .993, .997), "extinction": .028, "roughness": .040}
+
 
 
 @dataclass(frozen=True)
@@ -35,19 +44,34 @@ class Room:
     def material_name(self, night):
         return f"{self.name} {'night' if night else 'day'}"
 
+    @property
+    def style(self):
+        # Stable mixed living/working spaces without time/camera randomness.
+        return STYLES[(self.seed ^ (self.seed >> 4)) % len(STYLES)]
+
+    @property
+    def image_name(self):
+        return f"Brickell room panorama - {self.style}.png"
+
     def material(self, night):
-        occupied = (self.seed % 11) in (1, 3, 6, 9)
-        warm = bool(self.seed & 1)
+        # Match the color family of the original mapped facade pane. This
+        # must stay in step with city_centre.facade's south-edge palette.
+        key = (self.bay*37 + 17 + self.floor*73 + self.bay*self.floor*3) % 29
+        color = "ocean" if key < 14 else "smoke" if key < 24 else "silver"
+        tint, daylight = GLASS_COLOR[color]
+        occupied = key < 3 or (self.seed % 11) in (1, 4, 9)
+        warm = (self.seed & 3) != 0
+        warm_lamp = (.97, .78, .61)
+        cool_lamp = (.77, .87, .96)
+        night_level = (.30 + (self.seed % 7)*.023 if occupied else .026 + (self.seed % 5)*.006)
         return {
             "surface": "window_room",
             "room_seed": self.seed,
             "room_depth_ratio": self.depth_ratio,
-            "base_factor": (.77, .88, .91, .22 + (self.seed % 7) * .012),
-            "roughness": .075 + (self.seed % 9) * .005,
-            "emissive_factor": (.98, .86, .72) if warm else (.75, .86, .98),
-            "emissive_intensity": (.42 + (self.seed % 7) * .055 if occupied else
-                                   .033 + (self.seed % 5) * .01) if night else
-                                  .13 + (self.seed % 5) * .012,
+            "base_factor": tint,
+            "roughness": .041 + (self.seed % 9) * .003,
+            "emissive_factor": (warm_lamp if warm else cool_lamp) if night else daylight,
+            "emissive_intensity": night_level if night else .24 + (self.seed % 5)*.014,
         }
 
     def opening_vertices(self):
@@ -130,7 +154,8 @@ def review_cameras(plan):
     x, y, z = (sum(room.corners[0][axis] + room.corners[2][axis] for room in rooms) / (len(rooms)*2)
                for axis in range(3))
     return {
-        "Glass tower frontal": ((x, y-42, 8.0), (x,y,z)),
+        # Elevated native control: the former street-level ray was blocked by the podium.
+        "Glass tower frontal": ((x, y-22, z), (x,y,z)),
         "Glass tower grazing": ((x+33, y-21, 8.0), (x,y,z)),
         "Side A glass frontal": ((31.05, -4.6, 1.60), (31.52, -1.55, 1.70)),
         "Side A glass grazing": ((33.84, -3.04, 1.60), (31.42, -1.55, 1.73)),
@@ -149,13 +174,15 @@ def validate_review(rooms, mapping, cameras, plan):
     expected = {room.name: room.metadata() for room in tower_rooms(plan)}
     if set(rooms) != set(expected) or set(review_cameras(plan)) - set(cameras):
         raise ValueError(f"Glass review requires all {ROOM_COUNT} tower rooms and four matched review cameras")
-    for name, reference in expected.items():
+    for room in tower_rooms(plan):
+        name, reference = room.name, expected[room.name]
         if rooms[name] != reference:
             raise ValueError(f"Unexpected authored room identity or dimensions: {name}")
         day, night = (mapping.get(reference[key], {}) for key in ("day_material", "night_material"))
         variants = (day, night)
         if any(material.get("surface") != "window_room" or "metallic" in material
                or "metallic" in material.get("channels", {})
+               or material.get("channels", {}).get("emissive", {}).get("image") != room.image_name
                or validate_room_fields(material.get("room_depth_ratio"), material.get("room_seed")) !=
                {"room_depth_ratio": reference["depth_ratio"], "room_seed": reference["seed"]}
                for material in variants):

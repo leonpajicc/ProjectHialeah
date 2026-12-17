@@ -19,6 +19,11 @@ class BrickellGlassSourceTests(unittest.TestCase):
         self.assertEqual(len({room.seed for room in rooms}), ROOM_COUNT)
         self.assertEqual({room.metadata()["facade"] for room in rooms}, {FACADE})
         self.assertGreater(len({room.material(True)["emissive_intensity"] for room in rooms}), 5)
+        self.assertGreaterEqual(len({room.image_name for room in rooms}), 3)
+        lit = [r for r in rooms if r.material(True)["emissive_intensity"] > .2]
+        self.assertGreater(len(lit), 0)
+        self.assertLess(len(lit), len(rooms))
+        self.assertTrue(all(r.material(True)["emissive_intensity"] < .46 for r in rooms))
         self.assertEqual(PANE_UV, ((0, 0), (1, 0), (1, 1), (0, 1)))
         self.assertEqual(rooms[0].id, "5240180e-f81a-5d35-98ad-dc2bdae9abf1")
 
@@ -43,8 +48,10 @@ class BrickellGlassSourceTests(unittest.TestCase):
         for room in self.rooms:
             day, night = (room.material_name(mode) for mode in (False, True))
             rooms[room.name] = room.metadata()
-            mapping[day] = {**room.material(False), "id": day}
-            mapping[night] = {**room.material(True), "id": night, "daytime_fallback": day}
+            channels = {"emissive": {"image": room.image_name}}
+            mapping[day] = {**room.material(False), "id": day, "channels": channels}
+            mapping[night] = {**room.material(True), "id": night, "daytime_fallback": day,
+                              "channels": channels}
             self.assertEqual(mapping[day]["room_seed"], mapping[night]["room_seed"])
             self.assertNotEqual(mapping[day]["emissive_intensity"], mapping[night]["emissive_intensity"])
         self.assertTrue(validate_review(rooms, mapping, review_cameras(self.plan), self.plan))

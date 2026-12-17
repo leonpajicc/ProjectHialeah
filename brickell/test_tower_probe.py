@@ -39,10 +39,16 @@ class TowerProbeFixtures(unittest.TestCase):
         self.assertGreater(pos[1] - bounds[1], 30)
         self.assertLess(bounds[0], 10)
         self.assertGreater(pos[2], 0)
+        weights = []
         for room in tower_rooms(plan):
             for x, y, z in room.corners:
-                self.assertTrue(all(abs(p-c)+placement["blend"] < b for p,c,b in
-                                    zip((x,z,-y), pos, bounds, strict=True)))
+                self.assertTrue(all(abs(p-c) < b for p,c,b in zip((x,z,-y), pos, bounds, strict=True)))
+            center = [sum(p[i] for p in room.corners) / 4 for i in range(3)]
+            x,y,z = center
+            edge = min(e-abs(a-b) for a,b,e in zip((x,z,-y), pos, bounds, strict=True))
+            weights.append(edge / placement["blend"])
+        self.assertGreater(min(weights), .25)
+        self.assertLess(max(weights), .70)
 
     def test_distinct_probe_ids_and_sky_conditions(self):
         plan, data = sample()
