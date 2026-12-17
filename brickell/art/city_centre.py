@@ -1,6 +1,6 @@
 """Replace the compressed context at export, retaining arcade interaction geometry."""
 
-import json, math, sys
+import argparse, json, math, sys
 from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector
@@ -10,6 +10,9 @@ sys.path.insert(0, str(HERE))
 from geometry import Assembly
 from reference_arcade import shade
 from survey_context import envelope
+
+sys.path.insert(0, str(HERE.parent.parent))
+from brickell.ribbon_form import SPANS, blade_mesh, divisions, roof_point, station_centers
 
 
 def facade(art, b, near):
@@ -114,14 +117,47 @@ def facade(art, b, near):
                     )
 
 
-def canopy(b, collection, mats):
+def ribbon_review_surfaces(art, span):
+    """One curved structural cage, with continuous textile between."""
+    for station in station_centers(span):
+        vertices, faces = blade_mesh(span, station)
+        art.add(vertices, faces, "fabric")
+
+    spine = divisions(span, 4.4)
+    for across in (-1.0, -.37, .24, 1.0):
+        art.line([roof_point(span,t,across) for t in spine],
+                 .115 if abs(across) == 1 else .048, "ribbon frame review", 6)
+    ribs = divisions(span, 6.2)
+    for index, along in enumerate(ribs):
+        section = [roof_point(span,along,w) for w in (-1,-.53,0,.53,1)]
+        art.line(section,.076,"ribbon frame review",6)
+        if index+1 == len(ribs):
+            continue
+        next_rib = ribs[index+1]
+        # Angular overhead glass separated from the rounded textile sweep.
+        for w0,w1 in ((-1,-.53),(-.53,0),(0,.53),(.53,1)):
+            a,b,c,d = (roof_point(span,t,w) for t,w in
+                       ((along,w0),(next_rib,w0),(next_rib,w1),(along,w1)))
+            art.panel((a,b,c,d),.018,"ribbon skylight review")
+        if index % 2 == 0:
+            art.line((section[1],roof_point(span,next_rib,0)),.021,"ribbon frame review",5)
+            art.line((section[3],roof_point(span,next_rib,0)),.021,"ribbon frame review",5)
+
+
+def canopy(b, collection, mats, *, ribbon_review=False):
     art = Assembly("BCC | Climate Ribbon and elevated crossings")
-    for tri in b["roof_faces"]:
-        art.add([(x, y, 19.6) for x, y in tri], [(0, 1, 2)], "railing")
-    for vertical, start, end, centre, width in [
-        (False, -3, 190, 38.6, 22.6),
-        (True, 50, 171, 120, 25),
-    ]:
+    if not ribbon_review:
+        for tri in b["roof_faces"]:
+            art.add([(x, y, 19.6) for x, y in tri], [(0, 1, 2)], "railing")
+    else:
+        frame = shade("ribbon frame review", (.23,.28,.31), .37, .49)
+        skylight = shade("ribbon skylight review", (.91,.95,.97), .064)
+        skylight["vice_surface"] = "architectural_glass"
+        skylight["vice_blend_alpha"] = .032
+        mats[frame.name], mats[skylight.name] = frame, skylight
+    for span in SPANS:
+        vertical, start, end = span.vertical, int(span.start), int(span.end)
+        centre, width = span.centre, span.width
 
         def p(t, w, z):
             return (centre - w, t, z) if vertical else (t, centre + w, z)
@@ -152,34 +188,37 @@ def canopy(b, collection, mats):
                     0.05,
                     "railing",
                 )
+        if ribbon_review:
+            ribbon_review_surfaces(art, span)
         for i in range(end - start):
             t = start + i
+            if not ribbon_review:
 
-            def blade(w, d):
-                z = (
-                    17.4
-                    + 0.76 * math.sin(t * 0.112 + w * 2.4)
-                    + 0.94 * w * w
-                    + 0.37 * math.sin(t * 0.34)
-                )
-                return p(
-                    t + d + 0.55 * math.sin(w * 3 + 0.08 * t),
-                    w * width / 2,
-                    z + d * (0.72 + 0.42 * w),
-                )
+                def blade(w, d):
+                    z = (
+                        17.4
+                        + 0.76 * math.sin(t * 0.112 + w * 2.4)
+                        + 0.94 * w * w
+                        + 0.37 * math.sin(t * 0.34)
+                    )
+                    return p(
+                        t + d + 0.55 * math.sin(w * 3 + 0.08 * t),
+                        w * width / 2,
+                        z + d * (0.72 + 0.42 * w),
+                    )
 
-            for j in range(10):
-                a = j / 5 - 1
-                art.panel(
-                    [
-                        blade(a, 0),
-                        blade(a + 0.2, 0),
-                        blade(a + 0.2, 0.78),
-                        blade(a, 0.78),
-                    ],
-                    0.035,
-                    "fabric",
-                )
+                for j in range(10):
+                    a = j / 5 - 1
+                    art.panel(
+                        [
+                            blade(a, 0),
+                            blade(a + 0.2, 0),
+                            blade(a + 0.2, 0.78),
+                            blade(a, 0.78),
+                        ],
+                        0.035,
+                        "fabric",
+                    )
             if i % 6 == 0:
                 art.panel(
                     [
@@ -194,7 +233,13 @@ def canopy(b, collection, mats):
                 for side in (-1, 1):
                     x, y, _ = p(t, side * (width / 2 - 0.45), 0)
                     art.cylinder((x, y, 12.3), 0.18, 14.4, "pearl slab", 10)
-    art.finish(collection, mats)
+    item = art.finish(collection, mats)
+    if ribbon_review:
+        for polygon in item.data.polygons:
+            if item.data.materials[polygon.material_index].name == "fabric":
+                polygon.use_smooth = True
+        item["vice_ribbon_review"] = True
+    return item
 
 
 def at_grade(collection, mats):
@@ -431,7 +476,7 @@ def roof_detail(art, part):
                     )
 
 
-def rebuild():
+def rebuild(*, ribbon_review=False):
     plan = json.loads((HERE / "centre-plan.json").read_text())
     data = json.loads((HERE / "brickell-context.json").read_text())
     col = bpy.data.collections["Miami-Dade surveyed district context"]
@@ -506,7 +551,7 @@ def rebuild():
         obj["lidar_roof_sample_count"] = item["roof_sample_count"]
     for part in plan["parts"]:
         if part["name"] == "Climate Ribbon":
-            canopy(part, col, mats)
+            canopy(part, col, mats, ribbon_review=ribbon_review)
             continue
         art = Assembly("BCC | " + part["name"])
         for tri in part["roof_faces"]:
@@ -539,5 +584,14 @@ def rebuild():
 
 
 if __name__ == "__main__":
-    rebuild()
-    bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1], compress=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ribbon-review", action="store_true",
+                        help="Opt into continuous folded canopy art; do not change gameplay")
+    parser.add_argument("output", type=Path)
+    argv = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sys.argv[-1:]
+    args = parser.parse_args(argv)
+    output = args.output.resolve()
+    if args.ribbon_review and (output.exists() or output.suffix != ".blend"):
+        parser.error("Use a new review-only .blend output file")
+    rebuild(ribbon_review=args.ribbon_review)
+    bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True)
