@@ -13,11 +13,32 @@ ENGINE_ORIGIN = "https://github.com/Pajic-LLC/VICE.git"
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
 
 
+ENGINE_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+def verify_validated_channel(lock, channel):
+    """Only the exact approved SHA and optional matching release version may promote."""
+    schema = channel.get("version") if isinstance(channel, dict) else None
+    if type(schema) is not int or schema not in (1, 2):
+        raise ValueError("Expected VICE validated channel version 1 or 2")
+    approved = channel.get("revision")
+    if not isinstance(approved, str) or re.fullmatch(r"[0-9a-f]{40}", approved) is None:
+        raise ValueError("VICE validated channel does not contain an approved exact SHA")
+    if lock.get("revision") != approved:
+        raise ValueError(f"VICE lock drift: {lock.get('revision')} does not match {approved}")
+    if schema == 2:
+        version = channel.get("engine_version")
+        if not isinstance(version, str) or ENGINE_VERSION.fullmatch(version) is None:
+            raise ValueError("VICE v2 channel requires a canonical X.Y.Z engine version")
+        if lock.get("engine_version") != version:
+            raise ValueError(f"VICE engine version drift: expected {version}")
+    return approved
+
+
+
 def full_sha(value):
     return isinstance(value, str) and FULL_SHA.fullmatch(value) is not None
 
 
-def parse_pin(contents, expected=None):
+def parse_pin(contents, expected=None, expected_version=None):
     data = json.loads(contents)
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("Expected VICE lock schema version 1")
@@ -26,16 +47,24 @@ def parse_pin(contents, expected=None):
     revision = data.get("revision")
     if not full_sha(revision):
         raise ValueError("VICE revision must be an exact lowercase 40-character commit SHA")
+    version = data.get("engine_version")
+    if "engine_version" in data and (not isinstance(version, str) or ENGINE_VERSION.fullmatch(version) is None):
+        raise ValueError("VICE engine_version must be canonical X.Y.Z")
     if expected is not None:
         if not full_sha(expected):
             raise ValueError("Expected VICE anchor must be an exact lowercase 40-character commit SHA")
         if revision != expected:
             raise ValueError(f"VICE lock drift: locked {revision}, expected {expected}")
+    if expected_version is not None:
+        if not isinstance(expected_version, str) or ENGINE_VERSION.fullmatch(expected_version) is None:
+            raise ValueError('Invalid expected engine version')
+        if version != expected_version:
+            raise ValueError(f'VICE engine version drift: locked {version}, expected {expected_version}')
     return data
 
 
-def read_pin(expected=None):
-    return parse_pin((ROOT / "vice.lock.json").read_text(encoding="utf-8"), expected)
+def read_pin(expected=None, expected_version=None):
+    return parse_pin((ROOT / "vice.lock.json").read_text(encoding="utf-8"), expected, expected_version)
 
 
 def git(source, *args):
@@ -56,14 +85,44 @@ def verify_source(source, pin):
     return git(source, "rev-parse", "--verify", "HEAD^{tree}")
 
 
+def verify_current_channel(source, pin):
+    # The exact local clean candidate must match the canonical upstream source
+    # before consulting its freshly fetched stable release pointer. This never
+    # replaces the tested source checkout.
+    verify_source(source, pin)
+    subprocess.run(["git", "-C", str(source), "fetch", "--no-tags", "origin",
+                    "+refs/heads/main:refs/remotes/origin/main"], check=True)
+    main_head = git(source, "rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
+    if not full_sha(main_head):
+        raise ValueError("Canonical VICE main no longer resolves to a full commit")
+    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor",
+                       pin["revision"], main_head]).returncode:
+        raise ValueError("VICE lock is not published on canonical main")
+    channel = json.loads(git(source, "show", f"{main_head}:release/validated-engine.json"))
+    verify_validated_channel(pin, channel)
+    result = {"vice_main": main_head}
+    if channel["version"] == 2:
+        result["engine_version"] = channel["engine_version"]
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expect", metavar="SHA", help="Exact externally approved VICE anchor")
     parser.add_argument("--source", type=Path, help="Verify a clean checkout after bootstrap")
+    parser.add_argument("--expect-engine-version", metavar="X.Y.Z", help="Exact approved engine version")
+    parser.add_argument("--verify-validated", action="store_true",
+                        help="Verify the exact clean --source checkout against the latest canonical validated engine")
     args = parser.parse_args()
     try:
-        pin = read_pin(args.expect)
+        if args.verify_validated and args.source is None:
+            parser.error('--verify-validated requires --source')
+        pin = read_pin(args.expect, args.expect_engine_version)
         result = {name: pin[name] for name in ("repository", "revision")}
+        if "engine_version" in pin:
+            result["engine_version"] = pin["engine_version"]
+        if args.verify_validated:
+            result.update(verify_current_channel(args.source, pin))
         if args.source is not None:
             result["source_tree"] = verify_source(args.source, pin)
         print(json.dumps(result, sort_keys=True))
