@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      expected_vice_sha:
+        description: Optional exact SHA of the approved VICE anchor
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -14,7 +19,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile tools/bootstrap.py tools/check_assets.py tools/check_fixture.py tools/prepare_gravel.py
+      - run: python -m py_compile tools/bootstrap.py tools/vice_pin.py tools/check_assets.py tools/check_fixture.py tools/prepare_gravel.py
+      - run: python -m unittest discover -s tools -p test_vice_pin.py
+      - name: Verify immutable VICE engine lock
+        shell: bash
+        env:
+          EXPECTED_VICE_SHA: ${{ inputs.expected_vice_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$EXPECTED_VICE_SHA" ]]; then
+            python tools/vice_pin.py --expect "$EXPECTED_VICE_SHA"
+          else
+            python tools/vice_pin.py
+          fi
       - run: python -m compileall -q redland
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
@@ -52,6 +69,7 @@ jobs:
           set -euo pipefail
           test "$RUNNER_ARCH" = "$EXPECTED_ARCH"
           python tools/bootstrap.py --directory "$RUNNER_TEMP/hialeah-vice" --jobs 4
+          python tools/vice_pin.py --source "$RUNNER_TEMP/hialeah-vice/VICE"
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice.exe"
             if [[ ! -f "$CLI" ]]; then CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/vice.exe"; fi
