@@ -9,6 +9,10 @@ on:
         description: Optional exact SHA of the approved VICE anchor
         type: string
         required: false
+      expected_vice_engine_version:
+        description: Optional exact approved VICE version (X.Y.Z)
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -25,13 +29,13 @@ jobs:
         shell: bash
         env:
           EXPECTED_VICE_SHA: ${{ inputs.expected_vice_sha }}
+          EXPECTED_VICE_VERSION: ${{ inputs.expected_vice_engine_version }}
         run: |
           set -euo pipefail
-          if [[ -n "$EXPECTED_VICE_SHA" ]]; then
-            python tools/vice_pin.py --expect "$EXPECTED_VICE_SHA"
-          else
-            python tools/vice_pin.py
-          fi
+          args=()
+          if [[ -n "$EXPECTED_VICE_SHA" ]]; then args+=(--expect "$EXPECTED_VICE_SHA"); fi
+          if [[ -n "$EXPECTED_VICE_VERSION" ]]; then args+=(--expect-engine-version "$EXPECTED_VICE_VERSION"); fi
+          python tools/vice_pin.py "${args[@]}"
       - run: python -m compileall -q redland
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
