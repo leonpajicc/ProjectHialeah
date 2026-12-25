@@ -9,6 +9,10 @@ on:
         description: Optional exact SHA of the approved VICE anchor
         type: string
         required: false
+      expected_vice_engine_version:
+        description: Optional exact approved VICE version (X.Y.Z)
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -25,13 +29,13 @@ jobs:
         shell: bash
         env:
           EXPECTED_VICE_SHA: ${{ inputs.expected_vice_sha }}
+          EXPECTED_VICE_VERSION: ${{ inputs.expected_vice_engine_version }}
         run: |
           set -euo pipefail
-          if [[ -n "$EXPECTED_VICE_SHA" ]]; then
-            python tools/vice_pin.py --expect "$EXPECTED_VICE_SHA"
-          else
-            python tools/vice_pin.py
-          fi
+          args=()
+          if [[ -n "$EXPECTED_VICE_SHA" ]]; then args+=(--expect "$EXPECTED_VICE_SHA"); fi
+          if [[ -n "$EXPECTED_VICE_VERSION" ]]; then args+=(--expect-engine-version "$EXPECTED_VICE_VERSION"); fi
+          python tools/vice_pin.py "${args[@]}"
       - run: python -m compileall -q redland
       - run: python tools/check_assets.py --inventory
       - name: Verify missing assets are rejected
@@ -70,6 +74,9 @@ jobs:
           test "$RUNNER_ARCH" = "$EXPECTED_ARCH"
           python tools/bootstrap.py --directory "$RUNNER_TEMP/hialeah-vice" --jobs 4
           python tools/vice_pin.py --source "$RUNNER_TEMP/hialeah-vice/VICE"
+          cmake -S tests/first_person -B "$RUNNER_TEMP/hialeah-first-person" -DCMAKE_BUILD_TYPE=Release -DVICE_SDK_INCLUDE:PATH="$RUNNER_TEMP/hialeah-vice/VICE/engine/runtime/include"
+          cmake --build "$RUNNER_TEMP/hialeah-first-person" --config Release --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/hialeah-first-person" -C Release --output-on-failure --no-tests=error
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/Release/vice.exe"
             if [[ ! -f "$CLI" ]]; then CLI="$RUNNER_TEMP/hialeah-vice/build/tools/vice_cli/vice.exe"; fi
