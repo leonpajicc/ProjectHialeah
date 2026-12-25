@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "70da1725f86aed75a19dd6c65ef6f3af4bbcff5c",
-  "status": "DEV-only exact VICE #491 candidate for provisional 0.1.0 evidence; not a published release.",
+  "revision": "3762e9fe46dae11bfe40c6c9b30c59ab21a3acc1",
+  "status": "DEV-only exact VICE shared controls/radio candidate for proposed 0.1.0 native consumer evidence; not a published release.",
   "engine_version": "0.1.0"
 }

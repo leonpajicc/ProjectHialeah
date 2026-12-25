@@ -22,6 +22,10 @@ class ExactPinTests(unittest.TestCase):
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                 parse_pin(json.dumps({**PIN, field: value}))
 
+    def test_reject_duplicate_and_nonfinite_lock_fields(self):
+        for invalid in ('{"version":1,"version":1}','{"version":1,"status":NaN}'):
+            with self.assertRaises(ValueError):parse_pin(invalid)
+
     def test_rejects_floating_refs_and_abbreviated_shas(self):
         for value in ("main", "release/verified", SHA[:8], SHA.upper(), SHA + "\n", None):
             with self.subTest(value=value), self.assertRaises(ValueError):
@@ -54,6 +58,10 @@ class ExactPinTests(unittest.TestCase):
         legacy = {"version": 1, "revision": sha}
         current = {"version": 2, "revision": sha, "engine_version": "0.7.2"}
         self.assertEqual(verify_validated_channel({"revision": sha}, legacy), sha)
+        with self.assertRaisesRegex(ValueError, "Legacy"):
+            verify_validated_channel(lock, legacy)
+        with self.assertRaisesRegex(ValueError, "Legacy"):
+            verify_validated_channel({"revision": sha}, {**legacy, "engine_version": "0.7.2"})
         self.assertEqual(verify_validated_channel(lock, current), sha)
         for channel in ({"version": 1, "revision": None}, {**current, "version": 3},
                         {**current, "version": True}, {**current, "revision": "main"},

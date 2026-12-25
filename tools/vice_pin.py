@@ -24,6 +24,8 @@ def verify_validated_channel(lock, channel):
         raise ValueError("VICE validated channel does not contain an approved exact SHA")
     if lock.get("revision") != approved:
         raise ValueError(f"VICE lock drift: {lock.get('revision')} does not match {approved}")
+    if schema == 1 and ("engine_version" in lock or "engine_version" in channel):
+        raise ValueError("Legacy VICE channel cannot validate a versioned engine lock")
     if schema == 2:
         version = channel.get("engine_version")
         if not isinstance(version, str) or ENGINE_VERSION.fullmatch(version) is None:
@@ -38,8 +40,21 @@ def full_sha(value):
     return isinstance(value, str) and FULL_SHA.fullmatch(value) is not None
 
 
+
+def strict_json(contents):
+    def ordered(pairs):
+        data = {}
+        for key, value in pairs:
+            if key in data:
+                raise ValueError("Duplicate VICE lock/channel field")
+            data[key] = value
+        return data
+    def nonfinite(_):
+        raise ValueError("Nonfinite VICE lock/channel field")
+    return json.loads(contents, object_pairs_hook=ordered, parse_constant=nonfinite)
+
 def parse_pin(contents, expected=None, expected_version=None):
-    data = json.loads(contents)
+    data = strict_json(contents)
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("Expected VICE lock schema version 1")
     if data.get("repository") != ENGINE_ORIGIN:
@@ -98,7 +113,7 @@ def verify_current_channel(source, pin):
     if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor",
                        pin["revision"], main_head]).returncode:
         raise ValueError("VICE lock is not published on canonical main")
-    channel = json.loads(git(source, "show", f"{main_head}:release/validated-engine.json"))
+    channel = strict_json(git(source, "show", f"{main_head}:release/validated-engine.json"))
     verify_validated_channel(pin, channel)
     result = {"vice_main": main_head}
     if channel["version"] == 2:
