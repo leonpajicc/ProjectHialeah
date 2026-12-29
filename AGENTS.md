@@ -15,6 +15,9 @@ git show refs/remotes/origin/main:release/validated-engine.json
 
 Read this branch’s [vice.lock.json](vice.lock.json). Confirm the canonical repository URL and full 40-character revision; distinguish (1) the game lock, (2) the VICE main head, (3) the published validated target and (4) the engine actually used to build. Check the pin is reachable from fetched main with `git merge-base --is-ancestor <full-pin> refs/remotes/origin/main` in a clone with sufficient history. A development exception is a named, isolated experiment, never a stable engine release. A newer head or an empty validated target is not permission to repin. If a ref, CI receipt or local-work check cannot be verified, report what is missing; do not substitute a fork, stale executable, old app bundle or cached build.
 
+
+Before resuming game or level work, run `python tools/vice_release_guard.py` from the project root. The same read-only guard runs in CI on every push and pull request. If VICE has published a newer validated target, stop on the stale pin; in a clean dedicated worktree run `python tools/vice_release_guard.py --apply`, review the exact `vice.lock.json` diff, then run the full native macOS ARM64 and Windows x64 fixture gates before merging the pin change. Do not update to a development-only VICE main commit just because it is newer.
+
 ## Where changes belong
 
 Keep reusable runtime, rendering, shader, SDK, tooling and shared-format changes in VICE, with a focused regression and a reviewed upstream PR. Keep game scenes, authored assets, controls, tuning and acceptance fixtures here. When an engine fix originates locally or in a game experiment, preserve its provenance, port the minimal reusable change against current VICE and test it there. Never copy a legacy engine into this repository, merge one repository wholesale into another, or publish private assets or private consumer evidence.
