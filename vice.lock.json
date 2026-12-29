@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3a28809e30c8c61b864e7cab9bc0eb6df60bda87",
-  "status": "Merged direct scene constant pages, Metal binding reuse, and production foliage attribution."
+  "revision": "9fd0c7deb554e4f9b509b48ebb3afb9932ab388d",
+  "status": "DEVELOPMENT-ONLY exact-SHA compatibility experiment against VICE main 9fd0c7deb554e4f9b509b48ebb3afb9932ab388d. Not a stable release or production pin promotion."
 }
