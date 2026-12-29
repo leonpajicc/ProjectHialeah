@@ -1,0 +1,104 @@
+"""Tests for the read-only validated VICE lock guard and explicit updater."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from vice_release_guard import (
+    ENGINE_URL,
+    PinError,
+    check_lock,
+    updated_lock,
+    validate_channel,
+    validate_lock,
+    write_lock,
+)
+
+
+SHA_OLD = "a" * 40
+SHA_NEW = "b" * 40
+CHANNEL_UNPUBLISHED = {
+    "version": 2,
+    "engine_version": None,
+    "revision": None,
+    "engine_run_id": None,
+    "consumers": {},
+}
+CHANNEL_RELEASED = {
+    "version": 2,
+    "engine_version": "0.2.0",
+    "revision": SHA_NEW,
+    "engine_run_id": 123456,
+    "consumers": {"Pajic-LLC/example": {"revision": SHA_OLD, "run_id": 123}},
+}
+LOCK = {
+    "version": 1,
+    "repository": ENGINE_URL,
+    "revision": SHA_OLD,
+    "status": "Keep game-specific details.",
+    "district_shaders": {"fixture": {"sha256": "0123456789abcdef"}},
+}
+
+
+class VICEReleaseGuardTests(unittest.TestCase):
+    def test_unpublished_channel_leaves_existing_lock_valid(self):
+        target, version = validate_channel(CHANNEL_UNPUBLISHED)
+        self.assertIsNone(target)
+        self.assertIsNone(version)
+        self.assertEqual(validate_lock(LOCK), SHA_OLD)
+
+    def test_published_matching_lock_passes(self):
+        lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.2.0"}
+        target, version = validate_channel(CHANNEL_RELEASED)
+        self.assertEqual(check_lock(lock, target, version), "aligned")
+
+    def test_stale_revision_fails_closed(self):
+        with self.assertRaisesRegex(PinError, "validated VICE is"):
+            check_lock(LOCK, SHA_NEW, "0.2.0")
+
+    def test_version_drift_fails_closed(self):
+        lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.1.9"}
+        with self.assertRaisesRegex(PinError, "engine version drift"):
+            check_lock(lock, SHA_NEW, "0.2.0")
+
+    def test_lock_update_changes_only_engine_identity(self):
+        result = updated_lock(LOCK, SHA_NEW, "0.2.0")
+        self.assertEqual(result["revision"], SHA_NEW)
+        self.assertEqual(result["engine_version"], "0.2.0")
+        self.assertEqual(result["status"], LOCK["status"])
+        self.assertEqual(result["district_shaders"], LOCK["district_shaders"])
+
+    def test_write_is_valid_json_and_keeps_other_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "vice.lock.json"
+            write_lock(path, updated_lock(LOCK, SHA_NEW, "0.2.0"))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["revision"], SHA_NEW)
+            self.assertEqual(saved["engine_version"], "0.2.0")
+            self.assertEqual(saved["status"], LOCK["status"])
+
+    def test_malformed_release_is_rejected(self):
+        for bad in (
+            {**CHANNEL_RELEASED, "revision": "main"},
+            {**CHANNEL_RELEASED, "engine_version": "0.02.0"},
+            {**CHANNEL_RELEASED, "engine_run_id": None},
+            {**CHANNEL_RELEASED, "consumers": {}},
+            {**CHANNEL_RELEASED, "version": True},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(PinError):
+                validate_channel(bad)
+
+    def test_malformed_game_lock_is_rejected(self):
+        for bad in (
+            {**LOCK, "revision": "main"},
+            {**LOCK, "repository": "https://example.invalid/VICE.git"},
+            {**LOCK, "version": True},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(PinError):
+                validate_lock(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
