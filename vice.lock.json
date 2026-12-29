@@ -1,6 +1,6 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "9fd0c7deb554e4f9b509b48ebb3afb9932ab388d",
-  "status": "DEVELOPMENT-ONLY exact-SHA compatibility experiment against VICE main 9fd0c7deb554e4f9b509b48ebb3afb9932ab388d. Not a stable release or production pin promotion."
+  "revision": "0f7e67bdab5b3ea2a59563f2df40e77f7355cac4",
+  "status": "DEVELOPMENT-ONLY exact-SHA compatibility experiment against VICE main 0f7e67bdab5b3ea2a59563f2df40e77f7355cac4. Includes the merged verified-articulation render-return work. Not a stable release or production pin promotion."
 }
