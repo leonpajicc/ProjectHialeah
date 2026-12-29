@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from subprocess import CompletedProcess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from vice_release_guard import (
@@ -78,6 +80,32 @@ class VICEReleaseGuardTests(unittest.TestCase):
             self.assertEqual(saved["revision"], SHA_NEW)
             self.assertEqual(saved["engine_version"], "0.2.0")
             self.assertEqual(saved["status"], LOCK["status"])
+
+    @patch("vice_release_guard.subprocess.run")
+    def test_apply_guard_allows_only_clean_named_worktree(self, run):
+        run.side_effect = [
+            CompletedProcess([], 0, stdout="chore/update-vice", stderr=""),
+            CompletedProcess([], 0, stdout="", stderr=""),
+        ]
+        from vice_release_guard import ensure_safe_worktree
+        ensure_safe_worktree()
+
+    @patch("vice_release_guard.subprocess.run")
+    def test_apply_guard_rejects_default_branch(self, run):
+        run.return_value = CompletedProcess([], 0, stdout="main", stderr="")
+        from vice_release_guard import ensure_safe_worktree
+        with self.assertRaisesRegex(PinError, "default branch"):
+            ensure_safe_worktree()
+
+    @patch("vice_release_guard.subprocess.run")
+    def test_apply_guard_rejects_dirty_worktree(self, run):
+        run.side_effect = [
+            CompletedProcess([], 0, stdout="chore/update-vice", stderr=""),
+            CompletedProcess([], 0, stdout=" M vice.lock.json", stderr=""),
+        ]
+        from vice_release_guard import ensure_safe_worktree
+        with self.assertRaisesRegex(PinError, "dirty worktree"):
+            ensure_safe_worktree()
 
     def test_malformed_release_is_rejected(self):
         for bad in (
