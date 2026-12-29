@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,6 +130,25 @@ def write_lock(path, lock):
     temporary.replace(path)
 
 
+def ensure_safe_worktree():
+    """Never rewrite a pin on main or over uncommitted user work."""
+    try:
+        branch = subprocess.run(
+            ["git", "-C", str(ROOT), "branch", "--show-current"],
+            check=True, capture_output=True, text=True, timeout=10
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=normal"],
+            check=True, capture_output=True, text=True, timeout=10
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as error:
+        raise PinError(f"cannot verify a clean Git worktree before applying the pin: {error}") from error
+    if not branch or branch in {"main", "master"}:
+        raise PinError("refusing to apply a VICE pin on the default branch; create a dedicated review branch/worktree")
+    if status:
+        raise PinError("refusing to overwrite a dirty worktree; commit or preserve existing edits and use a clean dedicated worktree")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -148,6 +168,7 @@ def main(argv=None):
         if args.apply:
             replacement = updated_lock(lock, target_revision, target_version)
             if replacement != lock:
+                ensure_safe_worktree()
                 write_lock(LOCK_PATH, replacement)
                 print(f"Updated vice.lock.json to validated VICE {target_version or 'legacy'} ({target_revision}).")
                 print("This is a pin update only. Run the full native build, cook, smoke/replay and presentation gates before accepting it.")
