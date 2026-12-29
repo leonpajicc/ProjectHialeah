@@ -17,7 +17,7 @@ LOCK_PATH = ROOT / "vice.lock.json"
 ENGINE_URL = "https://github.com/Pajic-LLC/VICE.git"
 CHANNEL_URL = "https://raw.githubusercontent.com/Pajic-LLC/VICE/main/release/validated-engine.json"
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
-SEMVER = re.compile(r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)")
+SEMVER = re.compile(r"(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)")
 
 
 class PinError(ValueError):
@@ -125,7 +125,7 @@ def updated_lock(lock, target_revision, target_version):
 
 def write_lock(path, lock):
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     temporary.replace(path)
 
 
