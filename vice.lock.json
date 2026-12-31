@@ -1,6 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3a28809e30c8c61b864e7cab9bc0eb6df60bda87",
-  "status": "Merged direct scene constant pages, Metal binding reuse, and production foliage attribution."
+  "revision": "ef624eb0e0989f669b2adb3b2ec5df6a986cec9c",
+  "channel": "dev",
+  "status": "NON-RELEASE development pin of published VICE main ef624eb0e0989f669b2adb3b2ec5df6a986cec9c for real-world perf testing. Not a validated engine release. VICE release/validated-engine.json revision is null.",
+  "note": "Leon approved this SHA as an integration-ready development reference with green VICE CI, including a real Mac pass. Do not treat or merge this lock as a production or validated-release pin."
 }
