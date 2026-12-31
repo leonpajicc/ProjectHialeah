@@ -5,3 +5,4 @@ game_name "Project Hialeah - Engineering Fixture"
 game_target "project-hialeah"
 assets "assets"
 startup_world "worlds/engineering.vworld"
+astronomy 1798747200 25.77 -80.19

@@ -5,3 +5,4 @@ game_name "Project Hialeah | Redland Nursery Rain"
 game_target "hialeah-redland-rain"
 assets "rain-assets"
 startup_world "worlds/nursery.vworld"
+astronomy 1798747200 25.77 -80.19

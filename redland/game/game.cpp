@@ -29,7 +29,6 @@ class Redland final : public hialeah::FirstPersonWalk {
         if (wet != wet_surfaces_) {
             (void)context.set_render_material(hialeah::id(0x36), wet ? hialeah::id(0x38) : dry_road);
             (void)context.set_render_material(hialeah::id(0x37), wet ? hialeah::id(0x39) : calm_water);
-            (void)context.set_camera_environment(hialeah::id(4), hialeah::id(wet ? 0x3b : 0x3a));
             wet_surfaces_ = wet;
         }
 
@@ -53,7 +52,7 @@ class Redland final : public hialeah::FirstPersonWalk {
         sun.color = {1, .9336F - .18F*horizon, .8572F - .4F*horizon};
         sun.intensity = 8.46F*altitude*(1.0F-.95F*rain_amount_);
         sun.enabled = altitude > 0 ? 1U : 0U;
-        (void)context.control_light(hialeah::id(0x35), sun);
+        (void)sun;
     }
 
 public:
