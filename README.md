@@ -21,7 +21,7 @@ python tools/check_assets.py --inventory
 python tools/check_assets.py
 ```
 
-Before resuming engine/game development, run `python tools/vice_release_guard.py`. CI also checks this on every push and pull request. While VICE's validated channel is unpublished, the current immutable pin is preserved. Once a stable target is published, run `python tools/vice_release_guard.py --apply` in a dedicated branch/worktree; review the exact lock change, then rebuild and pass the native macOS ARM64 and Windows x64 fixture gates before merging the pin update.
+Before resuming engine/game development, run `python tools/vice_release_guard.py`. CI also checks this on every push and pull request. While VICE's validated channel is unpublished, the current immutable pin is preserved. A lock marked `"channel": "dev"` is a NON-RELEASE development reference for measurement; it is not a validated engine release. Once a stable target is published, run `python tools/vice_release_guard.py --apply` in a dedicated branch/worktree; review the exact lock change, then rebuild and pass the native macOS ARM64 and Windows x64 fixture gates before merging the pin update.
 
 Bootstrap prints the native VICE CLI path. Run `python tools/check_fixture.py --vice <path-to-vice>` to build the engineering fixture, execute its staged module with authored physics, and verify deterministic playback and checkpoint restart. The native CI matrix runs this check on macOS ARM64 and Windows x64. Desktop input, audio, and rendering require separate validation. The production asset gate rejects incomplete inventories.
 

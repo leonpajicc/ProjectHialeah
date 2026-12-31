@@ -51,6 +51,17 @@ class VICEReleaseGuardTests(unittest.TestCase):
         self.assertIsNone(version)
         self.assertEqual(validate_lock(LOCK), SHA_OLD)
 
+    def test_unpublished_channel_accepts_explicit_non_release_dev_pin(self):
+        lock = {
+            **LOCK,
+            "channel": "dev",
+            "status": "NON-RELEASE development pin for measurement.",
+        }
+        target, version = validate_channel(CHANNEL_UNPUBLISHED)
+        self.assertIsNone(target)
+        self.assertEqual(validate_lock(lock), SHA_OLD)
+        self.assertEqual(check_lock(lock, target, version), "unpublished")
+
     def test_published_matching_lock_passes(self):
         lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.2.0"}
         target, version = validate_channel(CHANNEL_RELEASED)
@@ -59,6 +70,15 @@ class VICEReleaseGuardTests(unittest.TestCase):
     def test_stale_revision_fails_closed(self):
         with self.assertRaisesRegex(PinError, "validated VICE is"):
             check_lock(LOCK, SHA_NEW, "0.2.0")
+
+    def test_dev_channel_does_not_bypass_published_release_gate(self):
+        lock = {
+            **LOCK,
+            "channel": "dev",
+            "status": "NON-RELEASE development pin for measurement.",
+        }
+        with self.assertRaisesRegex(PinError, "validated VICE is"):
+            check_lock(lock, SHA_NEW, "0.2.0")
 
     def test_version_drift_fails_closed(self):
         lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.1.9"}
