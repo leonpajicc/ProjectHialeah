@@ -163,7 +163,7 @@ def prepare(source,engine,asset_root,weather,unified=False):
                 name.removesuffix('-color.png') not in padded):
             install(source/name,asset_root/'textures'/name)
         if name.endswith('.hdr'):
-            install(source/name,asset_root/'environment'/name)
+            continue  # Global painted sky panoramas are no longer installed.
     for name in sorted(padded):
         color=f'{name}-color.png'
         pad_leaf_colors(source/color,source/f'{name}-opacity.png',asset_root/'textures'/color)
@@ -397,7 +397,7 @@ def write_world(geometry,assets,rng,weather,ambience,canal=None):
         world.append(f'resource {identity("canal-probe")}')
     else:
         world.extend(row for row in canal if row.startswith('resource '))
-        world.extend(f'resource {runtime_id(index)}' for index in (0x38, 0x3a, 0x3b))
+        world.extend(f'resource {runtime_id(index)}' for index in (0x38,))
 
     def entity(name,position,components,pose=POSE):
         world.append(f'entity {identity(name)} spatial {fields(position)} 1 transform {pose} {components}')
@@ -584,21 +584,9 @@ def write_world(geometry,assets,rng,weather,ambience,canal=None):
                  'character 1.8 0.3 70 100 0.872664626 0.4 0.5 0 0 0 0 0 0 0')
     camera=fields((*orientation(yaw,pitch),1,1,1))
     world.append(f'entity {CAMERA} spatial {x} 1.6 {z} 1 transform {camera} '
-                 'camera perspective 47 0.05 205 primary' +
-                 (f' resource sky_environment {runtime_id(0x3a)}' if canal is not None else ''))
+                 'camera perspective 47 0.05 205 primary')
     profile = WEATHER[weather]
-    if profile.sun_uv:
-        u,v = profile.sun_uv
-        longitude=(u-.5)*360-profile.rotation
-        elevation=90-v*180
-        sun_color=fields(channel/profile.sun_rgb[0] for channel in profile.sun_rgb)
-        sun_intensity=profile.sun_rgb[0]*profile.sky_intensity
-        sun_pose=fields((*orientation(radians(90-longitude),radians(-elevation)),1,1,1))
-        if canal is None:
-            entity('sun',(0,10,0),f'light directional {sun_color} {sun_intensity:.6g} enabled',sun_pose)
-        else:
-            world.append(f'entity {runtime_id(0x35)} spatial 0 10 0 1 transform {sun_pose} '
-                         f'light directional {sun_color} {sun_intensity:.6g} enabled')
+    # Directional suns are omitted so the engine celestial light owns surfaces.
     entity('loading-bay-light',(16.2,3.24,-5.15),'light point 1 .68 .30 3.2 4.5 enabled')
     entity('receiving-front-light',(16.20,3.03,-8.08),'light point .87 .96 1 5.3 5.1 enabled')
     entity('receiving-stock-light',(16.20,3.03,-10.82),'light point .94 1 .90 5.0 5.0 enabled')
@@ -663,24 +651,10 @@ def main():
     write_materials(assets,worker_materials,raining,unified)
     canal = import_canal(args.canal_export,assets) if unified else None
     write_world(geometry,assets,rng,args.weather,ambience,canal)
-    profile = WEATHER[args.weather]
-    sun_disk = f'lighting_sun_disk {fields(profile.sun_uv)} 1.15\n' if profile.sun_uv else ''
-    daylight = runtime_id(0x3a) if unified else identity("daylight")
-    (assets/'environment'/'daylight.venv').write_text(
-        f'vice-environment 1\nid {daylight}\n'
-        f'image "environment/{profile.panorama}"\ncolor_space linear\nscope global\n'
-        f'intensity {profile.sky_intensity}\nbackground_intensity {profile.sky_intensity}\n'
-        f'rotation_degrees {profile.rotation}\n{sun_disk}'
-        'irradiance_size 48 24\nspecular_size 2048 1024\nspecular_mips 10\n'
-        'brdf_lut_size 96\nsamples 24\n')
+    # Global daylight.venv is no longer written; the engine owns the sky.
     if unified:
         rain = WEATHER['rain']
-        (assets/'environment'/'overcast.venv').write_text(
-            f'vice-environment 1\nid {runtime_id(0x3b)}\n'
-            f'image "environment/{rain.panorama}"\ncolor_space linear\nscope global\n'
-            f'intensity {rain.sky_intensity}\nbackground_intensity {rain.sky_intensity}\n'
-            f'rotation_degrees {rain.rotation}\nirradiance_size 48 24\nspecular_size 1024 512\n'
-            'specular_mips 9\nbrdf_lut_size 96\nsamples 24\n')
+        # Global overcast.venv is no longer written.
         dry_road = (assets/'materials/asphalt.vmat').read_text()
         (assets/'materials/wet-road.vmat').write_text(
             dry_road.replace(str(identity('material:asphalt')), runtime_id(0x38))

@@ -716,7 +716,6 @@ if args.canal_site:
 
 world = scene.world.node_tree
 sky = next(node.image for node in world.nodes if node.type == 'TEX_ENVIRONMENT')
-(assets / 'environment/sky.hdr').write_bytes(packed(sky))
 image = pixels(sky)
 iy, ix = np.unravel_index(np.argmax(image[:, :, :3].mean(axis=2)), image.shape[:2])
 u = (ix + .5) / image.shape[1]
@@ -726,13 +725,7 @@ sky_strength = world.nodes['Background'].inputs['Strength'].default_value
 longitude = (u - .5) * 360 - rotation
 elevation = 90 - v * 180
 sun_pose = Quaternion((0, 1, 0), (90 - longitude) * pi / 180) @ Quaternion((1, 0, 0), -elevation * pi / 180)
-entity('sun', 'light directional 1 .92 .81 2.9 enabled', (0, 10, 0),
-       fields((*sun_pose[1:], sun_pose[0], 1, 1, 1)))
-(assets / 'environment/sky.venv').write_text(
-    f'vice-environment 1\nid {uid("sky")}\nimage "environment/sky.hdr"\ncolor_space linear\nscope global\n'
-    f'intensity {sky_strength:.5g}\nbackground_intensity {sky_strength:.5g}\nrotation_degrees {rotation:.6g}\n'
-    f'lighting_sun_disk {u:.8g} {v:.8g} 1.15\nirradiance_size 48 24\nspecular_size 1024 512\n'
-    'specular_mips 10\nbrdf_lut_size 96\nsamples 24\n')
+# Directional sun omitted; engine celestial light owns surfaces.
 if args.probe:
     probe = uid('canal-probe')
     resources.add(probe)
