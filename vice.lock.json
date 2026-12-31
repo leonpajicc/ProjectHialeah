@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "64596b90ca5709225cf74b53b7c6b545487f9e94",
+  "revision": "46a0a1c1ba529603c9b12054165c8382a8feacaa",
   "channel": "main",
   "status": "Unreleased game tracking Pajic-LLC/VICE main by exact SHA. Once this game is released, switch to validated-release pinning."
 }
