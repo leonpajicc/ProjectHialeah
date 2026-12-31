@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep this game pinned to VICE's published validated release, never a floating branch.
+"""Keep an unreleased game on the latest VICE main SHA, and a released game on the validated pin.
 
 Default mode is read-only and is used by CI. --apply is an explicit, local
 lockfile update command. It never builds the game or claims native compatibility.
@@ -17,8 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "vice.lock.json"
 ENGINE_URL = "https://github.com/Pajic-LLC/VICE.git"
 CHANNEL_URL = "https://raw.githubusercontent.com/Pajic-LLC/VICE/main/release/validated-engine.json"
+MAIN_REF = "refs/heads/main"
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
 SEMVER = re.compile(r"(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)")
+UNRELEASED_CHANNEL = "main"
+RELEASED_CHANNEL = "validated"
 
 
 class PinError(ValueError):
@@ -46,6 +49,23 @@ def fetch_channel():
             return json.loads(response.read(256_000).decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise PinError(f"cannot read the canonical VICE validated release channel: {error}") from error
+
+
+def fetch_main_revision():
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", ENGINE_URL, MAIN_REF],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise PinError(f"cannot read canonical VICE main: {error}") from error
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    if len(lines) != 1:
+        raise PinError("canonical VICE main did not resolve to a single commit")
+    revision = lines[0].split()[0]
+    if FULL_SHA.fullmatch(revision) is None:
+        raise PinError("canonical VICE main is not a full 40-character SHA")
+    return revision
 
 
 def validate_channel(channel):
@@ -93,6 +113,29 @@ def validate_lock(lock):
         if not isinstance(version, str) or SEMVER.fullmatch(version) is None:
             raise PinError("locked engine_version must be canonical X.Y.Z")
     return revision
+
+
+def lock_channel(lock):
+    channel = lock.get("channel")
+    if channel is None or channel == RELEASED_CHANNEL:
+        return RELEASED_CHANNEL
+    if channel == UNRELEASED_CHANNEL:
+        return UNRELEASED_CHANNEL
+    raise PinError(
+        'game lock channel must be "main" while the game is unreleased '
+        'or omitted/"validated" after release'
+    )
+
+
+def check_main_lock(lock, main_revision):
+    current = validate_lock(lock)
+    if current != main_revision:
+        raise PinError(
+            f"unreleased game lock is {current}, but VICE main is {main_revision}; "
+            "bump vice.lock.json to that exact SHA in a dedicated branch, "
+            "review the lock diff, then run the native consumer checks"
+        )
+    return "tracking-main"
 
 
 def check_lock(lock, target_revision, target_version):
@@ -149,6 +192,17 @@ def ensure_safe_worktree():
         raise PinError("refusing to overwrite a dirty worktree; commit or preserve existing edits and use a clean dedicated worktree")
 
 
+def apply_revision(lock, target_revision, target_version, label):
+    replacement = updated_lock(lock, target_revision, target_version)
+    if replacement != lock:
+        ensure_safe_worktree()
+        write_lock(LOCK_PATH, replacement)
+        print(f"Updated vice.lock.json to {label} ({target_revision}).")
+        print("This is a pin update only. Run the full native build, cook, smoke/replay and presentation gates before accepting it.")
+    else:
+        print(f"vice.lock.json already matches {label} ({target_revision}).")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -157,23 +211,25 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         lock = read_json(LOCK_PATH)
-        channel = fetch_channel()
-        target_revision, target_version = validate_channel(channel)
         current_revision = validate_lock(lock)
+        channel = lock_channel(lock)
+        if channel == UNRELEASED_CHANNEL:
+            main_revision = fetch_main_revision()
+            if args.apply:
+                apply_revision(lock, main_revision, None, "VICE main")
+                return 0
+            check_main_lock(lock, main_revision)
+            print(f"Unreleased game pin tracks VICE main ({main_revision}).")
+            return 0
+        validated = fetch_channel()
+        target_revision, target_version = validate_channel(validated)
         if target_revision is None:
             if args.apply:
                 raise PinError("VICE has not published a validated release yet; no lock was changed")
             print(f"VICE validated release is not published; preserving pinned revision {current_revision}.")
             return 0
         if args.apply:
-            replacement = updated_lock(lock, target_revision, target_version)
-            if replacement != lock:
-                ensure_safe_worktree()
-                write_lock(LOCK_PATH, replacement)
-                print(f"Updated vice.lock.json to validated VICE {target_version or 'legacy'} ({target_revision}).")
-                print("This is a pin update only. Run the full native build, cook, smoke/replay and presentation gates before accepting it.")
-            else:
-                print(f"vice.lock.json already matches validated VICE {target_version or 'legacy'} ({target_revision}).")
+            apply_revision(lock, target_revision, target_version, f"validated VICE {target_version or 'legacy'}")
             return 0
         check_lock(lock, target_revision, target_version)
         print(f"VICE pin aligned with validated release {target_version or 'legacy'} ({target_revision}).")

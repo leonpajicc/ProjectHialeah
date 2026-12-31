@@ -22,7 +22,7 @@ jobs:
       - run: python -m py_compile tools/bootstrap.py tools/vice_pin.py tools/check_assets.py tools/check_fixture.py tools/prepare_gravel.py
       - run: python -m unittest discover -s tools -p test_vice_pin.py
       - run: python -m unittest discover -s tools -p test_vice_release_guard.py
-      - name: Require the game lock to match any published validated VICE release
+      - name: Require an unreleased game to track VICE main, or a released game to match the validated pin
         run: python tools/vice_release_guard.py
       - name: Verify immutable VICE engine lock
         shell: bash
